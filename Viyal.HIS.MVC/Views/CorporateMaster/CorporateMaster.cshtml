@@ -1,0 +1,1148 @@
+﻿@{
+    ViewData["Title"] = "Referral Master";
+    @model Emr_web.Models.PatientView
+    @using Newtonsoft.Json
+    @using Syncfusion.EJ2.Navigations;
+}
+
+<style>
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 19px;
+    }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 10px;
+            left: 2px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+
+    .select2-container:focus-visible {
+        outline: none !important;
+        outline-color: initial;
+        outline-style: none;
+        outline-width: initial;
+    }
+
+    body,
+    text {
+        font-size: 15px;
+        font-weight: 400;
+    }
+
+    .form-group.required .control-label:after {
+        content: "*";
+        color: red;
+    }
+    /*.switchs input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }*/
+
+    /* The slider */
+    /*.slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+            .slider:before {
+                position: absolute;
+                content: "";
+                height: 23px;
+                width: 20px;
+                left: 4px;
+                bottom: 4px;
+                background-color: white;
+                -webkit-transition: .4s;
+                transition: .4s;
+            }
+
+        input:checked + .slider {
+            background-color: #2196F3;
+        }
+
+        input:focus + .slider {
+            box-shadow: 0 0 1px #2196F3;
+        }
+
+        input:checked + .slider:before {
+            -webkit-transform: translateX(26px);
+            -ms-transform: translateX(26px);
+            transform: translateX(26px);
+        }*/
+    .switchs {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 19px;
+    }
+
+        .switchs input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 10px;
+            left: 2px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+
+    .btn {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        transition: box-shadow 0.28s;
+    }
+
+    .btn-primary {
+        color: #fff;
+        background-color: #337ab7;
+        border-color: #337ab7;
+        box-shadow: none;
+        border-width: 0 !important;
+        overflow: hidden;
+        position: relative;
+        user-select: none;
+        padding: 9px 14px 8px 14px;
+    }
+
+    .select2-container {
+        height: 35px !important;
+        width: 0%;
+    }
+
+    label {
+        font-size: 16px;
+        font-family: serif;
+        color: black;
+    }
+
+    .head {
+        border: 1px solid #dddddd;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        color: gray;
+        font-size: 14px;
+        background-color: #7e8ae33b;
+    }
+
+    th {
+        border: 1px solid #dddd;
+        /*text-align: center;*/
+        padding: 8px;
+        font-size: 15px;
+        color: black;
+    }
+
+    td {
+        /*border: 1px solid;*/
+        text-align: left;
+        padding: 8px;
+    }
+
+    .head1 {
+        border: 1px solid #00bcd4;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        /*color: black;*/
+        font-size: 14px;
+        cursor: pointer;
+        /*color:#00ff21;*/
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+</style>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        GetCorpTypeHospital();
+        GetAllCorpMasterDetails();
+
+    });
+    function GetCorpTypeHospital() {
+        $.ajax({
+            url: rootUrl + "/api/CorporateMasterApi/GetCorporateTypeByHospitalId",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#drpCorpType').empty();
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var SeqID = response[PCHeader].SeqId;
+                        var TypeName = response[PCHeader].TypeName;
+                        $('#drpCorpType')
+                            .append($("<option></option>").val(SeqID).text(TypeName));
+                    }
+                }
+            }
+        });
+    }
+    function onlyNumberKey(evt) {
+
+        var ASCIICode = (evt.which) ? evt.which : evt.keyCode
+        if (ASCIICode > 31 && (ASCIICode < 48 || ASCIICode > 57))
+            return false;
+        return true;
+    }
+    function OnFocusState(args) {
+        this.showPopup();
+    }
+    function OnFocusCountry(args) {
+        this.showPopup();
+    }
+    function OnFocusCity(args) {
+        this.showPopup();
+    }
+
+    function onCitySelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('butter').ej2_instances[0].inputElement.value = '';
+            });
+        }
+        /*this.onBlur(e);*/
+        var City = e.itemData.CitySeqID;
+        var State = e.itemData.StateSeqID;
+        var Country = e.itemData.CountrySeqID;
+        if (State != "" && State != null) {
+            document.getElementById('State').ej2_instances[0].value = State;
+        }
+        if (Country != "" && Country != null) {
+            document.getElementById('Country').ej2_instances[0].value = Country;
+        }
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/Patient/GetCityChangeDetails/?CityID=" + City,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                var data = response;
+                if (data != "" && data != null) {
+                    var CountryCode = data[0].CountryCode;
+                    var Mobiledigits = data[0].MobileDigits;
+                    var Citycode = data[0].CityCode;
+                    sessionStorage.setItem("MobileDigits", Mobiledigits);
+                    document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                    document.getElementById('txtCityCode').ej2_instances[0].value = Citycode;
+                    $("#MobileNo").attr('maxlength', Mobiledigits);
+                }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+    }
+    function onStateSelect(e) {
+        /* this.onBlur(e);*/
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('sandwich').ej2_instances[0].inputElement.value = '';
+            });
+        }
+        var State = e.itemData.StateSeqID;
+        var Country = e.itemData.CountrySeqID;
+        if (Country != "" && Country != null) {
+            document.getElementById('Country').ej2_instances[0].value = Country;
+        }
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/Patient/GetStateChangeDetails/?StateID=" + State,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                var data = response;
+                if (data != "" && data != null) {
+                    var CountryCode = data[0].CountryCode;
+                    var Mobiledigits = data[0].MobileDigits;
+                    sessionStorage.setItem("MobileDigits", Mobiledigits);
+                    document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                    $("#MobileNo").attr('maxlength', Mobiledigits);
+                }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+    }
+    function onCountrySelect(e) {
+        /*  this.onBlur(e);*/
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('choco').ej2_instances[0].inputElement.value = '';
+            });
+        }
+        var Country = e.itemData.CountrySeqId;
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/Patient/GetCountryChangeDetails/?CountryID=" + Country,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                var data = response;
+                if (data != "" && data != null) {
+                    var CountryCode = data[0].CountryCode;
+                    var Mobiledigits = data[0].MobileDigits;
+                    sessionStorage.setItem("MobileDigits", Mobiledigits);
+                    document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                    $("#MobileNo").attr('maxlength', Mobiledigits);
+                }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+    }
+
+    function OnCityClose(args) {
+        this.focusOut();
+    }
+    function OnCountryClose(args) {
+        this.focusOut();
+    }
+    function OnStateClose(args) {
+        this.focusOut();
+    }
+      function Cityonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('CityName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.City)), query);
+    }
+    @*function Genderonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('Gender', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.Gender)), query);
+    }*@
+    function Stateonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('StateName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.State)), query);
+    }
+    function Countryonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('CountryName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.Country)), query);
+    }
+    function CityChange() {
+        try {
+            // alert('call');
+            var cityname = document.getElementById('City').value;
+            var cityid = document.getElementById('Cityid').value;
+            var citycombo = document.getElementById('City');
+            //if (cityname == "" || cityname == null) {
+            //    alert('Please Enter Valid City Name');
+            //    citycombo.value = "";
+            //}
+            if (cityid == cityname) {
+                sessionStorage.setItem("MobileDigits", "");
+                document.getElementById('cityname').ej2_instances[0].value = cityname;
+                document.getElementById('State').value = '';
+                document.getElementById('Country').value = '';
+                document.getElementById('txtCountryCode').ej2_instances[0].value = '';
+                $("#MobileNo").removeAttr('maxlength');
+                //alert('Please Enter Valid City Name');
+                //citycombo.value = "";
+            }
+            else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetCityChangeDetails/?CityID=" + cityid,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data != "" && data != null) {
+                            var State = data[0].State;
+                            var Stateid = data[0].Stateid;
+                            var Country = data[0].Country;
+                            var Countryid = data[0].Countryid;
+                            var CountryCode = data[0].CountryCode;
+                            var Mobiledigits = data[0].MobileDigits;
+                            sessionStorage.setItem("MobileDigits", Mobiledigits);
+                            document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                            $("#MobileNo").attr('maxlength', Mobiledigits);
+                            if (State != "" && State != null) {
+                                $("#State").val(Stateid).trigger('change');
+                                //document.getElementById('State').ej2_instances[0].text = State;
+                                //document.getElementById('State').ej2_instances[0].value = Stateid;
+                            }
+                            if (Country != "" && Country != null) {
+                                $("#Country").val(Countryid).trigger('change');
+                                //document.getElementById('Country').ej2_instances[0].text = Country;
+                                //document.getElementById('Country').ej2_instances[0].value = Countryid;
+                            }
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+        }
+        catch (e) {
+
+        }
+    }
+    function StateChange() {
+        try {
+            var stateid = document.getElementById('State').value;
+            var statename = $('#State').select2('data');
+            statename = statename[0].text
+            /* var statename = document.getElementById('State').text;*/
+            /*   statename = statename[0].text*/
+            //if (statename == "" || statename == null) {
+            //    alert('Please Enter State Name');
+            //}
+            if (stateid == statename) {
+                document.getElementById('statename').ej2_instances[0].value = statename;
+                sessionStorage.setItem("MobileDigits", "");
+                document.getElementById('Country').value = '';
+                document.getElementById('txtCountryCode').ej2_instances[0].value = '';
+                $("#MobileNo").removeAttr('maxlength');
+                //alert('Please Enter Valid State Name');
+                //document.getElementById('State').ej2_instances[0].value = "";
+            }
+            else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetStateChangeDetails/?StateID=" + stateid,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data != "" && data != null) {
+                            var Country = data[0].Country;
+                            var Countryid = data[0].Countryid;
+                            var CountryCode = data[0].CountryCode;
+                            var Mobiledigits = data[0].MobileDigits;
+                            sessionStorage.setItem("MobileDigits", Mobiledigits);
+                            document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                            $("#MobileNo").attr('maxlength', Mobiledigits);
+                            if (Country != "" && Country != null) {
+                                $("#Country").val(Countryid).trigger('change');
+                                //document.getElementById('Country').ej2_instances[0].text = Country;
+                                //document.getElementById('Country').ej2_instances[0].value = Countryid;
+                            }
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+        }
+        catch (e) {
+
+        }
+    }
+    function CountryChange() {
+        try {
+            var countryname = document.getElementById('Country').text;
+            var countryid = document.getElementById('Country').value;
+            //if (countryname == "" || countryname == null) {
+            //    alert('Please Enter Country Name');
+            //}
+            if (countryid == countryname) {
+                document.getElementById('countryname').value = countryname;
+                sessionStorage.setItem("MobileDigits", "");
+                document.getElementById('txtCountryCode').value = '';
+                $("#MobileNo").removeAttr('maxlength');
+                //alert('Please Enter Valid Country Name');
+                //document.getElementById('Country').ej2_instances[0].value = "";
+            }
+            else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetCountryChangeDetails/?CountryID=" + countryid,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data != "" && data != null) {
+                            var CountryCode = data[0].CountryCode;
+                            var Mobiledigits = data[0].MobileDigits;
+                            sessionStorage.setItem("MobileDigits", Mobiledigits);
+                            document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                            $("#MobileNo").attr('maxlength', Mobiledigits);
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+
+        }
+        catch (e) {
+
+        }
+    }
+
+    function SaveCorporateMaster() {
+        var type = $('#drpCorpType').val();
+        var name = $('#txtCorpName').val();
+        if (type == null || type == "" || type == "0" ) {
+           alert("Please Select the Type");
+            return
+        }
+        else {
+            type = parseFloat(type);
+        }
+        if (name == null || name == "" ) {
+            alert("Please Enter the Name");
+            return
+        }
+        var address1 = $('#txtCorpAddress1').val();
+        var address2 = $('#txtCorpAddress2').val();
+        var PinCode = $('#txtPinCode').val();
+        var Area = $('#txtCorpArea').val();
+        var CityName = document.getElementById("City").ej2_instances[0].text;
+        var City = document.getElementById("City").ej2_instances[0].value;
+        if (CityName == City) {
+            City = 0;
+        }
+        var StateName = document.getElementById("State").ej2_instances[0].text;
+        var State = document.getElementById("State").ej2_instances[0].value;
+        if (StateName == State) {
+            State = 0;
+        }
+        var CountryName = document.getElementById("Country").ej2_instances[0].text;
+        var Country = document.getElementById("Country").ej2_instances[0].value;
+        if (CountryName == Country) {
+            Country = 0;
+        }
+        var Telephone = $('#txtCorpTelephone').val();
+        var Mobile = $('#txtCorpMobile').val();
+        if (Mobile != "") {
+            Mobile = parseFloat(Mobile);
+        }
+        else {
+            Mobile = 0;
+        }
+        var Email =$('#txtCorpEmail').val();
+        var Fax = $('#txtCorpFax').val();
+        var PanNumber = $('#txtCorpPanNumber').val();
+        var GstNumber = $('#txtCorpGstNumber').val();
+        var Active = document.getElementById("ChkCorpActive").checked;
+        var CorpCreditBill = document.getElementById("ChkCorpBill").checked;
+
+        var sendJsonData = {
+            CorporateType: type,
+            CorporateName: name,
+            CorporateAddress: address1,
+            CorporateAddress2: address2,
+            CorporateArea: Area,
+            CorporatePinCode: PinCode,
+            CorporateCityId: parseFloat(City) ,
+            CorporateStateId: parseFloat(State) ,
+            CorporateCountryId: parseFloat(Country) ,
+            CorporateEmailId: Email,
+            CorporateMobileNo: Mobile,
+            CorporateFax: Fax,
+            CorporatePhone: Telephone,
+            CorporatePanNo: PanNumber,
+            CorporateGST: GstNumber,
+            IsActive: Active,
+            IsBillCredit: CorpCreditBill
+
+        };
+        $.ajax({
+            url: rootUrl + "/api/CorporateMasterApi/CreateNewCorporateMaster",
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(sendJsonData),
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                if (response > 0) {
+                    ClearCorporateMaster();
+                    GetAllCorpMasterDetails();
+                    alert("Saved Sucessfully");
+                }
+
+            },
+            complete: function () { $("#loading").css("display", "none"); },
+        });
+    }
+
+
+    function ClearCorporateMaster() {
+        $('#txtCorpId').val("");
+        $('#drpCorpType').val("");
+        $('#txtCorpName').val("");
+        $('#txtCorpAddress1').val("");
+        $('#txtCorpAddress2').val("");
+        $('#txtSearch').val("");
+        $('#txtCorpArea').val("");
+        $('#txtSearch').val("");
+        document.getElementById("City").ej2_instances[0].value="";
+        document.getElementById("State").ej2_instances[0].value = "";
+        document.getElementById("Country").ej2_instances[0].value = "";
+        $('#txtCorpTelephone').val("");
+        $('#txtCorpMobile').val("");
+        $('#txtCorpEmail').val("");
+        $('#txtCorpFax').val("");
+        $('#txtCorpPanNumber').val("");
+        $('#txtCorpGstNumber').val("");
+        $('#txtPinCode').val("");
+        document.getElementById("ChkCorpActive").checked = true;
+        document.getElementById("ChkCorpBill").checked = false;
+        $('#btnCorpSave').prop("hidden", false);
+        $('#btnCorpUpdate').prop("hidden", true);
+        GetAllCorpMasterDetails();
+    }
+
+    function GetAllCorpMasterDetails() {
+        $.ajax({
+            url: rootUrl + "/api/CorporateMasterApi/GetAllCorporateMaster",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                BindAllCorpMasterDetails(response);
+            }
+        });
+    }
+
+    function BindAllCorpMasterDetails(response) {
+        $("#tblCorporateMaster tbody").empty();
+        if (response.length > 0) {
+            var html = "";
+            var Sno = 0;
+            html += "<table style='width:100%' >";
+            html += "<thead class='head'><tr><th>S.NO</th><th>Name</th><th>Address</th><th>Mobile</th>";
+            html += "<th>Email</th><th >GST</th><th>Action</th></tr>";
+            html += "</thead><tbody>";
+            for (i = 0; i < response.length; i++) {
+                Sno = i + 1;
+                var CorporateId = response[i].CorporateId;
+                var CorporateName = response[i].CorporateName;
+                var CorporateAddress = response[i].CorporateAddress;
+                var CorporateAddress2 = response[i].CorporateAddress2;
+                CorporateAddress = CorporateAddress + " " + CorporateAddress2
+                var CorporateEmailId = response[i].CorporateEmailId;
+                var CorporateMobileNo = response[i].CorporateMobileNo;
+                if (CorporateMobileNo == 0) {
+                    CorporateMobileNo = "";
+                }
+                var CorporateGST = response[i].CorporateGST;
+                html += "<tr class='head1' ><td>" + Sno + "</td>";
+                html += "<td style='display:none;'>" + CorporateId + "</td>";
+                html += "<td>" + CorporateName + "</td>";
+                html += "<td>" + CorporateAddress + "</td>";
+                html += "<td>" + CorporateMobileNo + "</td>";
+                html += "<td>" + CorporateEmailId + "</td>";
+                html += "<td>" + CorporateGST + "</td>";
+                html += "<td><input type='image' src='/images/Edit1.png' style='height:20px' onclick='GetSelectedRow(this)' /></td>";
+                html += "</tr>";
+            }
+            html += "</tbody></table>";
+            $("#tblCorporateMaster").html(html);
+        }
+    }
+
+    function GetSelectedRow(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var CorpId = row.cells[1].innerHTML;
+        $('#txtCorpId').val(CorpId);
+        GetAllCorpMasterByCorpId(CorpId);
+    }
+    function GetAllCorpMasterByCorpId(CorpId) {
+        var CorporateId = parseFloat(CorpId);
+        $.ajax({
+            url: rootUrl + "/api/CorporateMasterApi/GetCorporateMasterByCorpId?CorporateId=" + CorporateId ,
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#drpCorpType').val(response[0].CorporateType);
+                    $('#txtCorpName').val(response[0].CorporateName);
+                    $('#txtCorpAddress1').val(response[0].CorporateAddress);
+                    $('#txtCorpAddress2').val(response[0].CorporateAddress2);
+                    $('#txtCorpArea').val(response[0].CorporateArea);
+                    if (response[0].CorporateCityId != 0) {
+                        document.getElementById("City").ej2_instances[0].value = response[0].CorporateCityId;
+                    }
+                    if (response[0].CorporateStateId != 0) {
+                        document.getElementById("State").ej2_instances[0].value = response[0].CorporateStateId;
+                    }
+                    if (response[0].CorporateCountryId != 0) {
+                        document.getElementById("Country").ej2_instances[0].value = response[0].CorporateCountryId;
+                    }
+                    $('#txtCorpTelephone').val(response[0].CorporatePhone);
+                    if (response[0].CorporateMobileNo != 0) {
+                        $('#txtCorpMobile').val(response[0].CorporateMobileNo);
+                    }
+                    $('#txtCorpEmail').val(response[0].CorporateEmailId);
+                    $('#txtCorpFax').val(response[0].CorporateFax);
+                    $('#txtCorpPanNumber').val(response[0].CorporatePanNo);
+                    $('#txtCorpGstNumber').val(response[0].CorporateGST);
+                    $('#txtPinCode').val(response[0].CorporatePinCode);
+                    document.getElementById("ChkCorpActive").checked = response[0].IsActive;
+                    document.getElementById("ChkCorpBill").checked = response[0].IsBillCredit;
+                    $('#btnCorpSave').prop("hidden", true);
+                    $('#btnCorpUpdate').prop("hidden", false);
+                }
+            }
+        });
+    }
+
+
+    function UpdateCorporateMaster() {
+        var CorpId = $('#txtCorpId').val();
+        CorpId = parseFloat(CorpId);
+        var type = $('#drpCorpType').val();
+        var name = $('#txtCorpName').val();
+        if (type == null || type == "" || type == "0") {
+           alert("Please Select the Type"); 
+            return
+        }
+        else {
+            type = parseFloat(type);
+        }
+        if (name == null || name == "") {
+            alert("Please Enter the Name");
+            return
+        }
+        var address1 = $('#txtCorpAddress1').val();
+        var address2 = $('#txtCorpAddress2').val();
+        var PinCode = $('#txtPinCode').val();
+        var Area = $('#txtCorpArea').val();
+        var CityName = document.getElementById("City").ej2_instances[0].text;
+        var City = document.getElementById("City").ej2_instances[0].value;
+        if (CityName == City) {
+            City = 0;
+        }
+        var StateName = document.getElementById("State").ej2_instances[0].text;
+        var State = document.getElementById("State").ej2_instances[0].value;
+        if (StateName == State) {
+            State = 0;
+        }
+        var CountryName = document.getElementById("Country").ej2_instances[0].text;
+        var Country = document.getElementById("Country").ej2_instances[0].value;
+        if (CountryName == Country) {
+            Country = 0;
+        }
+        var Telephone = $('#txtCorpTelephone').val();
+        var Mobile = $('#txtCorpMobile').val();
+        if (Mobile != "") {
+            Mobile = parseFloat(Mobile);
+        }
+        else {
+            Mobile = 0;
+        }
+        var Email = $('#txtCorpEmail').val();
+        var Fax = $('#txtCorpFax').val();
+        var PanNumber = $('#txtCorpPanNumber').val();
+        var GstNumber = $('#txtCorpGstNumber').val();
+        var Active = document.getElementById("ChkCorpActive").checked;
+        var CorpCreditBill = document.getElementById("ChkCorpBill").checked;
+
+        var sendJsonData = {
+            CorporateId: CorpId,
+            CorporateType: type,
+            CorporateName: name,
+            CorporateAddress: address1,
+            CorporateAddress2: address2,
+            CorporatePinCode: PinCode,
+            CorporateArea: Area,
+            CorporateCityId: parseFloat(City),
+            CorporateStateId: parseFloat(State),
+            CorporateCountryId: parseFloat(Country),
+            CorporateEmailId: Email,
+            CorporateMobileNo: Mobile,
+            CorporateFax: Fax,
+            CorporatePhone: Telephone,
+            CorporatePanNo: PanNumber,
+            CorporateGST: GstNumber,
+            IsActive: Active,
+            IsBillCredit: CorpCreditBill
+
+        };
+        $.ajax({
+            url: rootUrl + "/api/CorporateMasterApi/UpdateCroporateMaster",
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(sendJsonData),
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                if (response > 0) {
+                    ClearCorporateMaster();
+                    GetAllCorpMasterDetails();
+                    $('#btnCorpSave').prop("hidden", false);
+                    $('#btnCorpUpdate').prop("hidden", true);
+                    alert("Updated Sucessfully");
+                }
+
+            },
+            complete: function () { $("#loading").css("display", "none"); },
+        });
+    }
+
+    function CheckTeleNumberDigits(evt) {
+        var ASCIICode = (evt.which) ? evt.which : evt.keyCode
+        if (ASCIICode > 31 && (ASCIICode < 48 || ASCIICode > 57))
+            return false;
+        var TelePhone = $('#txtCorpTelephone').val();
+        if (TelePhone.length > 9) {
+            return false;
+        }
+        return true;
+    }
+    function CheckMobileNumberDigits(evt) {
+        var ASCIICode = (evt.which) ? evt.which : evt.keyCode
+        if (ASCIICode > 31 && (ASCIICode < 48 || ASCIICode > 57))
+            return false;
+        var moblile = $('#txtCorpMobile').val();
+        if (moblile.length > 9) {
+            return false;
+        }
+        return true;
+    }
+    function CheckPinCodeNumberDigits(evt) {
+        var ASCIICode = (evt.which) ? evt.which : evt.keyCode
+        if (ASCIICode > 31 && (ASCIICode < 48 || ASCIICode > 57))
+            return false;
+        var pinCode = $('#txtPinCode').val();
+        if (pinCode.length > 5) {
+            return false;
+        }
+        return true;
+    }
+    function OnCorporateMasterClick() {
+        var CSearch = $("#txtSearch").val();
+        if (CSearch != null && CSearch != "")
+            $("#txtSearch").autocomplete("search", CSearch);
+        else
+            $("#txtSearch").autocomplete("search", "");
+    }
+    function SearchCorporateMaster() {
+      var CorpSearch = $("#txtSearch").val();
+        $.ajax({
+            url: rootUrl + "/api/CorporateMasterApi/GetCorporateMastersDeatilsBySearch",
+            type: "GET",
+            data: {
+                Search: CorpSearch
+            },
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                BindAllCorpMasterDetails(response)
+                
+            },
+            complete: function () { $("#loading").css("display", "none"); },
+        });
+       
+    }
+
+</script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <section class="content">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card card-primary">
+                        <div class="card-header" style="margin-top:15px;">
+                            <h3 class="card-title">Referral Master</h3>
+                            <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <div class="row">
+                                        <div class="col-xs-4 col-sm-4 col-md-4">
+                                            <label style=" font-weight: 500;font-family:sans-serif">Type</label><span style="color:red">*</span>
+                                            <select class="form-control" id="drpCorpType">
+                                                <option value="1">Corporate</option>
+                                                <option value="2">Doctor</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-xs-8 col-sm-8 col-md-8">
+                                            <label style=" font-weight: 500;font-family:sans-serif">Name</label><span style="color:red">*</span>
+                                            <input type="text" class="form-control" placeholder="Name" id="txtCorpName" />
+                                            <input type="hidden" class="form-control" id="txtCorpId" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <label style=" font-weight: 500; font-family: sans-serif">Address 1</label>
+                                    <input type="text" class="form-control" placeholder="Address 1" id="txtCorpAddress1" />
+                                </div>
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <label style=" font-weight: 500; font-family: sans-serif">Address 2</label>
+                                    <input type="text" class="form-control" placeholder="Address 2" id="txtCorpAddress2" />
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <label style=" font-weight: 500; font-family: sans-serif">Area</label>
+                                    <input type="text" class="form-control" placeholder="Area" id="txtCorpArea" />
+                                </div>
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <label style=" font-weight: 500;font-family:sans-serif">City</label>
+                                    <ejs-combobox id="City" ejs-for="City" allowFiltering="true"
+                                                  style="height: 35px;" focus="OnFocusCity" change="CityChange"
+                                                  dataSource="@ViewBag.City" placeholder="City" popupHeight="230px"
+                                                  select="onCitySelect" close="OnCityClose" required>
+                                        <e-combobox-fields text="CityName" value="CitySeqID"></e-combobox-fields>
+                                    </ejs-combobox>
+                                </div>
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <label style=" font-weight: 500;font-family:sans-serif">Pincode</label>
+                                    <input type="text" class="form-control" onkeypress="return CheckPinCodeNumberDigits(event);" placeholder="Pincode" id="txtPinCode" />
+                                </div>
+
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <label style=" font-weight: 500; font-family: sans-serif">State</label>
+                                    @*<input type="text" class="form-control" placeholder="State" />*@
+                                    <ejs-combobox id="State" ejs-for="State" allowFiltering="true"
+                                                  style="height: 35px;" filtering="Stateonfiltering" change="StateChange"
+                                                  focus="OnFocusState" select="onStateSelect" close="OnStateClose"
+                                                  dataSource="@ViewBag.State" placeholder="State" popupHeight="230px">
+                                        <e-combobox-fields text="StateName" value="StateSeqID"></e-combobox-fields>
+                                    </ejs-combobox>
+                                </div>
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <label style=" font-weight: 500; font-family: sans-serif">
+                                        Country
+                                    </label>
+                                    <ejs-combobox id="Country"
+                                                  style="height: 35px;" allowFiltering="true" ejs-for="Country" filtering="Countryonfiltering" close="OnCountryClose"
+                                                  focus="OnFocusCountry" select="onCountrySelect" change="CountryChange"
+                                                  dataSource="@ViewBag.Country" placeholder="Country" popupHeight="230px" required>
+                                        <e-combobox-fields text="CountryName" value="CountrySeqId"></e-combobox-fields>
+                                    </ejs-combobox>
+                                    @*<input type="text" class="form-control" placeholder="Country" />*@
+                                </div>
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <label style=" font-weight: 500; font-family: sans-serif">Telephone</label>
+                                    <input type="text" class="form-control" placeholder="Phone" onkeypress="return CheckTeleNumberDigits(event)" id="txtCorpTelephone" />
+                                </div>
+
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <label style=" font-weight: 500; font-family: sans-serif">Mobile</label>
+                                    <input type="text" class="form-control" placeholder="Mobile" onkeypress="return CheckMobileNumberDigits(event);" id="txtCorpMobile" />
+                                </div>
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <label style=" font-weight: 500; font-family: sans-serif">Email</label>
+                                    <input type="text" class="form-control" placeholder="Email" id="txtCorpEmail" />
+                                </div>
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <label style=" font-weight: 500;font-family:sans-serif">Fax</label>
+                                    <input type="text" class="form-control" placeholder="Fax" id="txtCorpFax" />
+                                </div>
+
+
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <label style=" font-weight: 500; font-family: sans-serif">
+                                        PAN Number
+                                    </label>
+                                    <input type="text" class="form-control" placeholder="PAN Number" id="txtCorpPanNumber" />
+                                </div>
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <label style=" font-weight: 500;font-family:sans-serif">GST Number</label>
+                                    <input type="text" class="form-control" placeholder="GST" id="txtCorpGstNumber" />
+                                </div>
+
+                                <div class="col-xs-1 col-sm-1 col-md-1">
+                                    <label style=" font-weight: 500; font-family: sans-serif;margin-top:35px">Active</label>
+                                </div>
+                                <div class="col-xs-1 col-sm-1 col-md-1" style="margin-top: 30px;">
+                                    <label class="switch" style="margin-top:6px;">
+                                        <input id="ChkCorpActive" checked type="checkbox" class="form-control" style="height:20px;">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                            </div>
+                            <br />
+                            <div class="row">
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <label style=" font-weight: 500; font-family: sans-serif">
+                                        Bill To Corporate
+                                    </label>
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label class="switch" style="margin-top:6px;">
+                                        <input  id="ChkCorpBill" type="checkbox" class="form-control" style="height:20px;">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-10 col-sm-10 col-md-10">
+                                    <button id="btnCorpSave" onclick="SaveCorporateMaster();" class="btn btn-primary">Save</button>
+                                    <button hidden id="btnCorpUpdate" onclick="UpdateCorporateMaster();" class="btn btn-primary">Update</button>
+                                    <button onclick="ClearCorporateMaster();" class="btn btn-primary">Cancel</button>
+                                </div>
+                            </div>
+                            <br />
+                            <div class="row">
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <input autocomplete="off" id="txtSearch" style=" margin-left: 6px;" placeholder="Search" onkeyup="SearchCorporateMaster();" type="text" class="form-control" >
+                                </div>
+                            </div>
+                            <div id="tblCorporateMaster" class="col-xs-12 col-sm-12 col-md-12">
+
+                            </div>
+                            @*<table id="tblCorporateMaster" style=" width: 100%;">
+                                    <thead class="head">
+                                        <tr>
+                                            <th>S.NO</th>
+                                            <th>Name</th>
+                                            <th>Address</th>
+                                            <th>Mobile</th>
+                                            <th>Email</th>
+                                            <th>GST</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>*@
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>

@@ -1,0 +1,388 @@
+﻿
+@using Syncfusion.EJ2
+@using Newtonsoft.Json
+
+<style>
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+</style>
+
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        GetAllCommonInvestigationMaster();
+    });
+
+    function AddCommonHISInvest() {
+        var grid = document.getElementById('CommonhisinvestGrid').ej2_instances[0];
+        var selectedRecords = grid.getSelectedRecords();
+        if (selectedRecords.length == 0) {
+            alert("Please Select Minimum One");
+            return
+        }
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/AddCommonHISInvestigation",
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(selectedRecords),
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                alert('Created Successfully');
+                window.location.href = "/Labsetup/Labsetup";
+            },
+            failure: function (response) {
+                alert(response);
+            },
+            error: function (response) {
+                alert(response);
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+
+    //To search ejs-grid on keypress
+
+    function CommonTestSearch() {
+        var grid = document.getElementById("CommonhisinvestGrid").ej2_instances[0];
+        document.getElementById(grid.element.id + "_searchbar").addEventListener('keyup', () => {
+            grid.search(event.target.value)
+        });
+    }
+    function GetAllCommonInvestigationMaster() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetAllCommonInvestigationMaster",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                $("#tblCommonTest tbody").empty();
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var TestId = response[PCHeader].TestId;
+                        var TestName = response[PCHeader].TestName;
+                        var TestShortCode = response[PCHeader].TestShortCode;
+                        var TestAliasNames = response[PCHeader].TestAliasNames;
+                        html += "<tr>";
+                        html += "<td style='text-align: center;display:none;'>" + TestId + "</td>";//0
+                        html += "<td style='width:5%;'>" + Sno + "</td>";//1
+                        html += "<td style='width:40%;'><input value='" + TestName +"' type=\"Text\" style='width:100%;background: white;'/></td>";//2
+                        html += "<td style='width:200px;display:none;'>" + TestShortCode + "</td>";//3
+                        html += "<td style='width:40%;'>" + TestAliasNames + "</td>";//4
+                        html += "<td style='width:10%;'><input value='' maxlength='6' type=\"Text\" style='width:100px;height: 30px;' onkeypress='return isNumberAndDecimal(this,event)'/></td>";//5
+                        html += "<td style='display:none;'><input value='' type=\"Text\" style='width:100px;height: 30px;' onchange='return OnChangeResult(this)'  onkeypress='return isNumberAndDecimal(this,event)'/>";//6
+                        html += "<td style='width:5%;'><img src='/images/Save1.png'  style='height:30px;width:30px;' title='Save' onclick='return SaveDraftTest(this)'/></td>";
+                        html += "</tr>";
+                    }
+                    $("#tblCommonTest tbody").append(html);
+                }
+                else {
+                    html += "<tr>";
+                    html += "<td style='text-align:center;' colspan='8'>No Records Found</td>";
+                    html += "</tr>";
+                    $("#tblCommonTest tbody").append(html);
+                }
+            }
+        });
+    }
+    function isNumberAndDecimal(el, evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        var number = el.value.split('.');
+        if (charCode != 46 && charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+
+            return false;
+
+        if (number.length > 1 && charCode == 46) {
+            return false;
+        }
+
+        return true;
+    }
+    function SaveDraftTest(Selectedrow) {
+        var myrow = Selectedrow.parentNode.parentNode;
+        var TestID = parseFloat(myrow.cells[0].innerHTML);
+        var Investigation = myrow.cells[2].getElementsByTagName("input")[0].value;
+        var AcceptableName = myrow.cells[3].innerHTML;
+        var DisplayName = myrow.cells[4].innerHTML;
+        var Rate = "";
+        if (myrow.cells[5].getElementsByTagName("input")[0].value != "")
+            Rate = parseFloat(myrow.cells[5].getElementsByTagName("input")[0].value);
+        else
+            Rate = 0;
+        var IPReate = "";
+        if (myrow.cells[6].getElementsByTagName("input")[0].value != "")
+            IPReate = parseFloat(myrow.cells[6].getElementsByTagName("input")[0].value);
+        else
+            IPReate = 0;
+        if (Investigation.length > 0) {
+            var sendJsonData = {
+                SeqID: 0,
+                TestId: TestID,
+                Investigation: Investigation,
+                AcceptableName: AcceptableName,
+                DisplayName: DisplayName,
+                Rate: Rate,
+                IPRate:IPReate,
+                HospitalID: 0,
+                ClinicID:0,
+            };
+            $.ajax({
+                url: "/api/LabSetupApi/CreateNewDraftCommonTest",
+                type: 'POST',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    //alert(response);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function ShowSampleCollection() {
+        $('#modal-DratTest').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+    }
+    function GetCommonDraftTestByHospitalID() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetCommonDraftTestByHospitalID",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                $("#tblDrftTests tbody").empty();
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var seqID = response[PCHeader].SeqID;
+                        var TestId = response[PCHeader].TestId;
+                        var Investigation = response[PCHeader].Investigation;
+                        var AcceptableName = response[PCHeader].AcceptableName;
+                        var DisplayName = response[PCHeader].DisplayName;
+                        var Rate = response[PCHeader].Rate;
+                        html += "<tr>";
+                        html += "<td style='text-align: center;display:none;'>" + TestId + "</td>";//0
+                        html += "<td>" + Sno + "</td>";//1
+                        html += "<td style='width:250px;'>" + Investigation + "</td>";//2
+                        html += "<td style='width:200px;display:none;'>" + AcceptableName + "</td>";//3
+                        html += "<td style='width:250px;'>" + DisplayName + "</td>";//4
+                        html += "<td style='width:250px;'>" + Rate + "</td>";//4
+                        html += "</tr>";
+                    }
+                    $("#tblDrftTests tbody").append(html);
+                }
+                else {
+                    html += "<tr>";
+                    html += "<td style='text-align:center;' colspan='5'>No Records Found</td>";
+                    html += "</tr>";
+                    $("#tblDrftTests tbody").append(html);
+                }
+            }
+        });
+        ShowSampleCollection();
+    }
+    function GetDraftCommonTestByHospital(IsDraftClear) {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetDraftCommonTestByHospital",
+            type: "GET",
+            data: {
+                IsDrftClear: IsDraftClear
+            },
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#modal-DratTest').modal('hide');
+                    alert(response);
+                }
+            }
+        });
+    }
+    function GetDraftCommonTestByHospitalSearch() {
+        var SearchKey = $("#txtCommonTestService").val();
+        if (SearchKey != "") {
+            $.ajax({
+                url: rootUrl + "/api/LabSetupApi/GetDraftCommonTestByHospitalSearch",
+                type: "GET",
+                data: {
+                    SearchTearm: SearchKey
+                },
+                dataType: "json",
+                success: function (response) {
+                    var html = "";
+                    var Sno = 0;
+                    $("#tblCommonTest tbody").empty();
+                    if (response.length > 0) {
+                        for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                            Sno = PCHeader + 1;
+                            var TestId = response[PCHeader].TestId;
+                            var TestName = response[PCHeader].TestName;
+                            var TestShortCode = response[PCHeader].TestShortCode;
+                            var TestAliasNames = response[PCHeader].TestAliasNames;
+                            html += "<tr>";
+                            html += "<td style='text-align: center;display:none;'>" + TestId + "</td>";//0
+                            html += "<td style='width:5%;'>" + Sno + "</td>";//1
+                            html += "<td style='width:40%;'><input value='" + TestName + "' type=\"Text\" style='width:100%;background: white;'/></td>";//2
+                            html += "<td style='width:200px;display:none;'>" + TestShortCode + "</td>";//3
+                            html += "<td style='width:40%;'>" + TestAliasNames + "</td>";//4
+                            html += "<td style='width:10%;'><input value='' maxlength='6' type=\"Text\" style='width:100px;height: 30px;' onkeypress='return isNumberAndDecimal(this,event)'/></td>";//5
+                            html += "<td style='display:none;'><input value='' type=\"Text\" style='width:100px;height: 30px;' onchange='return OnChangeResult(this)'  onkeypress='return isNumberAndDecimal(this,event)'/>";//6
+                            html += "<td style='width:5%;'><img src='/images/Save1.png'  style='height:30px;width:30px;' title='Save' onclick='return SaveDraftTest(this)'/></td>";
+                            html += "</tr>";
+                        }
+                        $("#tblCommonTest tbody").append(html);
+                    }
+                    else {
+                        html += "<tr>";
+                        html += "<td style='text-align:center;' colspan='8'>No Records Found</td>";
+                        html += "</tr>";
+                        $("#tblCommonTest tbody").append(html);
+                    }
+                }
+            });
+        }
+        else {
+            GetAllCommonInvestigationMaster();
+        }
+    }
+</script>
+
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                <div class="panel panel-default DivBox" style="background-color: white;">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-xs-10 col-sm-10 col-md-10">
+                                <input type="text" class="form-control" autocomplete="off" placeholder="Search" id="txtCommonTestService" onkeyup="GetDraftCommonTestByHospitalSearch();" />
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="float:right;">
+                                <label style="margin-left: 5px;"></label>
+                                <button style="margin-left:7px;" class="btn btn-primary" onclick="GetCommonDraftTestByHospitalID();">Draft Test</button>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <table id="tblCommonTest" class="table table-bordered table-striped">
+                                    <thead>
+                                        <tr class="head">
+                                            <th>S.NO</th>
+                                            <th>Preferred Name</th>
+                                            <th style="display:none;">Acceptable Name</th>
+                                            <th>Display Name</th>
+                                            <th>Rate</th>
+                                            <th style="display:none;">IP Rate</th>
+                                            <th>Add</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        @*<div class="row">
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <div class="form-group">
+                                        <button type="button" id="btnAddCommonHISInvest" class="btn btn-info" onclick="AddCommonHISInvest();">
+                                            <span class="glyphicon glyphicon-floppy-disk"></span> Add Investigation
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>*@
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="modal fade" id="modal-DratTest">
+                <div class="modal-dialog modal-xl">
+                    <div class="modal-content">
+                        <div class="modal-header" style="height: 50px;">
+                            <h4 class="modal-title">Draft Tests </h4>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                        <div class="modal-body ">
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <div class="table-wrap">
+                                        <table class="table table-bordered" id="tblDrftTests">
+                                            <thead>
+                                                <tr class="head">
+                                                    <th>S.NO</th>
+                                                    <th>Investigation</th>
+                                                    <th style="display:none;">Acceptable Name</th>
+                                                    <th>Display Name</th>
+                                                    <th>Rate</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <button class="btn btn-primary" id="btnSampleCollcetion" onclick="GetDraftCommonTestByHospital(false);">Save</button>
+                                    <button class="btn btn-primary" id="btnSampleCollcetion" onclick="GetDraftCommonTestByHospital(true);">Save & Complete</button>
+                                </div>
+                            </div>
+
+
+                        </div>
+                        <br />
+                    </div>
+                    <!-- /.modal-content -->
+                </div>
+                <!-- /.modal-dialog -->
+            </div>
+        </div>
+    </div>
+</div>
+

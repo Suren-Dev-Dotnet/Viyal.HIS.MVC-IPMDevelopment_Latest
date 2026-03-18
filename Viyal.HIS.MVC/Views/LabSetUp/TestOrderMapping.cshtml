@@ -1,0 +1,303 @@
+﻿@{
+
+}
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : evt.keyCode;
+        if (charCode != 46 && charCode > 31
+            && (charCode < 48 || charCode > 57))
+            return false;
+
+        return true;
+    }
+</script>
+
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        GetLabDepartment();
+    });
+
+    function GetLabDepartment() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetAllLabDepartment",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#drpLabDepartment').empty();
+                    $('#drpLabDepartment')
+                        .append($("<option></option>").val("0").text("All"));
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var DeptSeqID = response[PCHeader].DeptSeqID;
+                        var DepartmentName = response[PCHeader].DepartmentName;
+                        $('#drpLabDepartment')
+                            .append($("<option></option>").val(DeptSeqID).text(DepartmentName));
+                    }
+                }
+                BindTestOrdertable();
+            }
+        });
+    }
+    function BindTestOrdertable() {
+        try {
+            var s = document.getElementById("drpLabDepartment");
+            var DepartmentID = s.options[s.selectedIndex].value;
+            var tData = getValues(rootUrl + "/api/LabSetupApi/GetTestOrderDetails?DepartmentID=" + DepartmentID);
+            BindTestOrderList(tData);
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function BindTestOrderList(tData) {
+        try {
+            var html = "";
+            var SNO = 0;
+            if (tData != null && tData != '') {
+                $('#tblAllTestMaster tbody').empty();
+                for (var i = 0; i < tData.length; i++) {
+                    SNO = SNO + 1;
+                    var TestId = tData[i].TestId;
+                    var TestName = tData[i].TestName;
+                    var TestShortCode = tData[i].TestShortCode;
+                    var TestAliasNames = tData[i].TestAliasNames;
+                    var DepartmentName = tData[i].DepartmentName;
+                    var TestOrderId = tData[i].TestOrderId;
+                    var TypeName = tData[i].TypeName;
+                    if (TestOrderId == null || TestOrderId == "" || TestOrderId == 0)
+                        TestOrderId = "";
+
+
+                    html += "<tr class='head1'>";
+                    html += "<td>" + SNO + "</td>";
+                    html += " <td>" + TestId + "</td>";
+                    html += "<td><input type='text' class='form-control'onkeypress='return isNumberKey(event)'  onchange='UpdateTestOrder(this);' value=" + TestOrderId + " ></td>";
+                    html += "<td>" + TestName + "</td>";
+                    html += "<td>" + TypeName + "</td>";
+                    html += "<td>" + DepartmentName + "</td>";
+                    html += "</tr>";
+                }
+            }
+            else if (tData == '' || tData == null) {
+                $('#tblAllTestMaster tbody').empty();
+                html += "<tr class='head1'>";
+                html += "<td style='text-align:center;' colspan='12'>No Records Found</td>";
+                html += "</tr>";
+            }
+            $('#tblAllTestMaster tbody').html(html);
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function UpdateTestOrder(SelectedRow) {
+        try {
+            var row = SelectedRow.parentNode.parentNode;
+            var Testid = row.cells[1].innerHTML;
+            var TestOrder = row.cells[2].getElementsByTagName("input")[0].value;
+            if (TestOrder == '') {
+                TestOrder = 0;
+                var tData = getValues(rootUrl + "/api/LabSetupApi/UpdateTestOrdernullvalue?Testid=" + Testid + "&TestOrder=" + TestOrder + "");
+            }
+            else {
+                var tData = getValues(rootUrl + "/api/LabSetupApi/UpdateTestOrder?Testid=" + Testid + "&TestOrder=" + TestOrder + "");
+                if (tData != null && tData != '') {
+                    for (var i = 0; i < tData.length; i++) {
+                        var TestId = tData[i].TestId;
+                        var TestName = tData[i].TestName;
+                        var TestShortCode = tData[i].TestShortCode;
+                        var TestAliasNames = tData[i].TestAliasNames;
+                        var DepartmentName = tData[i].DepartmentName;
+                        var TestOrderId = tData[i].TestOrderId;
+                        var alertMapping = "Test Order Already Assingned for " + TestName + " in " + DepartmentName + " Department";
+
+                        $("#modbody").text(alertMapping);
+                        $('#modal-default').modal({
+                            backdrop: 'static',
+                            keyboard: false
+                        });
+                        row.cells[2].getElementsByTagName("input")[0].value = "";
+                    }
+                }
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+
+    }
+    function onChangeLabDepartment() {
+        try {
+            BindTestOrdertable();
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function SaveTestMapping() {
+        try {
+            var Detail = new Array();
+            var tblOrderMapping = document.getElementById("tblAllTestMaster");
+            var tblrow = tblOrderMapping.rows.length;
+            for (k = 1; k < tblrow; k++) {
+                var objDetail = new Object();
+                var rowval = tblOrderMapping.rows[k];
+                var Testid = parseInt(rowval.cells[1].innerHTML);
+                var TestOrder = rowval.cells[2].getElementsByTagName("input")[0].value;
+                if (TestOrder !== "") {
+                    TestOrder = parseInt(TestOrder);
+                    objDetail.TestID = Testid;
+                    objDetail.TestOrder = TestOrder;
+                    Detail.push(objDetail);
+                }
+            }
+            var sendJsonData = {
+                testOrderMappings: Detail
+            };
+            console.log(sendJsonData);
+            $.ajax({
+                url: rootUrl + "/api/LabSetupApi/UpdateTestOrderMapping",
+                type: 'post',
+                contentType: "application/json",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function CancelAll() {
+        try {
+            GetLabDepartment();
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function TestOrderFreeSearch() {
+        try {
+            var arg = $("#txtordersearch").val();
+            $.ajax({
+                url: rootUrl + "/api/LabSetupApi/GetAllTestOrderBySearch/?SearchTerm=" + arg + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: BindTestOrderList
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+</script>
+
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                <div class="panel panel-default DivBox" style="background-color: white;">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-xs-1 col-sm-1col-md-1">
+                                <label style="font-size: 16px; font-weight: 400; margin-top: 6px;">DEPARTMENT NAME</label>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3">
+                                <select id="drpLabDepartment" style="cursor:pointer; margin-left: 10px;" class="form-control"
+                                        onchange="onChangeLabDepartment();">
+                                </select>
+                            </div>
+                        </div>
+                        <br />
+                        <div class="row">
+                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                <input type="text" class="form-control" id="txtordersearch" placeholder="Search" autocomplete="off" onkeyup="TestOrderFreeSearch();" />
+                            </div>
+                        </div>
+                        <br />
+                        <div class="row ">
+                            <div class="col-xs-12 col-sm-12 col-md-12">
+                                <table class="table table-bordered table-striped" id="tblAllTestMaster">
+                                    <thead>
+                                        <tr>
+                                            <td>SNO</td>
+                                            <td>Test ID</td>
+                                            <td style="width:10%;">Display Order</td>
+                                            <td>Display Name</td>
+                                            <td>Type</td>
+                                            <td>Department</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-xs-12 col-sm-12 col-md-12">
+                                @*<button class="btn btn-primary" id="btnTestSave" onclick="SaveTestMapping(true);">Save</button>
+                                    <button class="btn btn-primary" onclick="CancelAll();">Cancel</button>*@
+                            </div>
+                        </div>
+
+                        <div class="modal fade" id="modal-default">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h4 class="modal-title">Alert</h4>
+                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                            <span aria-hidden="true">&times;</span>
+                                        </button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <p id="modbody"></p>
+                                    </div>
+                                    <div class="modal-footer justify-content-between">
+                                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

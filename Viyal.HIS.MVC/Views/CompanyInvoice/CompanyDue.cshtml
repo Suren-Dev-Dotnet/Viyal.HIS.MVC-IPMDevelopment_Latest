@@ -1,0 +1,189 @@
+﻿@{
+    ViewData["Title"] = "Company Due";
+    
+}
+
+<style>
+     * {
+        font-family: "Inter", sans-serif;
+    }
+   .require{
+       color:red;
+   }
+   
+    .table-wrap {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+    .form-control {
+        border-radius: 8px;
+        font-family: "Inter", sans-serif;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+    }
+
+    .checked {
+        height: 20px;
+        width: 20px;
+        vertical-align: middle;
+    }
+
+    .table-responsive{
+        border:1px solid grey;
+    }
+</style>
+<script src="~/js/Areas/Companydue/Companydue.js"></script>
+
+<section class="content">
+    <br />
+    <div class="container-fluid">
+        <div class="d-flex flex-wrap align-item-center justify-content-between shadow-lg p-3 mb-4 bg-white rounded">
+
+            <div>
+                <label >From</label>
+                <input id="txtDueFromDate" type="text" class="form-control" autocomplete="off"
+                       onchange="GetAllGroupBillByDate();" />
+            </div>
+
+            <div >
+                <label >To</label>
+                <input type="text" id="txtDueTodate" class="form-control" autocomplete="off"
+                       onchange="GetAllGroupBillByDate();" />
+            </div>
+            <div >
+                <label >Type</label>
+                <select id="drpBillType" class="form-control" onchange="GetAllGroupBillByDate();">
+                    <option value="OP">OP</option>
+                    <option value="IP">IP</option>
+                    <option value="Pharmacy">Pharmacy</option>
+                    <option value="Corporate">Corporate</option>
+                </select>
+            </div>
+            <div >
+                <label >Clinic </label>
+                <select class="form-control" id="ddlCompnayClinicName"  multiple onchange="GetAllGroupBillByDate();">
+                </select>
+            </div>
+            <div  hidden>
+                <input id="txtDueSearchGroup" type="text" class="form-control" placeholder="Search Company" autocomplete="off"
+                       onkeyup="return SearchCompany();" />
+                <input id="hidDueSearchGroupId" type="hidden" />
+            </div>
+            <div>
+                <label >Search Compnay</label>
+                <input id="txtSearchGroupBill" type="text" class="form-control" placeholder="Search Company" autocomplete="off"
+                       onkeyup="SearchCompany();" />
+            </div>
+                                       
+            <div>
+                <button class="btn btn-outline-primary"  style="margin-top:31px;" id="btnCompanySearch" onclick="GetAllGroupBillByDate();">Search</button>
+            </div>
+        </div>
+        <div class="row" hidden id="divTotalAmt">
+            <div class="col-4">
+                <div class="row" id="divReverseBatch" hidden>
+                    <div class="col-4">
+                        <label>Reversed Batch</label>
+                    </div>
+                    <div class="col-">
+                        <select id="drpReuseBatch" class="form-control"></select>
+                    </div>
+                </div>
+              
+            </div>
+            <div class="col-3">
+            </div>
+            <div class="col-4">
+                <label class="require">Total Amount :</label><label class="require"  id="lbltotalAmt">0</label>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-5 table-responsive table-wrap  p-3 mb-4 bg-white rounded">
+                <table class="table" id="tblCompanyList" >
+                    <thead >
+                        <tr>
+                            <th >Company Name</th>
+                            <th >Bill Count</th>
+                            <th >Bill Value</th>
+                            <th >Select</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        
+            <div class="col-7 table-responsive table-wrap  p-3 mb-4 bg-white rounded">
+                <table class="table" id="tblCompanyDueDetails">
+                    <thead>
+                        <tr>
+                            <th>S.No</th>
+                            <th>Bill No</th>
+                            <th>Bill Date</th>
+                            <th>UHID</th>
+                            <th>Patient Name</th>
+                            <th>Amount</th>
+                            <th><input type='checkbox' id="Checkbox" onclick='SelectAllrows(this);' class="checked"></th>
+                            <th>Clinic</th>
+                            <th>Print</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+     
+        <br />
+        
+            <div>
+            <button class="btn btn-outline-primary" hidden id="btnCompanyInvoice" onclick="CompanyInvoice();">Invoice</button>
+                <button class="btn btn-outline-primary" onclick="ClearAllInDuePage();">Cancel</button>
+            </div>
+     
+    </div>
+</section>

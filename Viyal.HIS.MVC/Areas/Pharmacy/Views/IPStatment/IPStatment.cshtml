@@ -1,0 +1,95 @@
+﻿@{
+    ViewData["Title"] = "IPStatment";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+} 
+<script src="~/js/Areas/IPStatment/IPStatment.js"></script>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                <div class="panel panel-default DivBox" style="background-color: white;">
+                    <div class="card-body">
+
+                        <div class="row">
+                            <div class="col-xs-10 col-sm-10 col-md-10">
+
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <div class="form-group">
+                                    <button style="margin-left:7px;margin-top:7px;" class="btn btn-primary"
+                                        onclick="GetIPPatientList();">Patient</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row" id="IpPatinet">
+                            <div class="col-xs-12 col-sm-12 col-md-12">
+                                <div class="table-wrap">
+                                    <table class="table table-bordered table-striped" id="tblIPStatmentPatinet">
+                                        <thead>
+                                            <tr>
+                                                <th>S.NO</th>
+                                                <th>Patient ID</th>
+                                                <th>Patient Name</th>
+                                                <th>Relation Name</th>
+                                                <th>Admit ID</th>
+                                                <th>Admit Date</th>
+                                                <th>Ref Doctor</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row" id="IpStatment">
+                            <div class="col-xs-12 col-sm-12 col-md-12">
+                                <hr />
+                                <div class="row">
+                                    <div class="col-xs-1 col-sm-1 col-md-1">
+                                        <label>PatientID:</label>
+                                    </div>
+                                    <div class="col-xs-1 col-sm-1 col-md-1">
+                                        <label id="lblPatientID"></label>
+                                    </div>
+                                    <div class="col-xs-1 col-sm-1 col-md-1">
+                                        <label>Patient Name:</label>
+                                    </div>
+                                    <div class="col-xs-3 col-sm-3 col-md-3">
+                                        <label id="lblPatName"></label>
+                                    </div>
+                                    <div class="col-xs-2 col-sm-2 col-md-2">
+                                        <label>Releation Name:</label>
+                                    </div>
+                                    <div class="col-xs-3 col-sm-3 col-md-3">
+                                        <label id="lblReleationName"></label>
+                                    </div>
+                                </div>
+                                <hr />
+                                <div class="row">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        <div class="table-wrap">
+                                            <table class="table table-bordered table-striped" id="tblIPStatment">
+                                                <thead>
+                                                    <tr>
+                                                        <th></th>
+                                                        <th>Service Name</th>
+                                                        <th>Debit Amount</th>
+                                                        <th>Credit Amount</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

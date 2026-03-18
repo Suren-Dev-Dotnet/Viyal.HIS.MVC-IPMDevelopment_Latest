@@ -1,0 +1,203 @@
+﻿@{
+    ViewData["Title"] = "CompanyReverseCLaim";
+}
+
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+
+    });
+    function ReverseCompanyClaim() {
+
+        var BatchNo = $('#txtBatchNo').val();
+        var Reuse = $('#chkReuse').prop('checked');
+        var tblreverse = document.getElementById('tblReverseInvoice');
+        var rowtbllen = tblreverse.rows.length;
+
+        if (rowtbllen > 1 && BatchNo != "") {
+            $.ajax({
+                url: rootUrl + "/api/GroupApi/ReverseClaimByCompanyBatchNo",
+                type: 'Get',
+                contentType: "application/json",
+                data: {
+                    batchNo: BatchNo,
+                    Reuse: Reuse
+                },
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (data) {
+                    if (data > 0) {
+                        alert("Reversed Sucessfully");
+                        $('#txtBatchNo').val('');
+                        $('#txtRevBatchNo').val('');
+                        $("#tblReverseInvoice tbody").empty();
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        else {
+            alert("Please Enter A Valid Batch");
+            return false;
+        }
+    }
+    function GetReversBillDeatilByBatch() {
+        var batchNo = $('#txtRevBatchNo').val();
+        $.ajax({
+            url: rootUrl + "/api/GroupApi/GetCompanyDetailsByBatchNo",
+            type: 'get',
+            contentType: "application/json",
+            data: {
+                batchNo: batchNo
+
+            },
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                $("#tblReverseInvoice tbody").empty();
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var HIS_BatchID = response[PCHeader].HIS_BatchID;
+                        var CompanyName = response[PCHeader].CompanyName;
+                        var HIS_TotalValue = parseFloat(response[PCHeader].HIS_TotalValue);
+                        var HIS_TotalValue_Round = Math.round(HIS_TotalValue);
+                        var HIS_CreateDt = response[PCHeader].HIS_CreateDt;
+                        var HIS_CurrentPendingAmt = parseFloat(response[PCHeader].HIS_CurrentPendingAmt);
+                        HIS_CurrentPendingAmt = Math.round(HIS_CurrentPendingAmt);
+                        var Status = "";
+                        var Clinicid = response[PCHeader].ClinicID;
+                        if (HIS_TotalValue_Round === HIS_CurrentPendingAmt) {
+                            Status = "Claimed";
+                            html += "<tr>";
+                            html += "<td><input type='image' style='width:32px;height:32px;' src='" + rootUrl + "/Images/details_open.png' onclick='CheckReverseTest(this);'></td>";
+                            html += "<td >" + Sno + "</td>";
+                            html += "<td >" + CompanyName + "</td>";
+                            html += "<td >" + HIS_BatchID + "</td>";
+                            html += "<td >" + HIS_CreateDt + "</td>";
+                            html += "<td >" + HIS_TotalValue + "</td>";
+                            html += "<td >" + Status + "</td>";
+                            html += "<td style='display:none;'>" + Clinicid + "</td>";
+                            html += "</tr>";
+
+                            $('#txtBatchNo').val(batchNo);
+                            $("#tblReverseInvoice tbody").append(html);
+                        }
+                        else {
+                            html += "<tr>";
+                            html += "<td style='text-align:center;' colspan='10'>No Records Found</td>";
+                            html += "</tr>";
+                            $('#txtBatchNo').val("");
+                            $("#tblReverseInvoice tbody").append(html);
+                        }
+                    }
+                }
+                else {
+                    html += "<tr>";
+                    html += "<td style='text-align:center;' colspan='10'>No Records Found</td>";
+                    html += "</tr>";
+                    $('#txtBatchNo').val("");
+                    $("#tblReverseInvoice tbody").append(html);
+                }
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+
+
+    }
+    function CheckReverseTest(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var myrow = SelectedRow.parentNode.parentNode;
+        var rowIndex = row.rowIndex - 1;
+        var Batch = row.cells[3].innerHTML;
+        $('#txtBatchNo').val(Batch);
+        var ClinicId = row.cells[7].innerHTML;
+
+        var className = myrow.cells[0].getElementsByTagName("input")[0].className;
+        if (className === "shown") {
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('src', '../Images/details_open.png');
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('class', 'abc');
+            $('#tblReverseInvoice > tbody > tr').eq(rowIndex).next().remove();
+        }
+        else {
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('src', '../Images/details_close.png');
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('class', 'shown');
+
+            var arg = Batch;
+            $.ajax({
+                url: rootUrl + "/api/GroupApi/GetCompanyInvoiceDtlByBatch/?Batch=" + arg + "&ClinicId=" + ClinicId + "",
+                type: 'Get',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    if (response.length > 0) {
+                        var sno = 0;
+                        var html = "";
+                        html += "<table id='tblinnerview' class='table'>";
+                        html += "<thead style='background-color:#96c1da; color:black'><tr>";
+                        html += "<th>S.No</th><th>Service No</th><th>Patient ID</th><th>Service Date</th><th>Amount</th></tr></thead>";
+                        for (var i = 0; i < response.length; i++) {
+                            sno = i + 1;
+                            html += "<tr>";
+                            html += "<td >" + sno + "</td>";
+                            html += "<td style='display:none;';>" + response[i].HIS_BillNO + "</td>";
+                            html += "<td >" + response[i].PatOrderID + "</td>";
+                            html += "<td >" + response[i].HIS_PatientID + "</td>";
+                            html += "<td >" + response[i].HIS_CreateDt + "</td>";
+                            html += "<td >" + response[i].HIS_BillAMT + "</td>";
+                            html += "</tr>";
+                        }
+                        html += "<table>";
+                        var newRow = $('<tr><td></td><td colspan="12">' + html + '</td></tr>');
+                        $('#tblReverseInvoice > tbody > tr').eq(rowIndex).after(newRow);
+                    }
+                    else {
+                        var newRow = $('<tr><td></td><td colspan="12">No Data Found</td></tr>');
+                        $('#tblReverseInvoice > tbody > tr').eq(rowIndex).after(newRow);
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        return false;
+    }
+</script>
+<section class="content">
+    <br/>
+    <div class="container-fluid">
+
+        <div class=" d-flex flex-wrap align-item-center shadow-lg p-3 mb-4 bg-white rounded" style="gap:1rem;">
+            <div class=" d-flex" >
+                <label style="white-space: nowrap;">Batch No:</label>
+                <input type="text" class="form-control ml-2" id="txtRevBatchNo" onchange="GetReversBillDeatilByBatch();" />
+                <input type="hidden" id="txtBatchNo" />
+            </div>
+            <div class="d-flex">
+                <input type="checkbox" class="mr-2"  id="chkReuse" style="height:20px;width:20px;" />
+                <label>Re-Use</label>
+            </div>      
+        </div>
+        <div class="table-responsive shadow-lg p-3 mb-4 bg-white rounded">
+                <table id="tblReverseInvoice" class="table">
+                    <thead>
+                        <tr>
+                            <th ></th>
+                            <th>S.No</th>
+                            <th>Corporate Name</th>
+                            <th>Batch</th>
+                            <th>Batch Date</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>           
+            <div>
+                <button class="btn btn-outline-primary" onclick="ReverseCompanyClaim();">Reverse</button>
+            </div>      
+    </div>
+</section>

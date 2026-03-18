@@ -1,0 +1,1451 @@
+﻿<script src="~/js/Areas/Dispense/Dispense.js" asp-append-version="true"></script>
+<style type="text/css">
+    body,
+    text {
+        font-family: "Inter", sans-serif;
+    }
+
+    img {
+        width: 32px;
+    }
+
+    .container-flex {
+        display: flex;
+        gap: 30px 30px; /* row-gap column gap */
+        padding: 0.5rem;
+    }
+
+
+    .card-style {
+        padding-top: 1em;
+        background-color: #498DCB;
+        color: white;
+    }
+
+    .cardpatientdetails {
+        background-color: #c7e5f6;
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+    .field {
+        border-radius: 8px;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .field:hover {
+            transform: scale(1); /* Enlarge the image slightly on hover */
+            filter: brightness(1.1); /* Brighten the image on hover */
+            box-shadow: 0 0 10px #007bff; /* Apply a blue border when clicked */
+        }
+
+    .checked {
+        height: 20px;
+        width: 20px;
+        vertical-align: middle;
+    }
+
+    .container-fluid {
+        background-color: white;
+    }
+
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+        width: 100%;
+    }
+
+    .img1 {
+        height: 32px;
+        width: 32px;
+        cursor: pointer;
+    }
+
+    .floatTotal {
+        float: right;
+    }
+
+    .amt {
+        width: 100px !important;
+    }
+
+    .card-number {
+        width: 125px !important;
+    }
+
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 50px;
+        height: 24px;
+    }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 18px;
+            left: 4px;
+            right: 4px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+    /* Rounded sliders */
+    .slider.round {
+        border-radius: 34px;
+    }
+
+        .slider.round:before {
+            border-radius: 50%;
+        }
+    /*Toggle End*/
+
+    .table thead th {
+        vertical-align: top;
+        color: black;
+    }
+
+    img_open {
+        width: 32px;
+    }
+
+    img_close {
+        width: 32px;
+    }
+</style>
+
+
+
+
+<br />
+<div hidden id="divPatientDetail">
+    <div class="d-flex shadow-lg p-3 mb-4 bg-body rounded justify-content-between cardpatientdetails flex-wrap align-items-center">
+
+        <div>
+            <label>UHID: </label>
+
+            <span id="lblPatientID" ></span>
+        </div>
+        <div>
+            <label>Name: </label>
+
+            <span id="lblPatinetName"></span>
+            <span id="lblGender" title="Gender"></span>
+            <input type="hidden" id="txthidPatientName" />
+        </div>
+
+        <div>
+            <label>Age: </label>
+
+            <span id="lblAge" title="Age"></span>
+        </div>
+        <div>
+            <label>Mobile: </label>
+
+            <span id="lblMobileNo" title="Mobile"></span>
+        </div>
+        <div>
+            <label>Doctor: </label>
+
+            <span id="lblDoctor" title="Doctor"></span>
+        </div>
+        <div hidden>
+            <label id="lblGst"></label>
+            <label id="lblPatType" hidden></label>
+
+        </div>
+    </div>
+</div>
+
+
+<div class="d-flex shadow-lg p-3 mb-4 bg-body rounded justify-content-between flex-wrap align-items-center">
+
+
+    <div class="row container-flex">
+        <div id="divPatId">
+            <div class="d-flex">
+                <div>
+                    <input type="text" id="txtSearchPatID" onkeyup="return SearchPatient();" placeholder="Search"
+                           class="form-control field" autocomplete="off" />
+                </div>
+                <div>
+                    <img class="ml-2" onclick="OpenPatient();" src="~/images/search.svg" />
+                </div>
+            </div>
+            <input type="hidden" id="hidSex" />
+            <input type="hidden" id="hidAge" />
+            <input type="hidden" id="hidReleation" />
+
+        </div>
+
+        <div id="lblGroupName" hidden>
+            <label>
+                Group Name
+            </label>
+        </div>
+        <div id="intentGroupName" hidden>
+            <input type="text" class="form-control" value="Purchase Cost" readonly>
+        </div>
+
+        <div id="intentSearch" hidden>
+            <input type="text" class="form-control field" id="intentGroupSearch" onkeyup="OnIntentGroupClick();" placeholder="Group" />
+            <label hidden id="lblintentGroupSearch"></label>
+            <input type="hidden" class="form-control" id="intentGroupSearchId" />
+        </div>
+        <div id="intentGroupNameAdd" hidden>
+
+            <img src="~/images/Add.png" onclick="OnclickGroupPopup();" />
+
+
+        </div>
+        <div>
+            <img title="Reprint" onclick="OpenReprint();" src="~/images/Print.png" />
+
+        </div>
+        <div id="divotc">
+
+            <button type="button" id="otcbutton" onclick="OpenCasPatientEntry();" class="btn btn-outline-primary" title="OTC">OTC</button>
+
+
+        </div>
+        <div id="divOtcEdit">
+            <button type="button" id="imgOtcEdit" onclick="OpenOtcEdit();" class="btn btn-outline-primary" title="Otc Edit">Edit OTC</button>
+
+        </div>
+
+
+
+        <div>
+
+            <button type="button" id="btnDispenseBillCancel" onclick="OpenBillCancel();" class="btn btn-outline-primary" title="Bill Cancel" hidden>Bill Cancel</button>
+
+
+        </div>
+        <div>
+
+
+            <button type="button" id="btnBillhold" onclick="BillHoldSave();" class="btn btn-outline-primary" title="Bill Hold">Hold the Bill</button>
+
+
+        </div>
+        <div>
+
+            <button type="button" id="btnOpenBillhold" onclick="OpenHoldBills();" class="btn btn-outline-primary" title="Open Hold Bill">Open Held Bill</button>
+
+        </div>
+
+
+
+
+        <div class="d-flex mt-2">
+            <div>
+                <label id="lblIntentGroup" style="color: #3f00ff;" hidden>
+                    Group
+                </label>
+            </div>
+            <div>
+                <input class="form-control checked ml-2" id="chkIntent" type="checkbox" onclick="onclickGetIntentDetails();" hidden />
+            </div>
+        </div>
+
+
+
+        <div>
+            <button type="button" id="txtExpbutton" onclick="OpenExpiryReport();" class="btn btn-outline-primary">Expiry</button>
+        </div>
+    </div>
+    @*  <div>
+    <div class="form-group">
+
+    <input type="text" id="txtSearchPatID" onkeyup="return SearchPatient();" placeholder="Search"
+    class="form-control field" autocomplete="off" />
+
+    </div>
+    <input type="hidden" id="hidSex" />
+    <input type="hidden" id="hidAge" />
+    <input type="hidden" id="hidReleation" />
+    </div> *@
+</div>
+
+
+
+
+
+<div class="d-flex shadow-lg p-3 mb-4 bg-white rounded container-flex flex-wrap align-items-center">
+    <div class="d-flex">
+        <input type="text" id="txtDrugSearch" placeholder="Brand Search" class="form-control field" onkeyup="return SearchDrug();" />
+    </div>
+
+    <div id="divstoreName" class="d-flex">
+        <div>
+            <select class="form-control field" id="ddlStoreName" onchange="StoreNameChange();">
+            </select>
+            <input type="hidden" id="STOREMASTER" />
+            <input type="hidden" id="hidHoldBillId" value="0" />
+
+
+
+        </div>
+        <div class="ml-2">
+            <img src="/images/pin.png" onclick="onclickUserPin();" />
+        </div>
+    </div>
+    <div class="d-flex">
+        <div class="mt-2">
+            <label id="lblIntentGroup" style="color: #3f00ff;">
+                Discount (%)
+            </label>
+        </div>
+        <div>
+
+            <input class="form-control w-25 ml-2" id="txtDisc" disabled type="text" max="100" maxlength="5" value="0" placeholder="Discount Percentage" onkeypress='return isNumberAndDecimal(this,event)' />
+        </div>
+    </div>
+    <div>
+        <div>
+            <label id="lblPatCompanyId" hidden></label>
+            <label id="lblPatCompany" style="color:red;" hidden></label>
+            <label id="lblPatInsuranceId" hidden></label>
+            <label id="lblPatInsurance" style="color:red;" hidden></label>
+            <label id="lblStaffCode" hidden></label>
+            <label id="lblStaffDept" hidden></label>
+            <label id="lblIsResponse" hidden></label>
+        </div>
+    </div>
+</div>
+<div class="shadow-lg p-3 mb-4 bg-white rounded">
+    <div class="table-wrap table-responsive">
+        <table class="table" id="tblDrugSales">
+            <thead>
+                <tr>
+                    <th>S.No</th>
+                    <th>Item Name / Rack</th>
+                    <th>Batch</th>
+                    <th>Expiry Date</th>
+                    <th>Rate</th>
+                    <th id="DiscountSectionTH">Dis(%)</th>
+                    <th>Qty/Stock</th>
+                    <th>Amount</th>
+                    <th>Tax</th>
+                    <th>Total</th>
+                    <th>Delete</th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+
+
+
+
+<div class="shadow-lg p-3 mb-4 bg-body rounded floatTotal">
+
+    <div class="d-flex align-items-center">
+        <label>Net Total: </label>
+
+        <span id="lbltotalAmts" class="form-control w-auto ml-2" readonly>0.00</span>
+        <label id="round"class="ml-2">Round Off:</label>
+        <input type="checkbox" id="chkroundoff" onchange="TotalCalculation();" class="checked ml-2">
+
+    </div>
+    <br />
+    <table class="noborders" id="drpPayment">
+        <tr>
+            <td><label>Payment Type :</label></td>
+            <td>
+                <select class="form-control" id="ddlPaymentMode" onchange="OnPaymentModeChange();">
+                    <option value="Self Payment">Self Payment</option>
+
+                </select>
+            </td>
+        </tr>
+    </table>
+
+
+    <table>
+        <tr hidden>
+
+            <td><label>Total:</label></td>
+            <td>
+                <input id="txtTotalamt" onkeypress='return isNumberKey(event)' disabled class="form-control field amt"
+                       type="text" />
+            </td>
+        </tr>
+        <tr hidden>
+            <td><label>Tax:</label></td>
+            <td>
+                <input id="txtTotalVatmat" onkeypress='return isNumberKey(event)' disabled class="form-control field amt"
+                       type="text" />
+            </td>
+        </tr>
+        <tr hidden>
+            <td><label>Total amount:</label></td>
+            <td>
+                <input id="txtGrandTotal" onkeypress='return isNumberKey(event)' disabled
+                       class="form-control field amt" type="text" />
+            </td>
+        </tr>
+        <tr id="trDiscount" hidden>
+            <td><label>Discount:</label></td>
+            <td>
+                <Select id="ddlDiscountType" class="form-control field amt" onchange="TotalDiscountCalculation();">
+                    <option Value='PER'>PER</option>
+                    <option Value='LS'>LS</option>
+                </Select>
+            </td>
+            <td>
+                <input class="form-control amt" id="txtRateValue"
+                       type="text" onkeypress='return isNumberKey(event)' onchange="TotalDiscountCalculation();">
+            </td>
+            <td>
+                <input id="txtDiscountAmt" disabled onkeypress='return isNumberKey(event)'
+                       class="form-control amt" type="text" />
+            </td>
+        </tr>
+        <tr hidden>
+            <td><label>Pending To Pay:</label></td>
+            <td>
+                <input id="txtCurrentDue" value=""
+                       onkeypress='return isNumberKeyisNumberKey(event)' disabled onchange="DueChange();" class="form-control amt"
+                       type="text" />
+            </td>
+        </tr>
+        <tr hidden>
+            <td><label>Rounded Off:</label></td>
+            <td>
+                <input id="txtRoundoff" value=""
+                       onkeypress='return isNumberKeyisNumberKey(event)' disabled onchange="DueChange();"
+                       class="form-control amt" type="text" />
+            </td>
+        </tr>
+        <tr hidden>
+            <td><label>Net Total Payable:</label></td>
+            <td>
+                <input id="txtNetTotal" value="0.00" onkeypress='return isNumberKey(event)' disabled class="form-control amt"
+                       type="text" />
+            </td>
+        </tr>
+    </table>
+
+
+
+
+    <br id="Spacebr" />
+    <div id="borderPaymentScreen">
+        <table id="tblDispCashPayment">
+            <tr>
+                <td><label>Cash:</label></td>
+                <td>
+                    <input id="txtCashAmt" autocomplete="off" onchange="TotalCalculationChange(this);" onkeypress='return isNumberAndDecimal(this,event)'
+                           class="form-control field amt" type="text" />
+                </td>
+
+            </tr>
+            <tr>
+
+                <td><label>Credit Card:</label></td>
+                <td>
+                    <input id="txtCreditCardAmt" autocomplete="off" onchange="TotalCalculationChange(this);" onkeypress='return isNumberAndDecimal(this,event)'
+                           class="form-control field amt" type="text" />
+                </td>
+                <td>
+                    <input id="txtCreditCardNum" autocomplete="off" maxlength="4" onkeypress='return isNumberKey(event)'
+                           class="form-control field card-number" placeholder="Last 4 Digits" type="text" />
+                </td>
+            </tr>
+            <tr>
+                <td><label>Debit Card:</label></td>
+                <td>
+                    <input id="txtDebitCardAmt" autocomplete="off" onchange="TotalCalculationChange(this);" onkeypress='return isNumberAndDecimal(this,event)'
+                           class="form-control field amt" type="text" />
+                </td>
+                <td>
+                    <input id="txtDebitCardNumber" autocomplete="off" maxlength="4" onkeypress='return isNumberKey(event)'
+                           class="form-control field card-number" placeholder="Last 4 Digits" type="text" />
+                </td>
+            </tr>
+            <tr>
+                <td><label>Bank/UPI:</label></td>
+                <td>
+                    <input id="txtBankAmt" autocomplete="off" onchange="TotalCalculationChange(this);" onkeypress='return isNumberAndDecimal(this,event)'
+                           class="form-control field amt" type="text" />
+                </td>
+                <td>
+                    <input id="txtBankRefNum" autocomplete="off" onkeypress='return isNumberKey(event)'
+                           class="form-control field card-number" placeholder="Reference No" type="text" />
+                </td>
+            </tr>
+            <tr>
+                <td><label class="lab">Cheque/Other Cards:</label></td>
+                <td>
+                    <input id="txtChequeAmt" autocomplete="off" onchange="TotalCalculationChange(this);" onkeypress='return isNumberAndDecimal(this,event)'
+                           class="form-control field amt" type="text" />
+                </td>
+                <td>
+                    <input id="txtChequeNumber" autocomplete="off" onkeypress='return isNumberKey(event)'
+                           class="form-control field card-number" placeholder="Cheque No" type="text" />
+                </td>
+            </tr>
+        </table>
+    </div>
+
+
+    <div class="floatTotal mt-2" id="divPayments">
+
+        <button type="submit" id="btnBillSave" class="btn btn-outline-primary">Submit</button>
+        <button class="btn btn-outline-primary" onclick="ClearAll();">Cancel</button>
+
+
+    </div>
+</div>
+
+
+
+
+
+<div class="row">
+    <div class="col-xs-4 col-sm-4 col-md-4" id="divSalesReturnRandom" hidden style="display:none;">
+        <div class="row">
+            <div class="col-xs-6 col-sm-6 col-md-6">
+                <div class="row">
+                    <div class="col-xs-6 col-sm-6 col-md-6">
+                        <label style="font-size: 16px; font-weight: 400; margin-top:10px;">
+                            Sales Return
+                        </label>
+                    </div>
+                    <div class="col-xs-3 col-sm-3 col-md-3">
+                        <input class="form-control" id="chkSalesRetun" type="checkbox" style="margin-top: 15px;height: 18px;" />
+                    </div>
+                </div>
+            </div>
+            <div class="col-xs-6 col-sm-6 col-md-6">
+                <input type="text" id="txtSalesReturn" placeholder="Bill No" class="form-control" style="margin-left: 5px;" onkeypress='return isNumberKey(event)' />
+            </div>
+        </div>
+    </div>
+
+
+</div>
+
+
+
+
+<div class="modal fade" id="ModalAdd">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Select Batch</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body ">
+                <div class="table-responsive table-wrap">
+                    <table class="table table-hover" id="tblSelectBatch">
+                        <thead>
+                            <tr>
+                                <th>Item Name</th>
+                                <th>Batch</th>
+                                <th>Expiry</th>
+                                <th>Stock</th>
+                                <th>Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<div id="divDummy" class="d-flex"></div>
+
+
+
+<div class="modal fade" id="modal-ModelReprint">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Re-Print</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body ">
+
+
+
+                <div class="container-flex flex-wrap">
+
+                    <div>
+                        <input type="text" id="txtBillNo" placeholder="Bill No" class="form-control field" autocomplete="off" onkeyup="GetCashBillHeaderByBillNo();" />
+                    </div>
+
+                    <div>
+                        <input type="text" id="txtDisReprintBillSearch" autocomplete="off" placeholder="Search" class="form-control field" onkeyup="onclickGetReprintDetailsByDate();" />
+                    </div>
+                </div>
+                <div class="container-flex flex-wrap">
+
+                    <div class="d-flex align-items-center">
+                        <label>From:</label>
+
+                        <input type="text" id="txtFromsdate" class="form-control field" />
+                    </div>
+
+                    <div class="d-flex align-items-center">
+                        <label>To:</label>
+
+
+
+                        <input type="text" class="form-control field" id="txtToDate" />
+                    </div>
+
+                    <div>
+                        <select class="form-control field" id="ddlReprintStoreName">
+                            <option value="All">ALL</option>
+                            <option value="IP">IP</option>
+                            <option value="OP">OP</option>
+                            <option value="Otc">OTC</option>
+
+
+                        </select>
+                    </div>
+                    <div>
+
+                        <button class="btn btn-outline-primary" onclick="onclickGetReprintDetailsByDate();">Search</button>
+                    </div>
+
+                </div>
+
+                <br />
+                <div class="floatTotal">
+                    <div>
+                        <label style="color: red;">Total Amount:</label>
+
+                        <label style="color: red;" id="netTotalAmount"></label>
+                    </div>
+                    <br />
+                    <br />
+                </div>
+
+                <div class="table-responsive table-wrap">
+                    <table class="table table-hover" id="tblBillReprint">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Bill No</th>
+                                <th>UHID</th>
+                                <th>Patient Name</th>
+                                <th>Bill Date</th>
+                                <th>Gender</th>
+                                <th>Bill Amount</th>
+                                <th>Patient Type</th>
+
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+
+
+                </div>
+
+                <div class="container-flex">
+                    <div><label>Rows Per Page</label></div>
+                    <div>
+
+                        <select class="form-control field" id="ddlPageSize" onchange="OnPageSzieChage();">
+                            <option value="10">10</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                            <option value="500">500</option>
+                        </select>
+                    </div>
+                    <div>
+                        <table id="tblPagenation" cellpadding="0" cellspacing="0">
+                            <tbody></tbody>
+                        </table>
+                        <input type="hidden" id="hfCurrentPageIndex" name="currentPageIndex" />
+                    </div>
+                </div>
+
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+<div class="modal fade" id="ModelBillCancel">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Bill Cancel</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+
+
+                <div class="container-flex">
+
+                    <div>
+                        <input type="text" id="txtBillNoCancel" placeholder="Bill No" class="form-control field" onkeyup="GetBillCancelByBillNo();" />
+                    </div>
+
+                    <div>
+                        <input type="text" id="txtDisCancelBillSearch" placeholder="Search" class="form-control field" onkeyup="GetDispenseBillBySearchAllBillCancel();" />
+                    </div>
+
+                </div>
+
+                <div class="table-wrap table-responsive">
+                    <table class="table" id="tblBillCancel">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Bill No</th>
+                                <th>Patient Name</th>
+                                <th>Bill Date</th>
+                                <th>Gender</th>
+                                <th>Amount</th>
+                                <th>Tax</th>
+                                <th>Round Off</th>
+                                <th>Net Amount</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+<div class="modal fade" id="ModelCashBill">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">OTC</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+
+                <div class="container-flex flex-wrap">
+
+                    <div>
+                        <label>Patient Name </label><span style="color:red">*</span>
+                        <input type="text" id="txtPatName" placeholder="Name" autocomplete="off" class="form-control field required" />
+                    </div>
+
+                    <div>
+                        <label>Gender </label><span style="color:red">*</span>
+                        <select class="form-control field required" id="txtSex" style="width: 100px;">
+                            <option value="0">Select</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Others">Others</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Age </label><span style="color:red">*</span>
+                        <input type="text" id="txtYear" placeholder="Age" autocomplete="off" maxlength="3" max="110" class="form-control field required" onkeypress='return isNumberKey(event)' />
+                    </div>
+
+
+
+
+                    <div>
+                        <label>Relation name </label>
+                        <input type="text" id="txtReleation" placeholder="Relation name" autocomplete="off" class="form-control field" />
+                    </div>
+
+                    <div>
+                        <label>Phone number </label><span style="color:red">*</span>
+                        <input type="text" id="txtPhoneNumber" maxlength="10" autocomplete="off" placeholder="Phone number" onkeypress='return isNumberKey(event)' class="form-control field required" />
+                    </div>
+
+                    <div>
+                        <label>Doctor </label>
+                        <input type="text" id="txtRefDoctor" placeholder="Doctor" autocomplete="off" class="form-control field" />
+                        <input type="text" id="txtPatType" hidden />
+                    </div>
+
+                </div>
+
+                <br />
+
+
+                <div class="d-flex">
+
+                    <input type="text" id="txtSearch" placeholder="Search" class="form-control field w-25" onkeyup="OnChangeSearchPhone();" />
+                </div>
+                <br />
+                <div class="table-wrap table-responsive">
+
+                    <table class="table table-hover" id="tblOtcDetail">
+                        <thead>
+                            <tr>
+                                <th>Patient Name</th>
+                                <th>Gender</th>
+                                <th>Age</th>
+                                <th>Phone</th>
+                                <th>Doctor</th>
+                                <th>StoreName</th>
+                                <th>Patient Type</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-primary" onclick="DisplayPatientInfo();">Save</button>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<div class="modal fade" id="ModelPatient">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Patient Details</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="container-flex">
+
+                    <div class="d-flex">
+                        <input type="text" id="txtPatientSearch" autocomplete="off" placeholder="Search" class="form-control field mr-3"  />
+                        <button class="btn btn-outline-primary" onclick="GetSearchPatDeatilsBySearchTearm();">Search</button>
+                    </div>
+
+
+                    <div>
+                        <label>All Patient</label>
+
+                        <label class="switch" for="customSwitch1">
+                            <input value="Today" type="checkbox" id="customSwitch1" onclick="GetAllPatDetailsBySearch();">
+                            <span class="slider round"></span>
+                        </label>
+
+                        <input type="hidden" value="Today" id="switchPatient" />
+                    </div>
+
+
+                </div>
+
+                <div class="table-responsive table-wrap">
+                    <table class="table table-hover" id="tblHISPatient">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>UHID</th>
+                                <th>Patient Name</th>
+                                <th>Gender</th>
+                                <th>Age</th>
+                                <th>Doctor</th>
+                                <th>Phone</th>
+                                <th>Address</th>
+                                <th>Visit Date</th>
+                                <th>Patient Type</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+
+
+
+<div class="modal fade" id="ModelBillHold">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Held Bills</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+
+                <div>
+                    <input type="text" id="txtBillHoldSearch" placeholder="Search" class="form-control field w-25" onkeyup="GetHoldBillHeaderSearch();" />
+                </div>
+                <br />
+                <div class="table-responsive table-wrap">
+                    <table class="table table-hover" id="tblBillHold">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>UHID</th>
+                                <th>Patient Name</th>
+                                <th>Gender</th>
+                                <th>Age</th>
+                                <th>Doctor</th>
+                                <th>Phone</th>
+                                <th>Date</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+
+<div class="modal fade" id="modal-Pay">
+    <div class="modal-dialog ">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Delete</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body ">
+                <h6>Customer Pending to Pay Amount</h6>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-outline-primary" id="btnsave" onclick="SavePendindtoPay();" data-dismiss="modal">Yes</button>
+                <button type="button" class="btn btn-outline-primary" data-dismiss="modal">No</button>
+            </div>
+        </div>
+        <!-- /.modal-content -->
+    </div>
+    <!-- /.modal-dialog -->
+</div>
+
+
+<div class="modal fade" id="ModalTreatment">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Prescription</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive table-wrap">
+                    <table class="table" id="tblTreatment">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>PatientID</th>
+                                <th>Date</th>
+                                <th>Doctor</th>
+                                <th>Select</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="ModalExpiredReprot">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Expired Report</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive table-wrap">
+                    <table class="table" id="tblExpiredReprot">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Item Name</th>
+                                <th>Batch</th>
+                                <th>Expiry</th>
+                                <th>Stock</th>
+                                <th>Rate</th>
+                                <th>Selling Price</th>
+                                <th>Warehouse</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<div class="modal fade" id="ModalExpiryReport">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Expiry Report</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive table-wrap">
+                    <table class="table" id="tblDispenseExpiryReport">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Batch No</th>
+                                <th>Expiry Date</th>
+                                <th>Stock Quantity</th>
+                                <th>Purchase Cost</th>
+                                <th>Stock Value</th>
+                                <th>Billing Price</th>
+                                <th>Store Name</th>
+                                <th>Expiry Days</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="modal-DisAddGst">
+    <div class="modal-dialog ">
+        <div class="modal-content">
+            <div class="modal-header" style="height: 50px;">
+                <h4 class="modal-title">UPDATE GST!</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body ">
+                <div class="row">
+                    <div class="col-xs-12 col-sm-12 col-md-12">
+                        <h6>Please Enter the GST For  </h6><h6 id="DislblDrugName"></h6>
+                    </div>
+                </div>
+
+            </div>
+            <div class="row">
+                <div class="col-xs-2 col-sm-2 col-md-2">
+                    <label style="margin-left: 20px; font-size: 19px;">GST:</label>
+                </div>
+                <div class="col-xs-2 col-sm-2 col-md-2">
+                    <input style="margin-top: -2px; width: 365px;" type="number" id="DistxtPopUpGst" class="form-control" placeholder="GST " />
+                    <input type="hidden" id="DistxtPopupDrugCode" />
+                </div>
+
+            </div>
+
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-primary" style="margin-left: 145px;" onclick="DisUpdateGSTChange();" data-dismiss="modal">Save</button>
+                <button type="button" class="btn btn-default" style="margin-right: 160px;" data-dismiss="modal">Cancel</button>
+
+
+            </div>
+        </div>
+        <!-- /.modal-content -->
+    </div>
+    <!-- /.modal-dialog -->
+</div>
+
+
+
+
+<div class="modal fade" id="modal-DueConfirm">
+    <div class="modal-dialog modal-md">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Warning!!</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-xs-12 col-sm-12 col-md-12">
+                        <label style="font-size:20px;">You have entered lower than the Bill value.</label><br />
+                        <label style="font-size:20px;">Due amount is Rs: </label>
+                        <label id="lblDueAmount" style="font-size:40px;color:red;"><b></b></label><br />
+                        <label style="font-size:20px;">Do you want to proceed?</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <div class="floatTotal">
+                    <button class="btn btn-outline-primary" onclick="ConfirmedBillSave();">Yes</button>
+                    <button class="btn btn-outline-primary" id="btnDueConfirmCancel" data-dismiss="modal">No</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+<div class="modal fade" id="modal-AddGroupDetails">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Group</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="container-flex flex-wrap">
+                    <div>
+                        <label>Name</label><span style="color:red">*</span>
+                        <input type="text" class="form-control field" placeholder="Name" id="txtIntentName" />
+                        <input type="hidden" class="form-control" placeholder="Name" id="txtIntentSeqId" />
+                    </div>
+                    <div>
+                        <label>Address 1</label>
+                        <input type="text" class="form-control field" placeholder="Address 1" id="txtIntentAddress1" />
+                    </div>
+                    <div>
+                        <label>Address 2</label>
+                        <input type="text" class="form-control field" placeholder="Address 2" id="txtIntentAddress2" />
+                    </div>
+                    <div>
+                        <label>City</label>
+                        <input type="text" class="form-control field" placeholder="City" id="txtIntentCity" onkeyup="OnIntentCityClick();" />
+                        <input type="hidden" class="form-control" placeholder="City" id="txtIntentCityId" />
+                    </div>
+
+                    <div>
+                        <label>State</label>
+                        <input type="text" class="form-control field" placeholder="State" id="txtIntentState" onkeyup="OnIntentStateClick();" />
+                        <input type="hidden" class="form-control" placeholder="State" id="txtIntentStateId" />
+                    </div>
+                    <div>
+                        <label>Country</label>
+                        <input type="text" class="form-control field" placeholder="Country" id="txtIntentCountry" onkeyup="GetIntentSearchCountry();" />
+                        <input type="hidden" class="form-control" placeholder="Country" id="txtIntentCountryId" />
+                    </div>
+                    <div>
+                        <label>Email</label>
+                        <input type="text" class="form-control field" placeholder="Email" id="txtIntentEmail" />
+                    </div>
+                    <div>
+                        <label>Tel No</label>
+                        <input type="text" class="form-control field" placeholder="Tel No" id="txtIntentTelNo" />
+                    </div>
+
+
+                    <div>
+                        <label>Mobile No</label>
+                        <input type="text" class="form-control field" placeholder="Mobile No" id="txtIntentMobileNo" />
+                    </div>
+                </div>
+                <br />
+                <div>
+                    <button class="btn btn-outline-primary" id="intentSave" onclick="SaveIntent();">Save</button>
+                    <button class="btn btn-outline-primary" id="IntentEdit" onclick="EditIntent();">Edit</button>
+                    <button class="btn btn-outline-primary" hidden id="intentUpdate" onclick="UpdateIntent();">Update</button>
+                    <button class="btn btn-outline-primary" onclick="IntentCancel();">Cancel</button>
+                </div>
+
+
+                <br />
+
+                <div class="table-responsive table-wrap">
+                    <table class="table" id="tblIntent">
+                        <thead>
+                            <tr>
+                                <td>Name</td>
+                                <td>Address</td>
+                                <td>City</td>
+                                <td>Email</td>
+                                <td>Mobile No</td>
+                                <td>Action</td>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+        <!-- /.modal-content -->
+    </div>
+    <!-- /.modal-dialog -->
+</div>
+
+
+
+
+<div class="modal fade" id="MODAL-OTCEDIT">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">OTC Edit</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="CancelOtcDetails();">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+
+                <ul class="nav nav-tabs" id="custom-tabs-one-tab" role="tablist">
+                    <li class="nav-item" id="liOtcEdit">
+                        <a class="nav-link active aLink" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabOtc" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">OTC Edit </a>
+                    </li>
+                    <li class="nav-item" id="liMapping">
+                        <a class="nav-link aLink" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabChangeCompany" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Change Company</a>
+                    </li>
+                </ul>
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="tabOtc">
+                        <br />
+                        <div>
+
+                            <input type="text" onchange="EditOtcPatDetails();" id="txtOtcBillNo" placeholder="Bill No" autocomplete="off" class="form-control field w-25" />
+                            <input type="hidden" id="txtHiddenBillNo" class="form-control" />
+
+                        </div>
+
+                        <div class="container-flex">
+
+
+                            <div>
+
+                                <label>Patient Name </label>
+                                <input type="text" id="txtEditPatName" placeholder="Name" autocomplete="off" class="form-control field" />
+
+                            </div>
+                            <div>
+
+                                <label>Gender </label>
+                                <select class="form-control field" id="txtEditSex" style="width: 100px;">
+                                    <option value="0">Select</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Others">Others</option>
+                                </select>
+
+                            </div>
+                            <div>
+
+                                <label>Age </label>
+                                <input type="text" id="txtEditYear" placeholder="Age" autocomplete="off" maxlength="3" max="110" class="form-control field" onkeypress='return isNumberKey(event)' />
+
+                            </div>
+
+
+
+                            <div>
+                                <label>Relation name </label>
+                                <input type="text" id="txtEditReleation" placeholder="Relation name" autocomplete="off" class="form-control field" />
+                            </div>
+
+                            <div>
+                                <label>Phone number </label>
+                                <input type="text" id="txtEditPhoneNumber" maxlength="10" autocomplete="off" placeholder="Phone number" onkeypress='return isNumberKey(event)' class="form-control field" />
+                            </div>
+
+                            <div>
+                                <label>Doctor </label>
+                                <input type="text" id="txtRefEditDoctor" placeholder="Doctor" autocomplete="off" class="form-control field" />
+                            </div>
+
+
+                        </div>
+
+
+                        <br />
+                        <div>
+                            <button type="button" hidden class="btn btn-outline-primary" id="btnedit" onclick="UpdateOtcPatientDetails();">Update</button>
+                            @* <button type="button" class="btn btn-outline-primary " onclick="CancelOtcDetails();">Cancel</button> *@
+                        </div>
+
+                    </div>
+                    <div class="tab-pane fade" id="tabChangeCompany">
+                        <br />
+                        <div class="container-flex">
+                            <div>
+
+                                <input type="text" onchange="GetEditPatientDetailsByBillNo();" id="txtCompanyBill" placeholder="Bill No" autocomplete="off" class="form-control field" />
+                            </div>
+                            <div>
+                                <select id="ddlCompanyMaster" class="form-control field"></select>
+
+                            </div>
+                        </div>
+                        <br />
+                        <div>
+                            <button type="button" class="btn btn-outline-primary" id="btnCompanyEdit" onclick="UpdateCompanyByBillNo();">Update</button>
+                            @* <button type="button" class="btn btn-outline-primary " onclick="CancelOtcDetails();">Cancel</button> *@
+                        </div>
+
+                    </div>
+                </div>
+
+
+            </div>
+            <!-- /.modal-content -->
+        </div>
+        <!-- /.modal-dialog -->
+    </div>
+</div>
+
+
+
+
+
+<div class="modal fade" id="modal-ErrorList">
+    <div class="modal-dialog modal-md" style="margin-top:15%;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" style="color:red">Warning!!</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-xs-12 col-sm-12 col-md-12" id="divErrorList" style="color:blue;font-family:sans-serif;">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <div class="col-xs-6 col-sm-6 col-md-6" style="float:left;">
+                    <button class="btn btn-primary" style="width:100px;" onclick="HideErrorList();">Ok</button>
+                </div>
+                <div class="col-xs-6 col-sm-6 col-md-6">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+

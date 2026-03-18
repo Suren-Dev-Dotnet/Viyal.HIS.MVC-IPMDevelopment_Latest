@@ -1,0 +1,194 @@
+@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+<style>
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+    .container-flex {
+        display: flex;
+        gap: 30px 30px; /* row-gap column gap */
+        padding: 0.5rem;
+    }
+    body,
+    text {
+        font-family: "Inter", sans-serif;
+    }
+    img {
+        width: 32px;
+    }
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+
+    .table thead th {
+        vertical-align: top;
+        color: black;
+    }
+</style>
+<script type="text/javascript">
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        dateStockMoveFunction();
+        SearchPatientlist();
+        $(window).on("pageshow", function () {
+            dateStockMoveFunction();
+        });
+    });
+    function GetAllEmrPatinetByHospoital() {
+        $.ajax({
+            url: "/Patient/GetAllEmrPatinetByHospoital",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: OnSuccessPatientList,
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function GetAllEmrPatinetBySearch() {
+        var arg = $("#txtAdPatientSearch").val();
+        $.ajax({
+            url: "/Patient/GetAllEmrPatinetBySearch/?SearchTerm=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: OnSuccessPatientList
+        });
+    }
+    // add new black and white column
+    function SearchPatientlist() {
+        var arg = $("#txtAdPatientSearch").val();
+        var FromDate = $("#txtStockMoveFromDate").val();
+        var ToDate = $("#txtStockMoveToDate").val();
+        $.ajax({
+            url: "/Patient/GetMedicalExaminationWithDateFilter",
+            type: "GET",
+            data: {
+                FromDate: FromDate,
+                ToDate: ToDate,
+                SearchTerm: arg
+            },
+            dataType: "json",
+            success: OnSuccessPatientList
+        });
+    }
+    function OnSuccessPatientList(response) {
+        var rows = "";
+        
+
+        if (response.length > 0) {
+            for (var PCount = 0; PCount < response.length; PCount++) {
+                if (response[PCount].MediaclExaminationStatus === "Taken") {
+                    rows += "<tr style='cursor:pointer;background-color: #ccffe5;' onclick='onrowselect(this);'><td style='display:none;'>" + response[PCount].PatSeqID + "</td>";
+                } else {
+                    rows += "<tr style='cursor:pointer;' onclick='onrowselect(this);'><td style='display:none;'>" + response[PCount].PatSeqID + "</td>";
+                }
+                rows += "<td>" + response[PCount].RowNumber + "</td>";
+                rows += "<td>" + response[PCount].PatientID + "</td>";
+                rows += "<td>" + response[PCount].FirstName + " " + response[PCount].SecondName + "</td>";
+                var GenderImageUrl = '';
+                if (response[PCount].Gender == 'Male')
+                    GenderImageUrl = "/images/MALE.png";
+                else if (response[PCount].Gender == 'Female')
+                    GenderImageUrl = "/images/FEMALE.png";
+                else if (response[PCount].Gender == 'Transgender')
+                    GenderImageUrl = "/images/OTHERS.png";
+                rows += "<td id='genderCell' data-gender='" + response[PCount].Gender + "'><img src='" + GenderImageUrl + "' alt='Gender Image' class='img' title='" + response[PCount].Gender + "' /></td>";
+                //rows += "<td>" + response[PCount].Gender + "</td>";
+                rows += "<td>" + response[PCount].MobileNumber + "</td>";
+                rows += "<td>" + response[PCount].RelationName + "</td>";
+                rows += "<td>" + response[PCount].MediaclExaminationStatus + "</td>";
+                rows += "</tr>";
+            }
+        }
+        // Append rows to the table body
+        $("#PatientTableBody").html(rows);
+    }
+    function onrowselect(SelectedRow) {
+        var patientid = SelectedRow.cells[2].innerHTML;
+        var genderCell = SelectedRow.cells[4];
+        var Gender = genderCell ? genderCell.getAttribute('Data-Gender') : null;
+        sessionStorage.setItem("FirstName", SelectedRow.cells[3].innerHTML);
+        sessionStorage.setItem("Gender", Gender);
+        sessionStorage.setItem("MobileNumber", SelectedRow.cells[5].innerHTML);
+        sessionStorage.setItem("PatientID", patientid);
+        openMedicalExaminationEntry();
+    }
+    function openMedicalExaminationEntry() {
+        var url = '@Url.Action("MedicalExamination", "MedicalExamination")';
+        window.location.href = url;
+        win.focus();
+    }
+    function dateStockMoveFunction() {
+        var objDate = new Date();
+        var Presentyear = objDate.getFullYear();
+        $("#txtStockMoveFromDate").datepicker({
+            yearRange: '1900:' + Presentyear,
+            changeMonth: true,
+            changeYear: true,
+            dateFormat: "dd/mm/yy"
+        });
+        $("#txtStockMoveToDate").datepicker({
+            yearRange: '1900:' + Presentyear,
+            changeMonth: true,
+            changeYear: true,
+            dateFormat: "dd/mm/yy"
+        });
+        $("#txtStockMoveFromDate").datepicker('setDate', new Date());
+        $("#txtStockMoveToDate").datepicker('setDate', new Date());
+    }
+</script>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header card-style">
+                <h3 class="card-title">Patient List</h3>
+                <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-item-center shadow-lg p-3 mb-4 bg-white rounded">
+                    <div class="d-flex align-item-center p-3">
+                        <label>
+                            From:
+                        </label>
+                        <input type="text" id="txtStockMoveFromDate" class="form-control field ml-2" onchange="SearchPatientlist();" />
+                    </div>
+                    <div class="d-flex align-item-center p-3">
+                        <label>
+                            To:
+                        </label>
+                        <input type="text" id="txtStockMoveToDate" class="form-control field ml-2" onchange="SearchPatientlist();" />
+                    </div>
+                    <div class="d-flex align-item-center p-3">
+                        <input type="text" id="txtAdPatientSearch" class="form-control field" placeholder="Search" onkeyup="SearchPatientlist();" />
+                    </div>
+                </div>
+                <div id="PatientListDiv" class="shadow-lg p-3 mb-4 bg-body rounded table-responsive table-wrap">
+                   <table class='table table-hover'>
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>UHID</th>
+                                <th>Patient Name</th>
+                                <th>Gender</th>
+                                <th>Mobile</th>
+                                <th>Relation Name</th>
+                                <th>MedicalExamination</th>
+                                <th style='display:none;'>Address</th>
+                                <th style='display:none;'>City</th>
+                                <th style='display:none;'>Doctor</th>
+                            </tr>
+                        </thead>
+                        <tbody id="PatientTableBody"></tbody>
+                        </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

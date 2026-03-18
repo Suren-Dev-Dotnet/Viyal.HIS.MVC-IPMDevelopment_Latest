@@ -1,0 +1,267 @@
+﻿
+@{
+    ViewData["Title"] = "Lab Setup";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style type="text/css">
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+</style>
+
+<script type="text/javascript">
+
+    $(document).ready(function () {
+        GetFeaturesByRole();
+    });
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+
+    function GetFeaturesByRole() {
+        try {
+            var ServiceSettingsFeatures = new Array();
+            var newurl = rootUrl + "/api/UserRoleApi/GetAllFeaturesByRoleID";
+            $.ajax({
+                url: newurl,
+                type: 'GET',
+                contentType: "application/json",
+                dataType: "json",
+                success: function (response) {
+                    if (response.length > 0) {
+                        for (var fea = 0; fea < response.length; fea++) {
+                            var FeatureId = response[fea].FeatureId;
+                            var FeatureName = response[fea].FeatureName;
+                            var FeatureGroupName = response[fea].FeatureGroupName;
+                            var IsActive = response[fea].IsActive;
+
+                            switch (FeatureName) {
+                                case "Test Order Mapping":
+                                    $("#liMapping").prop('hidden', false);
+                                    break;
+                                case "Common Test":
+                                    $("#liCommontest").prop('hidden', false);
+                                    break;
+                                case "Reference Range with calculations ":
+                                    $('#divgender').prop("hidden", false);
+                                    $('#divCondition1').prop("hidden", false);
+                                    $('#divLowerLimit').prop("hidden", false);
+                                    $('#divOperator').prop("hidden", false);
+                                    $('#divCondition2').prop("hidden", false);
+                                    $('#divUpperLimit').prop("hidden", false);
+                                    $('#divMinValue').prop("hidden", false);
+                                    $('#divMaxValue').prop("hidden", false);
+                                    $('#divReferenceRange').prop("hidden", false);
+                                    var featureName = "Reference Range with calculations";
+                                    sessionStorage.setItem("featureName", featureName);
+                                    break;
+                                case "Reference Range Comments & Notes":
+                                    var featureName = "Reference Range Comments & Notes";
+                                    sessionStorage.setItem("featureName", featureName);
+                                    break;
+                                case "Profile":
+                                    $("#divActiveProArrow").prop("hidden", false);
+                                    break;
+                                case "Package":
+                                    $("#divActivePackArrow").prop("hidden", false);
+                                    break;
+                                case "Bed Master":
+                                    $("#liBedMaster").prop('hidden', false);
+                                    break;
+
+                                case "LabReagentMapping":
+                                    $("#liLabReagentMapping").prop('hidden', false);
+                                    break;
+                                default:
+                                    break;
+                            }
+                            //if (FeatureName == 'Test Order Mapping') {
+                            //    $("#liMapping").prop('hidden', false);
+
+                            //}
+
+                            //if (FeatureName == "Reference Range with calculations ") {
+                            //    $('#divgender').prop("hidden", false);
+                            //    $('#divCondition1').prop("hidden", false);
+                            //    $('#divLowerLimit').prop("hidden", false);
+                            //    $('#divOperator').prop("hidden", false);
+                            //    $('#divCondition2').prop("hidden", false);
+                            //    $('#divUpperLimit').prop("hidden", false);
+                            //    $('#divMinValue').prop("hidden", false);
+                            //    $('#divMaxValue').prop("hidden", false);
+                            //    $('#divReferenceRange').prop("hidden", false);
+                            //    var featureName = "Reference Range with calculations";
+                            //    sessionStorage.setItem("featureName", featureName);
+                            //}
+                            //if (FeatureName == "Reference Range Comments & Notes") {
+                            //    //$('#divgender').prop("hidden", false);
+                            //    //$('#divCondition1').prop("hidden", false);
+                            //    //$('#divLowerLimit').prop("hidden", false);
+                            //    //$('#divOperator').prop("hidden", false);
+                            //    //$('#divCondition2').prop("hidden", false);
+                            //    //$('#divUpperLimit').prop("hidden", false);
+                            //    //$('#divMinValue').prop("hidden", false);
+                            //    //$('#divMaxValue').prop("hidden", false);
+                            //    //$('#divReferenceRange').prop("hidden", false);
+                            //    var featureName = "Reference Range Comments & Notes";
+                            //    sessionStorage.setItem("featureName", featureName);
+                            //}
+                            
+                            ServiceSettingsFeatures[fea] = FeatureName;
+                        }
+
+                        sessionStorage.setItem("ServiceSettingFeaturesArray", JSON.stringify(ServiceSettingsFeatures));
+                        //if (DrugDispenseFeatures.includes('Sales Return Access')) {
+                        //    $("#liSalesReturn").prop('hidden', false);
+                        //}
+                    }
+
+                },
+                failure: function (response) {
+                    alert(response);
+                },
+                error: function (response) {
+                    alert(response);
+                }
+            });
+        } catch (e) {
+            console.log(e);
+        }
+    }
+</script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                @*<p id="loadingspinner">
+                        Please Wait...
+                    </p>*@
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header" style="margin-top:10px;">
+                        <h3 class="card-title">Service Settings</h3>
+                        <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+                    </div>
+                    <div class="card-body">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <ul class="nav nav-tabs" id="custom-tabs-one-tab" role="tablist">
+                                <li class="nav-item" id="liService">
+                                    <a class="nav-link active aLink" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabService" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">SERVICES</a>
+
+                                </li>
+                                <li class="nav-item" id="liMapping" hidden>
+                                    <a class="nav-link aLink" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabTestOrderMapping" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">TEST ORDER MAPPING</a>
+                                </li>
+                                <li class="nav-item" id="liPickList">
+                                    <a class="nav-link  aLink" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabPickList" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">PICK LIST</a>
+                                </li>
+                                <li class="nav-item" id="liCommontest" hidden>
+                                    <a class="nav-link  aLink" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabCommonTest" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">COMMON TEST</a>
+                                </li>
+                                <li class="nav-item" id="liBedMaster" hidden>
+                                    <a class="nav-link  aLink" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabBedMaster" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">BED MASTER</a>
+                                </li>
+
+                                @*Ticket no 425 LabReagentMapping tab*@
+
+                                <li class="nav-item" id="liLabReagentMapping" hidden>
+                                    <a class="nav-link  aLink" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabLabReagentMapping" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">
+                                        LAB REAGENT MAPPING
+                                    </a>
+                                </li>
+
+
+                            </ul>
+                            <div class="tab-content">
+                                <div class="tab-pane fade show active" id="tabService">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        @await Html.PartialAsync("~/Views/LabSetUp/Services.cshtml")
+                                    </div>
+                                </div>
+                                <div class="tab-pane fade" id="tabTestOrderMapping">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        @await Html.PartialAsync("~/Views/LabSetUp/TestOrderMapping.cshtml")
+                                    </div>
+                                </div>
+                                <div class="tab-pane fade" id="tabPickList">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        @await Html.PartialAsync("~/Views/PickList/PickList.cshtml")
+                                    </div>
+                                </div>
+                                <div class="tab-pane fade" id="tabCommonTest">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        @await Html.PartialAsync("~/Views/LabSetUp/CommonTest.cshtml")
+                                    </div>
+                                </div>
+                                <div class="tab-pane fade" id="tabBedMaster">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        @await Html.PartialAsync("~/Views/LabSetUp/BedMaster.cshtml")
+                                    </div>
+                                </div>
+
+                                @*Ticket no 425 LabReagentMapping tab*@
+                                <div class="tab-pane fade" id="tabLabReagentMapping">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        @await Html.PartialAsync("~/Views/LabSetUp/LabReagentMapping.cshtml")
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

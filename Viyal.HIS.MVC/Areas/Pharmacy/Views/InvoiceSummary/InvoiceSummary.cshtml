@@ -1,0 +1,196 @@
+﻿<style>
+    label {
+        font-size: 14px;
+        font-weight: 600;
+       
+    }
+
+    hr {
+        margin: 20px 0;
+        border: 0;
+        border-top: 1px solid #E0DFDF;
+        border-bottom: 1px solid #FEFEFE;
+    }
+
+    .table-wrap {
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+   
+</style>
+<script src="~/js/Areas/InvoiceSummary/InvoiceSummary.js"></script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+
+        <div class="card-body p-2">
+            <div class="shadow-lg p-2  bg-white rounded d-flex justify-content-between  flex-wrap align-items-center">
+                <div class="d-flex align-items-center">
+                        <label>
+                            From:
+                        </label>
+                        <input type="text" id="txtinvfromdate" placeholder="From Date" class="form-control ml-2 col-7" />
+                    
+                </div>
+                <div class="d-flex align-items-center">
+                    
+                        <label>
+                            To:
+                        </label>
+                        <input type="text" id="txtinvtodate" placeholder="To Date" class="form-control ml-2 col-7" />
+                    
+                </div>
+            
+
+           
+                <div class="d-flex align-items-center col-4">
+                    
+                        <label>
+                            Invoice VAT Type:
+                        </label>
+                        
+                            <select class="form-control ml-2 col-7" id="ddlInVatType" style="cursor:pointer;">
+                                <option value="Select">Select</option>
+                                <option value="GST purchase">SGST + CGST</option>
+                                <option value="IGST purchase">IGST</option>
+                                @*<option value="Cst purchase">Cst purchase</option>*@
+                            </select>
+                        
+                    
+                </div>
+                  <div class="d-flex align-items-center">
+                   
+                        <label>
+                            Supplier Name:
+                        </label>                     
+                           <select class="form-control" id="ddlSuplier" style="cursor:pointer;">                                               
+                                <option value="Select">Select</option>
+                           </select>
+
+                  </div>
+
+
+                    <div class="d-flex align-items-center justify-content-between mt-3 col-3">
+                        <button class="btn btn-outline-primary" onclick="SearchInvoice();">Search</button>
+                        <button class="btn btn-outline-primary" id="btnExport" onclick="downloadInvoiceReport();">
+                            Export
+                            Excel
+                        </button>
+                        <button class="btn btn-outline-primary" onclick="ClearInvoice();">Cancel</button>
+                    </div>
+                
+            </div>
+        </div>
+
+        
+            
+            <br />
+            <h4>Purchase Summary</h4>
+        <div class="card-body p-2">
+            <div class=" shadow-lg bg-white rounded d-flex justify-content-between flex-wrap align-items-center table-responsive">
+                <div class="table-wrap">
+                    <table class="table  table-striped" id="tblInvoiceSummaryReport">
+                        <thead>
+                            <tr>
+                                <th>Invoice.No</th>
+                                <th>Invoice Date</th>
+                                <th>Supplier Name</th>
+                                <th>GSTIN</th>
+                                <th>GST Rate</th>
+                                <th>Taxable Value</th>
+                                <th>IGST Paid</th>
+                                <th>CGST Paid</th>
+                                <th>SGST Paid</th>
+                                <th>Total Bill Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+
+            <br />
+              <div class="col-xs-12 col-sm-12 col-md-12" id="Summary">
+                <div class=" shadow-lg bg-white rounded d-flex justify-content-between flex-wrap align-items-center table-responsive">
+                    <table class="table  table-striped" id="tblInvoiceSummaryTotal">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>Taxable Value</th>
+                                <th>IGST</th>
+                                <th>CGST</th>
+                                <th>SGST</th>
+                                <th>Total Input</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+                   
+              </div>
+
+
+           
+
+
+
+
+
+        </div>  
+        <br />
+
+           
+                
+           
+            
+        
+            <h4>Purchase Return Summary</h4>
+            <div class="row">
+                <div class="shadow-lg bg-white rounded d-flex justify-content-between flex-wrap align-items-center table-responsive">
+                    <table class="table table-striped" id="tblReturnInvoiceSummary">
+                        <thead>
+                            <tr>
+                                <th>Invoice.No</th>
+                                <th>Invoice Date</th>
+                                <th>Supplier Name</th>
+                                <th>GSTIN</th>
+                                <th>GST Rate</th>
+                                <th>Taxable Value</th>
+                                <th>IGST Paid</th>
+                                <th>CGST Paid</th>
+                                <th>SGST Paid</th>
+                                <th>Total Bill Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <br />
+           
+          <div class="col-xs-12 col-sm-12 col-md-12" id="Summary">
+            <div class="shadow-lg bg-white rounded d-flex justify-content-between flex-wrap align-items-center table-responsive">
+                <table class="table  table-striped" id="tblRetPurchaseSummaryTotal">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>Taxable Value</th>
+                            <th>IGST</th>
+                            <th>CGST</th>
+                            <th>SGST</th>
+                            <th>Total Input</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+                   
+          </div>
+           
+       
+    </div>
+</div>

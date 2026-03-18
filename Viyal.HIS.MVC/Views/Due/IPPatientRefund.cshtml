@@ -1,0 +1,834 @@
+﻿
+
+<style>
+   
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+ 
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+
+    .card-title {
+        color: white;
+    }
+
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB
+    }
+
+    .icon {
+        height: 32px;
+        width: 32px;
+    }
+
+    .floatTotal {
+        float: right;
+    }
+
+    .noborders .form-control {
+        width: 100px !important;
+    }
+
+    .form-control {
+        font-family: "Inter", sans-serif;
+        border-radius: 8px;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+
+    }
+
+        .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+    }
+
+    .icon {
+        height: 32px;
+        width: 32px;
+    }
+
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+
+    .amountwidth {
+        width: 100px;
+    }
+
+    .amountwidthref {
+        width: 125px;
+    }
+</style>
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+</script>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        document.getElementById('lblRefundPatid').innerHTML = sessionStorage.getItem("PatientID");
+        document.getElementById('lblRefundname').innerHTML = sessionStorage.getItem("FirstName");
+        document.getElementById('lblRefundopdue').innerHTML = sessionStorage.getItem("Refund");
+        BindRefundListTable();
+    });
+    function BindRefundListTable() {
+        try {
+            var html = "";
+            var PatientID = sessionStorage.getItem("PatientID");
+            var FirstName = sessionStorage.getItem("FirstName");
+            var OrderID = sessionStorage.getItem("OrderID");
+            var PatOrderID = sessionStorage.getItem("PatOrderID");
+            var OrderDate = sessionStorage.getItem("OrderDate");
+            var Refund = sessionStorage.getItem("Refund");
+
+            $('#tblrefunddetails tbody').empty();
+            html += "<tr  >";
+            html += "<td>1</td>";
+            html += "<td> <img src='/images/Ipicon.svg' class='icon' title='IP' /></td>"
+            html += "<td >" + PatOrderID + "</td>";
+            html += "<td >" + OrderDate + "</td>";
+            html += "<td >" + Refund + "</td>";
+            html += "<td><input  type=\"Text\" onchange='RefundBillChange(this);' class='form-control col-6' onkeypress='return refundisNumberKey(event)'></td>";
+            html += "</tr>";
+            $('#tblrefunddetails tbody').html(html);
+        }
+        catch (e) {
+
+        }
+    }
+    function RefundBillChange(SelectedRow) {
+        try {
+            var PendingDueAmt = 0;
+            var row = SelectedRow.parentNode.parentNode;
+            var AvailableDueAmt = parseFloat(row.cells[4].innerHTML);
+            var DueCollected = row.cells[5].getElementsByTagName("input")[0].value;
+            if (DueCollected == "" || DueCollected == null || DueCollected == "0") {
+                alert('Please Enter Valid Amount');
+                row.cells[5].getElementsByTagName("input")[0].value = "";
+                $("#txtRefundCollected").val("");
+                document.getElementById('txtRefundCollected').disabled = false;
+                $("#txtdiscountamtrefund").val("");
+                $("#txttotaldiscountrefund").val("");
+                $("#txtnetrefund").val("");
+                $("#txtpendingrefund").val("");
+            }
+            else {
+                DueCollected = parseFloat(DueCollected);
+                if (DueCollected > AvailableDueAmt) {
+                    alert('Please Enter Valid Amount');
+                    row.cells[5].getElementsByTagName("input")[0].value = "";
+                    document.getElementById('txtRefundCollected').disabled = false;
+                }
+                else {
+                    document.getElementById('txtRefundCollected').disabled = true;
+                    $("#txtRefundCollected").val(DueCollected);
+                    RefundCalculation();
+                }
+            }
+        }
+        catch (e) {
+
+        }
+    }
+    function RefundCollectedChange() {
+        try {
+            var PendingDueAmt = 0;
+            var AvailableDueAmt = 0;
+            var Gridtable = document.getElementById("tblrefunddetails");
+            var GridRowCount = Gridtable.rows.length;
+            var DueCollected = $("#txtRefundCollected").val();
+            if (DueCollected == "" || DueCollected == null || DueCollected == "0") {
+                if (GridRowCount > 0) {
+                    for (var i = 1; i < GridRowCount; i++) {
+                        Gridtable.rows[i].cells[5].getElementsByTagName("input")[0].disabled = false;
+                    }
+                }
+                alert('Please Enter Valid Amount');
+                $("#txtRefundCollected").val("");
+                $("#txtdiscountamtrefund").val("");
+                $("#txttotaldiscountrefund").val("");
+                $("#txtnetrefund").val("");
+                $("#txtpendingrefund").val("");
+            }
+            else {
+                if (GridRowCount > 0) {
+                    for (var i = 1; i < GridRowCount; i++) {
+                        Gridtable.rows[i].cells[5].getElementsByTagName("input")[0].disabled = true;
+                        AvailableDueAmt = parseFloat(Gridtable.rows[i].cells[4].innerHTML);
+                    }
+                }
+                if (DueCollected > AvailableDueAmt) {
+                    alert('Please Enter Valid Amount');
+                    $("#txtRefundCollected").val("");
+                }
+                else {
+                    var DiscountAmt = $("#txttotaldiscountrefund").val();
+                    if (DiscountAmt != "" && DiscountAmt != null)
+                        DiscountAmt = parseFloat(DiscountAmt);
+                    else
+                        DiscountAmt = 0;
+                    var NetDue = DueCollected - DiscountAmt;
+
+                    if (DueCollected <= AvailableDueAmt) {
+                        PendingDueAmt = AvailableDueAmt - DueCollected;
+                    }
+                    $("#txtnetrefund").val(NetDue);
+                    $("#txtpendingrefund").val(PendingDueAmt.toFixed(2));
+                }
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function RefundCalculation() {
+        try {
+            var PendingDueAmt = 0;
+            var AvailableDueAmt = 0;
+            var Gridtable = document.getElementById("tblrefunddetails");
+            var GridRowCount = Gridtable.rows.length;
+            var CalculationType = $("#ddldiscounttyperefund").val();
+            var Amount = $("#txtRefundCollected").val();
+            var PrecentageValue = $("#txtdiscountamtrefund").val();
+            if (PrecentageValue == "" || PrecentageValue == null)
+                PrecentageValue = 0;
+            if (GridRowCount > 0) {
+                for (var i = 1; i < GridRowCount; i++) {
+                    AvailableDueAmt = parseFloat(Gridtable.rows[i].cells[4].innerHTML);
+                }
+            }
+            if (CalculationType === "PER") {
+                if (Amount.length > 0) {
+                    if (refundisNumeric(Amount) && refundisNumeric(PrecentageValue)) {
+                        if (parseFloat(PrecentageValue) <= 100) {
+                            var PrecResult = refundpercentage(PrecentageValue, Amount);
+                            $("#txttotaldiscountrefund").val(PrecResult);
+                            var NetAmount = (Amount - PrecResult);
+                            $("#txtnetrefund").val(NetAmount);
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                                $("#txtpendingrefund").val(PendingDueAmt.toFixed(2));
+                            }
+                        }
+                        else {
+                            alert('Discount % shall not be more than 100% Or the total value of the Service');
+                            $("#txtdiscountamtrefund").val("");
+                            $("#txttotaldiscountrefund").val("");
+                            var DiscountAmt = 0;
+                            var NetDue = Amount - DiscountAmt;
+
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                            }
+                            $("#txtnetrefund").val(NetDue);
+                            $("#txtpendingrefund").val(PendingDueAmt.toFixed(2));
+                        }
+                    }
+                }
+                else {
+                    alert('Please Enter a Valid Amount');
+                }
+            }
+            else {
+                if (Amount.length > 0) {
+                    if (refundisNumeric(Amount) && refundisNumeric(PrecentageValue)) {
+                        if (parseFloat(PrecentageValue) <= parseFloat(Amount)) {
+                            var PrecResult = (Amount - PrecentageValue);
+                            $("#txttotaldiscountrefund").val(PrecentageValue);
+                            $("#txtnetrefund").val(PrecResult.toFixed(2));
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                                $("#txtpendingrefund").val(PendingDueAmt.toFixed(2));
+                            }
+                        }
+                        else {
+                            alert('Discount % shall not be more than 100% Or the total value of the Service');
+                            $("#txtdiscountamtrefund").val("");
+                            $("#txttotaldiscountrefund").val("");
+                            var DiscountAmt = 0;
+                            var NetDue = Amount - DiscountAmt;
+
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                            }
+                            $("#txtnetrefund").val(NetDue);
+                            $("#txtpendingrefund").val(PendingDueAmt.toFixed(2));
+                        }
+                    }
+                }
+                else {
+                    alert('Please Enter a Valid Amount');
+                }
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function TotalRefundDiscountCalculation() {
+        try {
+            var PendingDueAmt = 0;
+            var AvailableDueAmt = 0;
+            var Gridtable = document.getElementById("tblrefunddetails");
+            var GridRowCount = Gridtable.rows.length;
+            var CalculationType = $("#ddldiscounttyperefund").val();
+            var Amount = $("#txtRefundCollected").val();
+            var PrecentageValue = $("#txtdiscountamtrefund").val();
+            if (PrecentageValue == "" || PrecentageValue == null)
+                PrecentageValue = 0;
+            if (GridRowCount > 0) {
+                for (var i = 1; i < GridRowCount; i++) {
+                    AvailableDueAmt = parseFloat(Gridtable.rows[i].cells[4].innerHTML);
+                }
+            }
+            if (CalculationType === "PER") {
+                if (Amount.length > 0) {
+                    if (refundisNumeric(Amount) && refundisNumeric(PrecentageValue)) {
+                        if (parseFloat(PrecentageValue) <= 100) {
+                            var PrecResult = refundpercentage(PrecentageValue, Amount);
+                            $("#txttotaldiscountrefund").val(PrecResult);
+                            var NetAmount = (Amount - PrecResult);
+                            $("#txtnetrefund").val(NetAmount);
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                                $("#txtpendingrefund").val(PendingDueAmt.toFixed(2));
+                            }
+                        }
+                        else {
+                            alert('Discount % shall not be more than 100% Or the total value of the Service');
+                            $("#txtdiscountamtrefund").val("");
+                            $("#txttotaldiscountrefund").val("");
+                            var DiscountAmt = 0;
+                            var NetDue = Amount - DiscountAmt;
+
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                            }
+                            $("#txtnetrefund").val(NetDue);
+                            $("#txtpendingrefund").val(PendingDueAmt.toFixed(2));
+                        }
+                    }
+                }
+                else {
+                    alert('Please Enter a Valid Amount');
+                }
+            }
+            else {
+                if (Amount.length > 0) {
+                    if (refundisNumeric(Amount) && refundisNumeric(PrecentageValue)) {
+                        if (parseFloat(PrecentageValue) <= parseFloat(Amount)) {
+                            var PrecResult = (Amount - PrecentageValue);
+                            $("#txttotaldiscountrefund").val(PrecentageValue);
+                            $("#txtnetrefund").val(PrecResult.toFixed(2));
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                                $("#txtpendingrefund").val(PendingDueAmt.toFixed(2));
+                            }
+                        }
+                        else {
+                            alert('Discount % shall not be more than 100% Or the total value of the Service');
+                            $("#txtdiscountamtrefund").val("");
+                            $("#txttotaldiscountrefund").val("");
+                            var DiscountAmt = 0;
+                            var NetDue = Amount - DiscountAmt;
+
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                            }
+                            $("#txtnetrefund").val(NetDue);
+                            $("#txtpendingrefund").val(PendingDueAmt.toFixed(2));
+                        }
+                    }
+                }
+                else {
+                    alert('Please Enter a Valid Amount');
+                }
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function ShowPaymentDivRefund() {
+        try {
+            var DueCollected = $("#txtRefundCollected").val();
+            if (DueCollected == "" || DueCollected == null || DueCollected == "0") {
+                alert('Please Enter Valid Amount');
+                $("#txtRefundCollected").val("");
+                document.getElementById('RefundCollection').style.display = "none";
+            }
+            else {
+                document.getElementById('RefundCollection').style.display = "block";
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    var loading = false;
+    function PatientIPRefund() {
+        if (loading) {
+            return false;
+        }
+        loading = true;
+        try {
+            RefundCollection();
+        }
+        catch (error) {
+            console.error("Error Saving Order:", error);
+        }
+        finally {
+            loading = false;
+        }
+        return false;
+    }
+    function RefundCollection() {
+        try {
+            var AvailableDueAmt = 0;
+            var ReceivedAmt = 0;
+            var NetDue = parseFloat($("#txtnetrefund").val());
+            var DueDiscountAmt = $("#txttotaldiscountrefund").val();
+            var DuePendingAmt = $("#txtpendingrefund").val();
+            var CashAmt = $("#txtcashrefund").val();
+            var DuePendingAmt = parseFloat($("#txtpendingrefund").val());
+           // var CashAmt = parseFloat($("#txtcashrefund").val());
+            var CreditAmt = $("#txtcreditrefund").val();
+            var DebitAmt = $("#txtdebitrefund").val();
+            var BankAmt = $("#txtbankrefund").val();
+            var ChequeAmt = $("#txtchequerefund").val();
+            var Creditnum = $("#txtcreditrefundnum").val();
+            var Debitnum = $("#txtdebitrefundnum").val();
+            var BankReference = $("#txtbankrefundreference").val();
+            var Chequeno = $("#txtchequerefundno").val();
+
+            if (Creditnum == "" || Creditnum == null) {
+                Creditnum = 0;
+            }
+            else {
+                Creditnum = parseInt(Creditnum);
+            }
+            if (Debitnum == "" || Debitnum == null) {
+                Debitnum = 0;
+            }
+            else {
+                Debitnum = parseInt(Debitnum);
+            }
+            if (BankReference == "" || BankReference == null) {
+                BankReference = 0;
+            }
+            else {
+                BankReference = parseInt(BankReference);
+            }
+            if (Chequeno == "" || Chequeno == null) {
+                Chequeno = 0;
+            }
+            else {
+                Chequeno = parseInt(Chequeno);
+            }
+            if (DueDiscountAmt == "" || DueDiscountAmt == null || DueDiscountAmt == "0") {
+                DueDiscountAmt = 0;
+            }
+            else {
+                DueDiscountAmt = parseFloat(DueDiscountAmt);
+            }
+            if (DuePendingAmt == "" || DuePendingAmt == null || DuePendingAmt == "0") {
+                DuePendingAmt = 0;
+            }
+            else {
+                DuePendingAmt = parseFloat(DuePendingAmt);
+            }
+            if (CashAmt == "" || CashAmt == null || CashAmt == "0") {
+                CashAmt = 0;
+            }
+            else {
+                CashAmt = parseFloat(CashAmt);
+            }
+            if (CreditAmt == "" || CreditAmt == null || CreditAmt == "0") {
+                CreditAmt = 0;
+            }
+            else {
+                CreditAmt = parseFloat(CreditAmt);
+            }
+            if (DebitAmt == "" || DebitAmt == null || DebitAmt == "0") {
+                DebitAmt = 0;
+            }
+            else {
+                DebitAmt = parseFloat(DebitAmt);
+            }
+            if (BankAmt == "" || BankAmt == null || BankAmt == "0") {
+                BankAmt = 0;
+            }
+            else {
+                BankAmt = parseFloat(BankAmt);
+            }
+            if (ChequeAmt == "" || ChequeAmt == null || ChequeAmt == "0") {
+                ChequeAmt = 0;
+            }
+            else {
+                ChequeAmt = parseFloat(ChequeAmt);
+            }
+            ReceivedAmt = parseFloat(CashAmt) + parseFloat(CreditAmt) + parseFloat(DebitAmt) + parseFloat(BankAmt) + parseFloat(ChequeAmt);
+            if (ReceivedAmt < NetDue || ReceivedAmt > NetDue) {
+                alert('Please Enter Valid Amount to collect.It seems to be higher or lower than Net Refund');
+                loading = false;
+            }
+            else {
+                var Gridtable = document.getElementById("tblrefunddetails");
+                var GridRowCount = Gridtable.rows.length;
+                if (GridRowCount > 0) {
+                    for (var i = 1; i < GridRowCount; i++) {
+                        AvailableDueAmt = parseFloat(Gridtable.rows[i].cells[4].innerHTML);
+                    }
+                }
+                var sendJsonData = {
+                    PatientId: sessionStorage.getItem("PatientID"),
+                    OrderID: parseInt(sessionStorage.getItem("OrderID")),
+                    PatOrderID: sessionStorage.getItem("PatOrderID"),
+                    Refund_CollectedAmt:parseFloat( ReceivedAmt),
+                    Refund_DiscountAmt: parseFloat(DueDiscountAmt),
+                    Refund_NetAmt: parseFloat(NetDue),
+                    RefundAmt: parseFloat(sessionStorage.getItem("Refund")),
+                    Refund_PendingAmt: parseFloat(DuePendingAmt),
+                    CASH_Payed: CashAmt,
+                    CCARD_Payed: CreditAmt,
+                    DCARD_Payed: DebitAmt,
+                    Bank_Payed: BankAmt,
+                    Cheque_Payed: ChequeAmt,
+                    CreditCardNo: Creditnum,
+                    DebitCardNo: Debitnum,
+                    BankTransanctionID: BankReference,
+                    ChequeNo: Chequeno,
+                    AvailableRefundAmt:parseFloat(AvailableDueAmt),
+                    PatType:1
+                };
+                $.ajax({
+                    url: "/Order/CreateNewRefund",
+                    type: 'post',
+                    contentType: "application/json",
+                    data: JSON.stringify(sendJsonData),
+                    dataType: "json",
+                    beforeSend: function () { $("#loading").css("display", "block"); },
+                    success: function (data) {
+                        var RefundID = parseInt(data.RefundID);
+                        if (RefundID > 0) {
+                            alert("Save Success");
+                            GetRefundOrder(parseInt(sessionStorage.getItem("OrderID")));
+                            window.location.href = "/Due/DueRefund";
+                        }
+                        else {
+                            alert('Refund Insertion Failed');
+                        }
+                    },
+                    complete: function () { $("#loading").css("display", "none"); }
+                    , error: function () {
+                        loading = false;
+                    }
+                });
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function GetRefundOrder(OrderID) {
+        try {
+            var tData = getValues("/Order/GetIPRefundReprint?OrderID=" + OrderID + "");
+            if (tData != null && tData != '') {
+                sessionStorage.setItem("PrintDetails", tData);
+                openRequestedRefundPrintPopup();
+                    var url = '@Url.Action("DueRefund", "Due")';
+                    window.location.href = url;
+                    win.focus();
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function openRequestedRefundPrintPopup() {
+        var url = '@Url.Action("Print", "Due")';
+        window.open(url, '_blank');
+        sessionStorage.setItem("PrintDetails", "");
+    }
+    function refundpercentage(percent, total) {
+        try {
+            return ((percent / 100) * total).toFixed(2)
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function refundisNumeric(n) {
+        return !isNaN(parseFloat(n)) && isFinite(n);
+    }
+    function refundisNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+            return false;
+        return true;
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+
+    function clearFields() {
+        document.getElementById('txtcashrefund').value = '';
+        document.getElementById('txtcreditrefund').value = '';
+        document.getElementById('txtcreditrefundnum').value = '';
+        document.getElementById('txtdebitrefund').value = '';
+        document.getElementById('txtdebitrefundnum').value = '';
+        document.getElementById('txtbankrefund').value = '';
+        document.getElementById('txtbankrefundreference').value = '';
+        document.getElementById('txtchequerefund').value = '';
+        document.getElementById('txtchequerefundno').value = '';
+    }
+</script>
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="fullwidth" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">              
+                <div class="card">
+                    <div class="card-header registration">
+                      
+                         
+                                <h3 class="card-title">Patient Refund</h3>
+                <img src="~/images/ShutdownWhite.png" onclick="GotoLogin();" class="shutdown" />
+                           
+                </div>
+                <div class="card-body">
+                <div class="d-flex flex-wrap align-item-center justify-content-between shadow-lg p-3 mb-4 bg-body rounded" style="background-color:#c7e5f6; gap:1rem;">
+                            <div >
+                                
+                                    <label>UHID : </label>
+                                    <span id="lblRefundPatid"></span>
+                               
+                            </div>
+                            <div >
+                              
+                                    <label>Name: </label>
+                                    <span id="lblRefundname"></span>
+                             
+                            </div>
+                            <div >
+                             
+                                    <label>Refund: </label>
+                                    <span id="lblRefundopdue"></span>
+                              
+                            </div>
+                            <div  style="display:none;">
+                               
+                                    <label>OrderID : </label>
+                                    <span id="lblRefunOrderID"></span>
+                             
+                            </div>
+                   
+            
+          </div>
+                <div class="table-responsive  shadow-lg p-3 mb-4 bg-white rounded">
+            <table id="tblrefunddetails"  class="table ">
+                <thead>
+                    <tr>
+                        <th >S.No</th>
+                        <th >Type</th>
+                        <th >Invoice Number</th>
+                        <th >Invoice Date</th>
+                        <th >Refund</th>
+                        <th >Balance To Pay</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+      </div>
+               
+
+
+                <div class=" shadow-lg p-3 mb-4 bg-white rounded floatTotal ml-5">
+                    <table class="noborders">
+                        <tr class="form-group">
+                            <td>
+                             <label class="lab">Refund Amount:</label></td>
+                            <td>
+                                <input type="text" id="txtRefundCollected" onchange="RefundCollectedChange();"
+                                       onkeypress="return refundisNumberKey(this);" class="form-control"  />
+                            </td>
+
+                        <tr class="form-group" hidden>
+                            <td>
+                                <label class="lab">Discount:</label></td>
+                            <td>
+                                <select id="ddldiscounttyperefund" onchange="TotalRefundDiscountCalculation();" class="form-control">
+                                    <option>
+                                        PER
+                                    </option>
+                                    <option>
+                                        LS
+                                    </option>
+                                </select>
+                            </td>
+                            <td>
+                                <input type="text" id="txtdiscountamtrefund" onkeypress="return refundisNumberKey(this);"
+                                       onchange="TotalRefundDiscountCalculation();" class="form-control" />
+                            </td>
+                            <td>
+                                <input type="text" id="txttotaldiscountrefund" disabled class="form-control" />
+                            </td>
+                 
+                        <tr class="form-group" style="display:none;">
+                            <td>
+                                <label class="lab">Due Collected:</label></td>
+                            <td>  <input type="text" disabled class="form-control" /></td>
+              </tr>
+                        <tr class="form-group">
+                            <td>
+                                <label class="lab">Net Refund:</label></td>
+                            <td>
+                                <input type="text" id="txtnetrefund" disabled class="form-control" />
+                            </td>
+                          </tr>
+                        <tr class="form-group">
+                            <td>
+                                <label class="lab">Pending:</label></td>
+                            <td>
+                                <input type="text" id="txtpendingrefund" disabled class="form-control" />
+                            </td>
+                       </tr>
+                </table>
+
+                    <div class="floatTotal">
+                            <button class="btn btn-outline-primary" style="display:none;">Save</button>
+                        <button class="btn btn-outline-primary" onclick="ShowPaymentDivRefund();">Save & Verify</button>
+                       
+            </div>
+           </div>
+                <div class="floatTotal  shadow-lg p-3 mb-4 bg-white rounded" id="RefundCollection" style="display:none;">
+
+                    <table>
+                                    <tr class="form-group">
+                                        <td>  <label class="lab">Cash:</label></td>
+                            <td>  <input type="text" id="txtcashrefund" onkeypress="return refundisNumberKey(this);" class="form-control amountwidth" /></td>
+                                    </tr>
+                                    <tr class="form-group">
+                                        <td>  <label class="lab">Credit:</label></td>
+                            <td>  <input type="text" id="txtcreditrefund" onkeypress="return refundisNumberKey(this);" class="form-control amountwidth" /></td>
+                            <td> <input type="text" id="txtcreditrefundnum" maxlength="4" placeholder="Last 4 Digits" class="form-control amountwidthref" /></td>
+                                    </tr>
+                                    <tr class="form-group">
+                                        <td>  <label>Debit:</label></td>
+                            <td>   <input type="text" id="txtdebitrefund" onkeypress="return refundisNumberKey(this);" class="form-control amountwidth" /></td>
+                            <td>  <input type="text" id="txtdebitrefundnum" maxlength="4" placeholder="Last 4 Digits" class="form-control amountwidthref" /></td>
+                                    </tr>
+                                    <tr class="form-group">
+                                        <td>   <label class="lab">Bank/UPI:</label></td>
+                                        <td> <input type="text" id="txtbankrefund" onkeypress="return refundisNumberKey(this);"   class="form-control amountwidth" /></td>
+                            <td><input type="text" id="txtbankrefundreference" placeholder="Reference No" class="form-control amountwidthref" /></td>
+                                    </tr>
+                                    <tr class="form-group">
+                                        <td>  <label class="lab">Cheque/Other Cards:</label></td>
+                                        <td>     <input type="text" id="txtchequerefund" onkeypress="return refundisNumberKey(this);"   class="form-control amountwidth" /></td>
+                            <td>  <input type="text" id="txtchequerefundno" placeholder="Cheque No" class="form-control amountwidthref" /></td>
+                                    </tr>
+
+
+                                    <tr class="form-group" style="display:none;">
+                                        <td> <label class="lab">Total:</label></td>
+                            <td>   <input type="text" id="txttotalrefundcollected" disabled class="form-control amountwidth" /></td>
+
+                                    </tr>
+                                </table>
+
+
+                <div class="floatTotal">
+
+                                <button class="btn btn-outline-primary" onclick="PatientIPRefund();">Submit</button>
+                                <button class="btn btn-outline-primary" onclick="clearFields();">Clear</button>
+                            </div>
+                   </div>
+                   
+             
+        </div>
+    </div>
+</div>
+</div>

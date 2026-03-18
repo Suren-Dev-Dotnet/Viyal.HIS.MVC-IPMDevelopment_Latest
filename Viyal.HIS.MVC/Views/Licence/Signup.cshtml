@@ -1,0 +1,1044 @@
+﻿
+@{
+    ViewData["Title"] = "Trail Licence";
+    Layout = "~/Views/Licence/SignupLayout.cshtml";
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    @using Syncfusion.EJ2
+    @using Newtonsoft.Json
+    <link href="~/PriceTag/PriceTag.css" rel="stylesheet" />
+    <style type="text/css">
+        #loading {
+            display: none;
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.8);
+            z-index: 1000;
+        }
+
+        #loading1 {
+            display: none;
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.8);
+            z-index: 1000;
+        }
+
+        #loadingcontent {
+            display: table;
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #loadingspinner {
+            display: table-cell;
+            vertical-align: middle;
+            width: 100%;
+            text-align: center;
+            font-size: larger;
+            padding-top: 80px;
+        }
+    </style>
+    <style>
+        .main-page {
+            background: linear-gradient(-141deg, #FBFAFF 14%, #FBFAFF 100%);
+            margin: 0;
+        }
+
+        body,
+        text {
+            font-family: "Helvetica Neue", "Helvetica", "Arial", sans-serif, "-apple-system", "BlinkMacSystemFont";
+        }
+
+        .form-group.required .control-label:after {
+            content: "*";
+            color: red;
+        }
+
+        input.e-input, .e-input-group input, .e-input-group.e-control-wrapper input, .e-input-group input.e-input,
+        .e-input-group.e-control-wrapper input.e-input {
+            height: 36px;
+        }
+    </style>
+
+    <script>
+        var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+        $(document).ready(function () {
+            $("#Pricediv").css("display", "none");
+            $("#Licencediv").css("display", "block");
+            //$("#knockdoklogo").css("display", "none");
+            UserTypebind();
+            CityCountryBind();
+            TermsBind();
+            PrivacyPolicyBind();
+            GetUserRequirement();
+        });
+        function ValidateEmail() {
+            try {
+                var email = document.getElementById("txtemail").value;
+                var expr = /^([\w-\.]+)@@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.)|(([\w-]+\.)+))([a-zA-Z]{2,4}|[0-9]{1,3})(\]?)$/;
+                if (!expr.test(email)) {
+                    alert("Invalid Email Address.");
+                    $("#txtemail").val('');
+                    return false;
+                }
+                else {
+                    $.ajax({
+                        type: "GET",
+                        url: rootUrl + "/api/Patient/CheckLoginUserid/?UserID=" + email,
+                        contentType: "application/json; charset=utf-8",
+                        dataType: "json",
+                        async: true,
+                        success: function (response) {
+                            var data = response;
+                            if (data == 'success') {
+                                alert('Email Id Already Exist.');
+                                $("#txtemail").val('');
+                                $("#txtemail").focus();
+                            }
+                        },
+                        failure: function (response) {
+                        },
+                        error: function (response) {
+                        }
+                    });
+                }
+            }
+            catch (e) {
+            }
+        }
+        function onlyNumberKey(evt) {
+            var ASCIICode = (evt.which) ? evt.which : evt.keyCode
+            if (ASCIICode > 31 && (ASCIICode < 48 || ASCIICode > 57))
+                return false;
+            return true;
+        }
+        function CityCountryBind() {
+            try {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetAllCity_Country",
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (data) {
+                        //$("#drpcity").empty();
+                        //$("#drpcity").append($("<option></option>").val(0).html('-Select-'));
+                        //$.each(data.AllCity, function (key, value) {
+                        //    $("#drpcity").append($("<option></option>").val(value.CitySeqID).html(value.CityName));
+                        //});
+
+                        $("#drpcountry").empty();
+                        $("#drpcountry").append($("<option></option>").val(0).html('-Select-'));
+                        $.each(data.AllCountry, function (key, value) {
+                            $("#drpcountry").append($("<option></option>").val(value.CountrySeqId).html(value.CountryName));
+                        });
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+            catch (e) { }
+        }
+        function UserTypebind() {
+            try {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetUserType",
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (data) {
+                        $("#drptypeselect").empty();
+                        $("#drptypeselect").append($("<option></option>").val(0).html('-Select-'));
+                        $.each(data, function (key, value) {
+                            $("#drptypeselect").append($("<option></option>").val(value.Type_Seqid).html(value.Type_Name));
+                        });
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+            catch (e) {
+            }
+        }
+        function SaveLicence() {
+            try {
+                $("#btnlicence").prop('disabled', true);
+                var ErrorText = "";
+                var Hosname = $("#txthosname").val();
+                var priuser = $("#txtprimaryuser").val();
+                var e = document.getElementById("drptypeselect");
+                var typeid = e.options[e.selectedIndex].value;
+                var Mobile = $("#txtmobileno").val();
+                var Email = $("#txtemail").val();
+                var Clinicno = $("#txtnoofclinic").val();
+                var Userno = $("#txtnoofuser").val();
+                var f = document.getElementById("drpsearchtype");
+                var searchtype = f.options[f.selectedIndex].text;
+                var othernotes = $("#txtothers").val();
+                var Agentmobno = $("#txtagentmob").val();
+                //var CityId = $("#drpcity").val();
+                var CountryId = $("#drpcountry").val();
+                var Pincode = $("#txtpincode").val();
+                if (Pincode == null)
+                    Pincode = "";
+                if (Agentmobno == "")
+                    Agentmobno = 0;
+
+                if (Hosname == "") {
+                    alert('Please Enter Hospital Name');
+                    ErrorText += "Please Enter Hospital Name";
+                }
+                else if (priuser == "") {
+                    alert('Please Enter Primary User');
+                    ErrorText += "Please Enter Primary User";
+                }
+                else if (typeid == 0) {
+                    alert('Please Select Profession');
+                    ErrorText += "Please Select Profession";
+                }
+                else if (Mobile == "" || Mobile == 0) {
+                    alert('Please Enter mobile No');
+                    ErrorText += "Please Enter mobile No";
+                }
+                else if (Email == "") {
+                    alert('Please Enter Email');
+                    ErrorText += "Please Enter Email";
+                }
+                else if (Clinicno == "" || Clinicno == 0) {
+                    alert('Please Enter Valid No of Clinics');
+                    ErrorText += "Please Enter No of Clinics";
+                }
+                else if (Userno == "" || Userno == 0) {
+                    alert('Please Enter Valid No of Users');
+                    ErrorText += "Please Enter No of Clinics";
+                }
+                else if (searchtype == "") {
+                    alert('Please Select Type of Search');
+                    ErrorText += "Please Select Type of Search";
+                }
+                else if (searchtype == "Others") {
+                    if (othernotes == "") {
+                        alert('Please Enter Other Notes');
+                        ErrorText += "Please Select Type of Search";
+                    }
+                }
+                else if (Pincode == "" || Pincode == 0) {
+                    alert('Please Enter Pincode');
+                    ErrorText += "Please Enter Pincode";
+                }
+                //else if (CityId == 0) {
+                //    alert('Please Select City');
+                //    ErrorText += "Please Select City";
+                //}
+                else if (CountryId == 0) {
+                    alert('Please Select Country');
+                    ErrorText += "Please Select Country";
+                }
+                //else if (searchtype == "Agency") {
+                //    if (Agentmobno == "" || Agentmobno == 0)
+                //        alert('Please Enter Agent Mobile No');
+                //}
+                if (ErrorText == "") {
+                    var Licenceinfo = new Object();
+                    Licenceinfo.UserTypeID = parseInt(typeid);
+                    Licenceinfo.PrimaryUserName = priuser;
+                    Licenceinfo.MobileNo = parseInt(Mobile);
+                    Licenceinfo.EmailID = Email;
+                    Licenceinfo.ClinicsCount = parseInt(Clinicno);
+                    Licenceinfo.UsersCount = parseInt(Userno);
+                    Licenceinfo.SearchType = searchtype;
+                    Licenceinfo.OtherNotes = othernotes;
+                    Licenceinfo.AgentMobileNo = parseInt(Agentmobno);
+                    Licenceinfo.Hospitalname = Hosname;
+                    Licenceinfo.CountryId = parseInt(CountryId);
+                    Licenceinfo.Pincode = Pincode;
+                    Licenceinfo.IsActive = true;
+                    console.log(Licenceinfo);
+                    $.ajax({
+                        url: "/Licence/NewTrailLicenceInsert",
+                        type: "POST",
+                        contentType: "application/json; charset=utf-8",
+                        data: JSON.stringify(Licenceinfo),
+                        dataType: 'json',
+                        success: function (data) {
+                            if (data == true)
+                                alert('Please Check your mail to see the login credentials.');
+                            window.location.href = "/Login/Login";
+                        },
+                        failure: function (response) {
+                            alert(response);
+                        },
+                        error: function (response) {
+                            alert(response);
+                        }
+                    });
+                }
+                else
+                    alert('Please Enter All Mandatory Fields.');
+                $("#btnlicence").prop('disabled', false);
+            }
+            catch (e) {
+                console.log(e);
+            }
+            //$("#btnlicence").prop('disabled', false);
+        }
+        function Showsearch() {
+            try {
+                var e = document.getElementById("drpsearchtype");
+                var typename = e.options[e.selectedIndex].text;
+                if (typename == "Others" || typename == "Agency") {
+                    if (typename == "Others") {
+                        $("#othersdiv").css("display", "block");
+                        $("#agentdiv").css("display", "none");
+                    }
+                    else {
+                        $("#othersdiv").css("display", "none");
+                    }
+                    if (typename == "Agency") {
+                        $("#agentdiv").css("display", "block");
+                        $("#othersdiv").css("display", "none");
+                    }
+                    else {
+                        $("#agentdiv").css("display", "none");
+                    }
+                }
+                else {
+                    $("#agentdiv").css("display", "none");
+                    $("#othersdiv").css("display", "none");
+                }
+            }
+            catch (e) {
+
+            }
+        }
+        function CancelClick() {
+            try {
+                window.location.href = "/Login/Login";
+            }
+            catch (e) {
+
+            }
+        }
+        function showpopup() {
+            try {
+                document.getElementById('termsandconditions').ej2_instances[0].show();
+            }
+            catch (e) { }
+        }
+        function CancelAllclick() {
+            try {
+                document.getElementById('termsandconditions').ej2_instances[0].hide();
+            }
+            catch (e) {
+
+            }
+        }
+        function TermsBind() {
+            try {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetTermsFromConfig",
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (data) {
+                        var div = document.getElementById('termsmodal');
+                        div.innerHTML += data;
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+            catch (e) {
+            }
+        }
+        function PrivacyPolicyBind() {
+            try {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetTPrivacyPolicyFromConfig",
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (data) {
+                        var div = document.getElementById('privacymodal');
+                        div.innerHTML += data;
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+            catch (e) {
+            }
+        }
+        function Countryonfiltering(e) {
+            var query = new ej.data.Query();
+            query = (e.text !== '') ? query.where('CountryName', 'Contains', e.text, true) : query;
+            e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.Country)), query);
+        }
+        function OnFocusCountry(args) {
+            this.showPopup();
+        }
+        function onCountrySelect(e) {
+            if (e.e.action === 'down' || e.e.action === 'up') {
+                setTimeout(() => {
+                    document.getElementById('vegetable').ej2_instances[0].inputElement.value =
+                        '';
+                });
+            }
+            var Country = e.itemData.CountrySeqId;
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetCountryChangeDetails/?CountryID=" + Country,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (response) {
+                    var data = response;
+                    if (data != "" && data != null) {
+                        var CountryCode = data[0].CountryCode;
+                        var Mobiledigits = data[0].MobileDigits;
+                        document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                        $("#txtmobileno").attr('maxlength', Mobiledigits);
+                    }
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        function OnCountryClose(args) {
+            this.focusOut();
+        }
+        function GetUserRequirement() {
+            $.ajax({
+                url: rootUrl + "/api/Patient/GetUserRequirement",
+                type: "GET",
+                dataType: "json",
+                success: function (response) {
+                    if (response.length > 0) {
+                        $('#drpRequirement').empty();
+                        for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                            var SeqID = response[PCHeader].SeqID;
+                            var RequirementName = response[PCHeader].RequirementName;
+                            $('#drpRequirement')
+                                .append($("<option></option>").val(SeqID).text(RequirementName));
+                        }
+                        $('#drpRequirement').multiselect({
+                            enableFiltering: true,
+                            maxHeight: 400,
+                            buttonWidth: '100%',
+                            dropUp: true
+                        });
+                        $('#drpRequirement').change(function () {
+                            var x = $('#drpRequirement').val();
+
+                            if ($.inArray("3", x) !== -1) {
+                                $('#drpRequirement option[value="4"]').prop("disabled", true);
+                            } else {
+                                $('#drpRequirement option[value="4"]').prop("disabled", false);
+                            }
+
+                            if ($.inArray("4", x) !== -1) {
+                                $('#drpRequirement option[value="3"]').prop("disabled", true);
+                            } else {
+                                $('#drpRequirement option[value="3"]').prop("disabled", false);
+                            }
+                            $('#drpRequirement').multiselect('refresh');
+
+                        });
+                    }
+                }
+            });
+        }
+        function Signup() {
+            try {
+                var txt = "Required to fill the following field(s)";
+                var opt = 0;
+                var select_button_val = $('#drpRequirement option:selected').toArray().map(item => item.value);
+                var select_button_text = $('#drpRequirement option:selected').toArray().map(item => item.text);
+                var organizationName = $("#txtorganization").val();
+                var userName = $("#txtprimaryuser").val();
+                var e = document.getElementById("drptypeselect");
+                var typeid = e.options[e.selectedIndex].value;
+                var countryId = document.getElementById('Country').ej2_instances[0].value;
+                var Mobile = $("#txtmobileno").val();
+                var Clinicno = $("#txtnoofcenter").val();
+                var Userno = $("#txtnoofuser").val();
+                var Email = $("#txtemail").val();
+                var Pincode = $("#txtpincode").val();
+                var f = document.getElementById("drpsearchtype");
+                var searchtype = f.options[f.selectedIndex].text;
+                var othernotes = $("#txtothers").val();
+                var Agentmobno = $("#txtagentmob").val();
+                var comments = $("#areaRefComments").val();
+                var preferredtime = $("#txttimetocall").val();
+                var f = document.getElementById("drptime");
+                var timedetails = f.options[f.selectedIndex].text;
+                if (preferredtime != null && preferredtime != "") {
+                    preferredtime = preferredtime + " " + timedetails;
+                }
+                if (Agentmobno == "")
+                    Agentmobno = 0;
+                var requirementLicenceMAppingarray = new Array();
+                if (select_button_val != "" && select_button_val != null) {
+                    for (var i = 0; i < select_button_val.length; i++) {
+                        var requirementLicence = new Object();
+                        requirementLicence.UserRequirementID = parseInt(select_button_val[i]);
+                        requirementLicence.IsActive = true;
+                        requirementLicence.RequirementName = select_button_text[i];
+                        requirementLicenceMAppingarray.push(requirementLicence);
+                    }
+                }
+                else {
+                    txt += "\n - Please Select User Requirement";
+                    opt = 1;
+                }
+                if (organizationName == "") {
+                    txt += "\n - Please Enter Organization Name";
+                    opt = 1;
+                }
+                if (userName == "") {
+                    txt += "\n - Please Enter User Name";
+                    opt = 1;
+                }
+                if (typeid == 0) {
+                    txt += "\n - Please Enter type Name";
+                    opt = 1;
+                }
+                if (countryId == 0) {
+                    txt += "\n - Please Enter Country Name";
+                    opt = 1;
+                }
+                if (Mobile == "" || Mobile == 0) {
+                    txt += "\n - Please Enter Mobile No";
+                    opt = 1;
+                }
+                if (Clinicno == "" || Clinicno == 0) {
+                    txt += "\n - Please Enter No of Centers";
+                    opt = 1;
+                }
+                if (Userno == "" || Userno == 0) {
+                    txt += "\n - Please Enter No of Users";
+                    opt = 1;
+                }
+                if (Email == "" ) {
+                    txt += "\n - Please Enter Email";
+                    opt = 1;
+                }
+                if (Pincode == "") {
+                    txt += "\n - Please Enter Pincode";
+                    opt = 1;
+                }
+                if (searchtype == "") {
+                    txt += "\n - Please Enter Search Type";
+                    opt = 1;
+                }
+                if (searchtype == "Others") {
+                    if (othernotes == "") {
+                        txt += "\n - Please Enter Other Notes";
+                        opt = 1;
+                    }
+                }
+                else if (searchtype == "Agency") {
+                    if (Agentmobno == "" || Agentmobno == 0) {
+                        txt += "\n - Please Enter Agent Mobile No";
+                        opt = 1;
+                    }
+                }
+                if (opt == "1") {
+                    alert(txt);
+                    return false;
+                }
+                else {
+                    //$("#Pricediv").css("display", "block");
+                    //$("#Licencediv").css("display", "none");
+                    //$("#knockdoklogo").css("display", "none");
+                    var Licenceinfo = new Object();
+                    Licenceinfo.UserTypeID = parseInt(typeid);
+                    Licenceinfo.PrimaryUserName = userName;
+                    Licenceinfo.MobileNo = parseInt(Mobile);
+                    Licenceinfo.EmailID = Email;
+                    Licenceinfo.ClinicsCount = parseInt(Clinicno);
+                    Licenceinfo.UsersCount = parseInt(Userno);
+                    Licenceinfo.SearchType = searchtype;
+                    Licenceinfo.OtherNotes = othernotes;
+                    Licenceinfo.AgentMobileNo = parseInt(Agentmobno);
+                    Licenceinfo.Hospitalname = organizationName;
+                    Licenceinfo.CountryId = parseInt(countryId);
+                    Licenceinfo.Pincode = Pincode;
+                    Licenceinfo.IsActive = true;
+                    Licenceinfo.OtherComments = comments;
+                    Licenceinfo.PreferredTime = preferredtime;
+                    Licenceinfo.userReqMappings = requirementLicenceMAppingarray;
+                    console.log(Licenceinfo);
+                    $.ajax({
+                        url: "/Licence/NewSignupInsert",
+                        type: "POST",
+                        contentType: "application/json; charset=utf-8",
+                        data: JSON.stringify(Licenceinfo),
+                        dataType: 'json',
+                        beforeSend: function () { $("#loading").css("display", "block"); },
+                        success: function (data) {
+                            if (data == true)
+                                alert('Thank you for your interest. Our executive shall call you shortly. Thank you!');
+                            window.location.href = "/Login/Login";
+                        },
+                        complete: function () { $("#loading").css("display", "none"); },
+                        failure: function (response) {
+                            $("#loading").css("display", "none");
+                            alert(response);
+                        },
+                        error: function (response) {
+                            $("#loading").css("display", "none");
+                            alert(response);
+                        }
+                    });
+                }
+            }
+            catch (e) {
+                console.log(e);
+            }
+        }
+    </script>
+</head>
+<body class="text-center">
+    <br />
+    <div class="row">
+        <div class="col-xs-12 col-sm-12 col-md-12">
+            <div id="loading">
+                <div id="loadingcontent">
+                    @*<p id="loadingspinner">
+                    Please Wait...
+                    </p>*@
+                    <div id="loadingspinner">
+                        <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="row" id="knockdoklogo">
+            <div class="col-md-2 col-md-offset-2">
+                <div class="panel-heading">
+                    <h3 class="panel-title">
+                        <img class="mb-4" alt="knockdok logo" src="~/images/Logo-2.png" />
+                    </h3>
+                </div>
+            </div>
+        </div>
+        <div class="row" id="Licencediv">
+            <div class="col-md-12 col-md-offset-1">
+                <div class="panel panel-default">
+                    <div class="panel-heading">
+                        <h3 class="panel-title">Sign up</h3>
+                    </div>
+                    <div class="panel-body">
+                        <form role="form" id="secondview">
+                            <fieldset>
+                                <div class="row">
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black; float: left; font-size: 16px; font-weight: 400;">
+                                                Select Your Requirements
+                                            </label>
+                                            <select id="drpRequirement" multiple="multiple">
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black; float: left; font-size: 16px; font-weight: 400;">
+                                                Name of Organization
+                                            </label>
+                                            <input type="text" id="txtorganization" class="form-control" placeholder="Name of Organization" autocomplete="off" autofocus />
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black; float: left; font-size: 16px; font-weight: 400;">
+                                                Your Name please
+                                            </label>
+                                            <input type="text" id="txtprimaryuser" class="form-control" placeholder="Primary User Name" autocomplete="off" autofocus />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black; float: left; font-size: 16px; font-weight: 400;">
+                                                Select Profession
+                                            </label>
+                                            <select id="drptypeselect" class="form-control" style="cursor:pointer;" autofocus>
+                                                <option value="-Select-">-Select-</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black; float: left; font-size: 16px; font-weight: 400;">
+                                                Country
+                                            </label>
+                                            <ejs-combobox id="Country" cssClass="inputEmr"
+                                                          allowFiltering="true" filtering="Countryonfiltering"
+                                                          focus="OnFocusCountry" select="onCountrySelect" close="OnCountryClose"
+                                                          dataSource="@ViewBag.Country" placeholder="Country" popupHeight="230px" required>
+                                                <e-combobox-fields text="CountryName" value="CountrySeqId"></e-combobox-fields>
+                                            </ejs-combobox>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-2 col-sm-2 col-md-2">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;float:left;">
+                                                Country Code
+                                            </label>
+                                            <ejs-autocomplete id="txtCountryCode" cssClass="inputEmr"
+                                                              filterType="Contains" highlight="true"
+                                                              placeholder="Country Code" suggestionCount="10" autofill="true">
+                                                <e-data-manager url="/api/Patient/GetCountryCodelist/" adaptor="WebApiAdaptor"></e-data-manager>
+                                            </ejs-autocomplete>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-2 col-sm-2 col-md-2">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;float:left;">
+                                                Mobile No
+                                            </label>
+                                            <input type="text" id="txtmobileno" class="form-control" placeholder="Mobile No"
+                                                   onkeypress="return onlyNumberKey(event)" autocomplete="off" autofocus />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;float:left;">
+                                                No of Centers
+                                            </label>
+                                            <input type="text" id="txtnoofcenter" maxlength="2" class="form-control"
+                                                   onkeypress="return onlyNumberKey(event)" placeholder="No of Users" autocomplete="off" autofocus />
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;float:left;">
+                                                No of Users (Including Primary User)
+                                            </label>
+                                            <input type="text" id="txtnoofuser" maxlength="2" class="form-control"
+                                                   onkeypress="return onlyNumberKey(event)" placeholder="No of Users" autocomplete="off" autofocus />
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;float:left;">
+                                                Email
+                                            </label>
+                                            <input type="email" id="txtemail" class="form-control" placeholder="Email Id"
+                                                   onchange="ValidateEmail()" autocomplete="off" autofocus />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;float:left;">
+                                                PIN Code
+                                            </label>
+                                            <input type="text" id="txtpincode" class="form-control" placeholder="PIN"
+                                                   onkeypress="return onlyNumberKey(event)" autocomplete="off" autofocus />
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;float:left;">
+                                                How you come to know about it
+                                            </label>
+                                            <select id="drpsearchtype" onchange="Showsearch();" style="cursor:pointer;" class="form-control" autofocus>
+                                                <option value="-Select-">-Select-</option>
+                                                <option value="web">Web Search</option>
+                                                <option value="customer">Customer</option>
+                                                <option value="user">User</option>
+                                                <option value="agency">Agency</option>
+                                                <option value="other">Others</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-3 col-sm-3 col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label" style="color: black;float:left;">
+                                                Preferred Time to call
+                                            </label>
+                                            <input type="text" id="txttimetocall" class="form-control" placeholder="Please enter your preferred time to call so as not to disturb you on your busy schedule. Thank you!" autocomplete="off" autofocus />
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-1 col-sm-1 col-md-1">
+                                        <div class="form-group">
+                                            <label class="control-label" style="color: black;float:left;">
+
+                                            </label>
+                                            <select id="drptime" style="cursor:pointer;margin-top:30px;" class="form-control" autofocus>
+                                                <option value="AM" selected>AM</option>
+                                                <option value="PM">PM</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group" id="othersdiv" style="display:none;">
+                                            <label class="control-label" style="color: black;float:left;">
+                                                If Others (Specify)
+                                                <span class="alert-danger">*</span>
+                                            </label>
+                                            <input type="text" id="txtothers" class="form-control" placeholder="Others" autocomplete="off" autofocus />
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group" id="agentdiv" style="display:none;">
+                                            <label class="control-label" style="color: black;float:left;">
+                                                Agent Mobile No
+                                            </label>
+                                            <input type="text" id="txtagentmob" class="form-control" placeholder="Agent Mobile No" autocomplete="off" autofocus />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        <label class="control-label" style="color: black;float:left;">
+                                            Any Other Comments
+                                        </label>
+                                        <textarea style=" height: 160px;" placeholder="Comments" class="form-control" id="areaRefComments"></textarea>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="control-label" style="color: black;font-size:13px;">
+                                        By submitting this form you agree to our
+                                        <a data-toggle="modal" style="cursor:pointer;color:blue;" data-target="#modal-default">Terms</a> and <a data-toggle="modal" style="cursor: pointer; color: blue;" data-target="#modal-Privacy">Privacy Policy</a>
+                                    </label>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-2 col-sm-2 col-md-2">
+                                        <div class="form-group">
+                                            <input type="button" id="btnlicence" class="btn btn-primary btn-block" onclick="Signup();" autocomplete="off" value="Submit" />
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-2 col-sm-2 col-md-2">
+                                        <div class="form-group">
+                                            <input type="button" id="btncancel" onclick="CancelClick();" class="btn btn-primary btn-block" autocomplete="off" value="Cancel" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </fieldset>
+                        </form>
+                        @if (TempData["UserLoginFailed"] != null)
+                        {
+                            <p class="alert alert-danger">@TempData["Trail"]</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row" id="Pricediv">
+            <div class="col-md-12 col-md-offset-1">
+                <div class="panel panel-default">
+                    <div class="panel-body">
+                        <fieldset>
+                            <section class="price-comparison">
+                                <div class="price-column">
+                                    <div class="price-header">
+                                        <div class="price">
+                                            <div class="dollar-sign">Rs</div>
+                                            <label>5000</label>
+                                            <div class="per-month">/year</div>
+                                        </div>
+                                        <div class="plan-name">Standard</div>
+                                    </div>
+                                    <div class="divider"></div>
+                                    <div class="feature">
+                                        <img src="~/images/check-circle.svg">
+                                        Feature A
+                                    </div>
+                                    <div class="feature">
+                                        <img src="~/images/check-circle.svg">
+                                        Feature B
+                                    </div>
+                                    <div class="feature">
+                                        <img src="~/images/x-square.svg">
+                                        Feature C
+                                    </div>
+                                    <div class="feature">
+                                        <img src="~/images/x-square.svg">
+                                        Feature D
+                                    </div>
+                                    <div class="feature">
+                                        <img src="~/images/x-square.svg">
+                                        Feature E
+                                    </div>
+                                    <div class="feature">
+                                        <img src="~/images/x-square.svg">
+                                        Feature F
+                                    </div>
+                                    <button class="cta">Explore</button>
+                                    <button class="cta">Buy</button>
+                                </div>
+                                <div class="price-column popular">
+                                    <div class="most-popular">Most Popular</div>
+                                    <div class="price-header">
+                                        <div class="price">
+                                            <div class="dollar-sign">Rs</div>
+                                            <label>10000</label>
+                                            <div class="per-month">/year</div>
+                                        </div>
+                                        <div class="plan-name">Professional</div>
+                                    </div>
+                                    <div class="divider"></div>
+                                    <div class="feature">
+                                        <img src="~/images/check-circle.svg">
+                                        Feature A
+                                    </div>
+                                    <div class="feature">
+                                        <img src="~/images/check-circle.svg">
+                                        Feature B
+                                    </div>
+                                    <div class="feature">
+                                        <img src="~/images/check-circle.svg">
+                                        Feature C
+                                    </div>
+                                    <div class="feature">
+                                        <img src="~/images/check-circle.svg">
+                                        Feature D
+                                    </div>
+                                    <div class="feature">
+                                        <img src="~/images/x-square.svg">
+                                        Feature E
+                                    </div>
+                                    <div class="feature">
+                                        <img src="~/images/x-square.svg">
+                                        Feature F
+                                    </div>
+                                    <button class="cta">Explore</button>
+                                    <button class="cta">Buy</button>
+                                </div>
+                                <div class="price-column">
+                                    <div class="price-header">
+                                        <div class="price">
+                                            <div class="dollar-sign">Rs</div>
+                                            <label>15000</label>
+                                            <div class="per-month">/year</div>
+                                        </div>
+                                        <div class="plan-name">Enterprise</div>
+                                    </div>
+                                    <div class="divider"></div>
+                                    <div class="feature">
+                                        <img src="~/images/check-circle.svg">
+                                        Feature A
+                                    </div>
+                                    <div class="feature">
+                                        <img src="~/images/check-circle.svg">
+                                        Feature B
+                                    </div>
+                                    <div class="feature">
+                                        <img src="~/images/check-circle.svg">
+                                        Feature C
+                                    </div>
+                                    <div class="feature">
+                                        <img src="~/images/check-circle.svg">
+                                        Feature D
+                                    </div>
+                                    <div class="feature">
+                                        <img src="~/images/check-circle.svg">
+                                        Feature E
+                                    </div>
+                                    <div class="feature">
+                                        <img src="~/images/check-circle.svg">
+                                        Feature F
+                                    </div>
+                                    <button class="cta">Explore</button>
+                                    <button class="cta">Buy</button>
+                                </div>
+                            </section>
+
+                        </fieldset>
+                       
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @*<div id="Pricediv">
+            <div class="col-md-12 col-md-offset-1">
+            </div>
+        </div>*@
+
+        <div class="modal fade" id="modal-default">
+            <div class="modal-dialog">
+                <div class="modal-content" style="width:130%;">
+                    <div class="modal-header">
+                        <h4 class="modal-title">Terms and Conditions</h4>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body" style="overflow-y:auto;height:450px;">
+                        <div id="termsmodal">
+
+                        </div>
+                    </div>
+                    <div class="modal-footer justify-content-between">
+                        <button type="button" class="btn btn-primary" data-dismiss="modal">Close</button>
+                    </div>
+                </div>
+                <!-- /.modal-content -->
+            </div>
+            <!-- /.modal-dialog -->
+        </div>
+        <div class="modal fade" id="modal-Privacy">
+            <div class="modal-dialog">
+                <div class="modal-content" style="width:130%;">
+                    <div class="modal-header">
+                        <h4 class="modal-title">Privacy Policy</h4>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body" style="overflow-y:auto;height:450px;">
+                        <div id="privacymodal">
+
+                        </div>
+                    </div>
+                    <div class="modal-footer justify-content-between">
+                        <button type="button" class="btn btn-primary" data-dismiss="modal">Close</button>
+                    </div>
+                </div>
+                <!-- /.modal-content -->
+            </div>
+            <!-- /.modal-dialog -->
+        </div>
+    </div>
+</body>
+</html>

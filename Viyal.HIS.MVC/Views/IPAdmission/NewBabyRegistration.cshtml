@@ -1,0 +1,1303 @@
+﻿@{
+    ViewData["Title"] = "Patient Registration";
+}
+@using Syncfusion.EJ2
+@using Newtonsoft.Json
+@using Syncfusion.EJ2.Navigations;
+@using Microsoft.AspNetCore.Http
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    .require {
+        color: red;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB;
+        color: white;
+    }
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+    input {
+        font-family: "Inter", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        input:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    .field {
+        font-family: "Inter", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        .field:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+    .icon {
+        height: 32px;
+        width: 32px;
+        cursor: pointer;
+    }
+    .table-wrap {
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+        cursor: pointer;
+    }
+    #PatientListDiv {
+        padding: 10px;
+        height: 400px;
+        width: auto;
+    }
+</style>
+<script>
+    var rootUrl = "http://" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        var today = new Date();
+        var currentyear = today.getFullYear();
+        var onetwentyyearback = currentyear - 120;
+        var daterange = onetwentyyearback + ':' + currentyear;
+        $('#txtBirthDate').datepicker({
+            changeMonth: true,
+            changeYear: true,
+            yearRange: daterange,
+            dateFormat: 'dd/mm/yy',
+            endDate: "today",
+            maxDate: today
+        });
+        $('#txtDeliveryDate').datepicker({
+            changeMonth: true,
+            changeYear: true,
+            yearRange: daterange,
+            dateFormat: 'dd/mm/yy',
+            endDate: "today",
+            maxDate: today
+        });
+        $("#txtBirthDate").datepicker("setDate", new Date());
+        $("#txtDeliveryDate").datepicker("setDate", new Date());
+        $("#AgeDay").val(1);
+        GetTime();
+        BindGender();
+        OnclickAdmissionDate();
+        EnableDisableSomeFields(true);
+        EnableDisableAllDIV(true);
+    });
+    function SearchMotherID() {
+        try {
+            var SearchText = $("#txtSearchMotherID").val();
+            if (SearchText != "") {
+                $("#txtSearchMotherID").autocomplete({
+                    source: function (request, response) {
+                        $.ajax({
+                            url: rootUrl + "/api/IPAdmissionApi/GetAdmittedFemalePatientIDbySearch",
+                            type: "GET",
+                            data: {
+                                Search: request.term
+                            },
+                            dataType: "json",
+                            success: function (data) {
+                                response($.map(data, function (el) {
+                                    return {
+                                        value: el.PatientID
+                                        //label: el.FirstName + " " + el.SecondName
+                                    };
+                                }));
+                            }
+                        });
+                    },
+                    focus: function (event, ui) {
+                        event.preventDefault();
+                    },
+                    select: function (event, ui) {
+                        var MotherID = ui.item.value;
+                        $("#txtSearchMotherID").val(MotherID);
+                        $("#lblMotherID").text(MotherID);
+                        //$("#lblMotherName").text(ui.item.label);
+                        //$("#txtMotherAdmitID").val(ui.item.admitID);
+                        GetFemalePatientDetailsById(MotherID);
+                        return false;
+                    },
+                    minLength: 0
+                });
+            }
+            else {
+                $("#txtSearchMotherID").val('');
+                $("#lblMotherID").text("");
+                $("#lblMotherName").text("");
+                $("#txtMotherAdmitID").val("");
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function SearchAdmittingDoctor() {
+        try {
+            var SearchText = $("#txtSearchAdmitDoctor").val();
+            if (SearchText != "") {
+                $("#txtSearchAdmitDoctor").autocomplete({
+                    source: function (request, response) {
+                        $.ajax({
+                            url: rootUrl + "/api/IPAdmissionApi/GetDoctorByHospitalID",
+                            type: "GET",
+                            data: {
+                                Search: request.term
+                            },
+                            dataType: "json",
+                            success: function (data) {
+                                response($.map(data, function (el) {
+                                    return {
+                                        value: el.DoctorSeqID,
+                                        label: el.DoctorName
+                                    };
+                                }));
+                            }
+                        });
+                    },
+                    focus: function (event, ui) {
+                        event.preventDefault();
+                    },
+                    select: function (event, ui) {
+                        var DoctorID = ui.item.value;
+                        $("#txtSearchAdmitDoctor").val(ui.item.label);
+                        $("#hidAdmitDoctorID").val(DoctorID);
+                        return false;
+                    },
+                    minLength: 0
+                });
+            }
+            else {
+                $("#txtSearchAdmitDoctor").val('');
+                $("#hidAdmitDoctorID").val("");
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function OnClickSearchMotherID() {
+        try {
+            var SearchText = $("#txtSearchMotherID").val();
+            if (SearchText == "") {
+                //$(this.target).find('#txtSearchMotherID').autocomplete();
+                $('#txtSearchMotherID').autocomplete("search");
+            }
+            else {
+                $('#txtSearchMotherID').autocomplete("search", SearchText);
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function GetTime() {
+        var date = new Date();
+        // get the date as a string
+        var n = date.toDateString();
+        // get the time as a string
+        var time = date.toTimeString();
+        var Currentime = time.split(":");
+        var hour = Currentime[0];
+        hour = parseFloat(hour);
+        var minutes = Currentime[1];
+        var second = Currentime[2];
+        var sec = second.split(" ");
+        var ampm = sec[1];
+        var currentTime = hour + ":" + minutes;
+        $('#txtTimeOfAdmission').val(currentTime);
+        $('#txtTimeOfDelivery').val(currentTime);
+    }
+    function BindGender() {
+        $.ajax({
+            url: rootUrl + "/Patient/GetAllGender",
+            type: "GET",
+            contentType: "application/json; charset=utf-8",
+            dataType: 'json',
+            success: function (response) {
+                $("#txtGender").append($("<option></option>").val("").html("--Select--"));
+                $.each(response, function (key, value) {
+                    $("#txtGender").append($("<option></option>").val(value.Gender).html(value.Gender));
+                });
+            },
+            failure: function (response) {
+                alert(response);
+            },
+            error: function (response) {
+                alert(response);
+            }
+        });
+    }
+    function femalefiltering(args) {
+        var dataSource;
+        new ej.data.DataManager({ url: rootUrl + "/api/IPAdmissionApi/GetAdmittedFemalePatientIDbySearch/", adaptor: new ej.data.WebApiAdaptor }).executeQuery(new ej.data.Query().where('PatientID', 'Contains', args.text, true)).then((e) => {
+            dataSource = e.result;
+            var dropdown_query = new ej.data.Query();
+            if (args.text !== '') {
+                dropdown_query = dropdown_query.where('PatientID', 'Contains', args.text, true);
+                args.updateData(dataSource, dropdown_query);
+            } else {
+                args.updateData(dataSource);
+            }
+        });
+    }
+    function actionComplete(e) {
+        if (this.suggestionCount) {
+            e.result = e.result.slice(0, this.suggestionCount)
+        }
+    }
+    function FemalePatientDialogView() {
+        $("#modal-PatientList").modal();
+        GetAdmitFemalePatientBySearch();
+    }
+    function GetAdmitFemalePatientBySearch() {
+        var arg = $("#txtAdPatientSearch").val();
+        $.ajax({
+            url: rootUrl + "/api/IPAdmissionApi/GetAdmittedFemalePatientIDbySearch/?Search=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: OnSuccessPatientList
+        });
+    }
+    function OnSuccessPatientList(response) {
+        var html = "";
+        html += "<table class='table  table-hover dataTable table-reflow'>";
+        html += "<thead><tr><th>S.No</th><th>Patient ID</th><th>Admit ID</th><th>Name</th><th>Gender</th>";
+        html += "<th>Mobile</th><th style='display:none;'>Relation Name</th><th style='display:none;'>Address</th>";
+        html += "<th>Doctor</th></tr></thead><tbody>";
+        if (response.length > 0) {
+            for (PCount = 0; PCount < response.length; PCount++) {
+                var Sno = PCount + 1;
+                var GenderImageUrl = '';
+                if (response[PCount].Gender == 'Male')
+                    GenderImageUrl = "/images/MALE.png";
+                else if (response[PCount].Gender == 'Female')
+                    GenderImageUrl = "/images/FEMALE.png";
+                else if (response[PCount].Gender == 'Transgender')
+                    GenderImageUrl = "/images/OTHERS.png";
+                html += "<tr  onclick='onrowselect(this);'><td style='display:none;'>" + response[PCount].PatSeqID + "</td>";
+                html += "<td>" + Sno + "</td>";
+                html += "<td>" + response[PCount].PatientID + "</td>";
+                html += "<td>" + response[PCount].AdmissionID + "</td>";
+                html += "<td>" + response[PCount].FirstName + " " + response[PCount].SecondName + "</td>";
+                html += "<td style='display:none;'>" + response[PCount].Gender + "</td>";
+                html += "<td> <img src='" + GenderImageUrl + "' alt = 'Gender Image' class='icon' title='" + response[PCount].Gender + "'> </td>";
+                html += "<td>" + response[PCount].MobileNumber + "</td>";
+                html += "<td style='display:none;'>" + response[PCount].RelationName + "</td>";
+                html += "<td style='display:none;'>" + response[PCount].PatientAddress + "</td>";
+                html += "<td>" + response[PCount].DoctorName + "</td>";
+                html += "</tr>";
+            }
+            html += "</tbody></table>";
+        }
+        $("#PatientListDiv").html(html);
+    }
+    function onrowselect(SelectedRow) {
+        var patientid = SelectedRow.cells[2].innerHTML;
+        GetFemalePatientDetailsById(patientid);
+        $("#modal-PatientList").modal('hide');
+    }
+    function GetFemalePatientDetailsById(PatientID) {
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/IPAdmissionApi/ChekPatientAdmitornot/?PatientId=" + PatientID,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                if (response[0].PATIENT_NAME !== null) {
+                    var HIS_Pat_AdmissionID = response[0].HIS_Pat_AdmissionID;
+                    var PATIENT_NAME = response[0].PATIENT_NAME;
+                    var BedID = response[0].HIS_CurrentBedID;
+                    var HIS_M_BEDDESC = response[0].HIS_M_BEDDESC;
+                    $('#lblMotherID').text(PatientID);
+                    $("#txtMotherAdmitID").val(HIS_Pat_AdmissionID);
+                    $("#lblMotherName").text(PATIENT_NAME);
+                    $("#txtBed").val(HIS_M_BEDDESC);
+                    $("#txtBedId").val(BedID);
+                    EnableDisableSomeFields(false);
+                }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+    }
+    function OnConsultingDoctorClose(args) {
+        this.focusOut();
+    }
+    function OnFocusDoctor(args) {
+        this.showPopup();
+    }
+    function onDoctorSelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('jam').ej2_instances[0].inputElement.value = '';
+            });
+        }
+    }
+    function OnclickAdmissionDate() {
+        var admissionDate = $("#txtAttenderAdmissionDate").val();
+        $("#txtAttenderAdmissionDate").datepicker({
+            dateFormat: 'dd/mm/yy',
+            minDate: '-1D',
+            maxDate: '+0D',
+            onClose: function (selectedDate) {
+                if (selectedDate == "") {
+                    $("#txtAttenderAdmissionDate").datepicker("setDate", new Date());
+                    var date = $("#txtAttenderAdmissionDate").val();
+                    selectedDate = date;
+                    var minDate = "";
+                    $("#txtAttenderAdmissionDate").datepicker("option", "-1D", selectedDate);
+                }
+                else {
+                    $("#txtAttenderAdmissionDate").datepicker("option", "-1D", selectedDate);
+                }
+            }
+        });
+        $("#txtAttenderAdmissionDate").datepicker("setDate", new Date());
+    }
+    function OnChangeAdmissionDate() {
+        $('#txtTimeOfAdmission').val('');
+    }
+    function OnChangeCheckAdmissionDateTime() {
+        var admissionDate = $('#txtAttenderAdmissionDate').val();
+        var admissionTime = $('#txtTimeOfAdmission').val();
+        var DateTime = admissionDate + " " + admissionTime;
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/IPAdmissionApi/CheckAdmissionDate?AdmissionDateTime=" + DateTime,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                var myDate = new Date(response);
+                var CurrentDateTime = new Date();
+                if (myDate > CurrentDateTime) {
+                    alert("Admission DateTime Cannot Greater Than Current DateTime");
+                    $('#txtTimeOfAdmission').val("");
+                }
+            }
+        });
+    }
+    function EnterBabyDetails() {
+        try {
+            var MotherID = $("#lblMotherID").text().trim();
+            var MotherName = $("#lblMotherName").text().trim();
+            var NoofBaby = $("#txtNoofBaby").val();
+            if (NoofBaby != "")
+                NoofBaby = parseInt(NoofBaby);
+            else
+                NoofBaby = 0;
+            $("#divEnterBabyDetails").empty();
+            var html = "";
+            if (MotherID != "" && NoofBaby > 0 && NoofBaby <= 10) {
+                html += "<table id='tblBabyDetails'>";
+                html += "<thead>";
+                html += "<tr>";
+                html += "<th>Name</th>";
+                html += "<th >Gender</th>";
+                html += "<th >Delivery Type</th>";
+                html += "<th >Delivery Time</th>";
+                html += "<th>Baby Weight</th>";
+                html += "</tr>";
+                html += "</thead>";
+                html += "<tbody>";
+                for (var n = 1; n <= NoofBaby; n++) {
+                    html += "<tr>";
+                    html += "<td><input type='text' value='Baby of " + MotherName + " " + n + "' class='form-control' placeholder='Baby Name' /></td>";
+                    html += "<td><select class='form-control field GenderClass' ></select></td>";
+                    html += "<td><select class='form-control field'><option value='Normal'>Normal</option><option value='LSCS'>LSCS</option></select></td>";
+                    html += "<td><input type='time'  class='form-control ' placeholder = 'Time Of Delivery' /></td>";
+                    html += "<td><input type='text' class='form-control ' placeholder='Weight' onkeypress='return isNumberAndDecimal(this,event);' /></td>";
+                    html += "<td>Kg<td>";
+                    html += "</tr>";
+                }
+                html += "</tbody>";
+                html += "</table>";
+                $("#divEnterBabyDetails").html(html);
+                var today = new Date();
+                var currentyear = today.getFullYear();
+                var onetwentyyearback = currentyear - 120;
+                var daterange = onetwentyyearback + ':' + currentyear
+                $('.DateClass').datepicker({
+                    changeMonth: true,
+                    changeYear: true,
+                    yearRange: daterange,
+                    dateFormat: 'dd/mm/yy',
+                    endDate: "today",
+                    maxDate: today
+                });
+                $(".GenderClass").append($("<option></option>").val("Male").html("Male"));
+                $(".GenderClass").append($("<option></option>").val("Female").html("Female"));
+                $("#modal-BabyDetails").modal({
+                    backdrop: 'static',
+                    keyboard: false
+                });
+            }
+            else if (NoofBaby > 0) {
+                html += "<table id='tblBabyDetails'>";
+                html += "</table>";
+                $("#divEnterBabyDetails").html(html);
+                if (NoofBaby > 10) {
+                    $("#lblWarning").text("Cannot Enter More Than 10 Babies");
+                }
+                else {
+                    $("#lblWarning").text("Please Select Mother");
+                }
+                $("#modal-Warning").modal();
+                document.getElementById("txtSearchMotherID").focus();
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function AdmitBaby() {
+        try {
+            if (AdmitBabyValidation()) {
+                var MotherID = $('#lblMotherID').text();
+                var MotherAdmitID = $('#txtMotherAdmitID').val();
+                var bed = $('#txtBed').val();
+                var comments = $('#txtComments').val();
+                var bedId = $('#txtBedId').val();
+                var admittingDoctor = document.getElementById('hidAdmitDoctorID').value;
+                var Nok = $('#txtNextofKin').val();
+                var Contact = $('#txtContactNo').val();
+                var AttenderName = $('#txtAttenderName').val();
+                var AttenderContactno = $('#txtAttenderContactno').val();
+                var AttenderAdmissionDate = $('#txtAttenderAdmissionDate').val();
+                var TimeOfAdmission = $('#txtTimeOfAdmission').val();
+                var Datetime = AttenderAdmissionDate + " " + TimeOfAdmission;
+                var NoofBaby = $("#txtNoofBaby").val();
+                var BirthDate = $("#txtBirthDate").val();
+                var AgeDay = $("#AgeDay").val();
+                var BabyInfo = new Array();
+                var tableBabyDetails = document.getElementById("tblBabyDetails");
+                var rowtblBabyDtls = tableBabyDetails.rows.length;
+                BabyInfo.length = 0;
+                for (M = 1; M < rowtblBabyDtls; M++) {
+                    var rowBaby = tableBabyDetails.rows[M];
+                    var ObjectDetails = new Object();
+                    ObjectDetails.PATIENT_NAME = rowBaby.cells[0].getElementsByTagName("input")[0].value;
+                    ObjectDetails.Gender = rowBaby.cells[1].getElementsByTagName("select")[0].value;
+                    ObjectDetails.HIS_DELIVERY_TYPE = rowBaby.cells[2].getElementsByTagName("select")[0].value;
+                    ObjectDetails.HIS_DELIVERY_TIME = rowBaby.cells[3].getElementsByTagName("input")[0].value;
+                    ObjectDetails.HIS_BabyWeight = rowBaby.cells[4].getElementsByTagName("input")[0].value;
+                    BabyInfo.push(ObjectDetails);
+                }
+                var sendJsonData = {
+                    HIS_MOTHERID: MotherID,
+                    HIS_MOTHERADMIT_ID: parseInt(MotherAdmitID),
+                    BirthDate: BirthDate,
+                    AgeDay: parseInt(AgeDay),
+                    HIS_AdmitBedID: parseFloat(bedId),
+                    HIS_CurrentBedID: parseFloat(bedId),
+                    HIS_Admit_DrID: parseFloat(admittingDoctor),
+                    HIS_NEXT_OF_KIN: Nok,
+                    HIS_CONTACTNO: Contact,
+                    HIS_STANDER_NAME: AttenderName,
+                    HIS_STANDER_CONTACTNO: AttenderContactno,
+                    HIS_AdmitDtTime: Datetime,
+                    HIS_TotalnoofBabys: parseInt(NoofBaby),
+                    HIS_Comments: comments,
+                    lstBabyPatient: BabyInfo
+                }
+                console.log(sendJsonData);
+                $.ajax({
+                    url: rootUrl + "/api/IPAdmissionApi/CreateNewBabyIPAdmissionByHospitalId",
+                    type: 'post',
+                    contentType: "application/json",
+                    data: JSON.stringify(sendJsonData),
+                    dataType: "json",
+                    beforeSend: function () { $("#loading").css("display", "block"); },
+                    success: function (response) {
+                        if (response > 0) {
+                            window.location = rootUrl + "/IPAdmission/IPAdmissionDetails";
+                        }
+                    },
+                    complete: function () { $("#loading").css("display", "none"); },
+                });
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function AdmitBabyValidation() {
+        try {
+            $('#btnAdmitSave').prop("disabled", true);
+            var errors = "";
+            var MotherID = $('#lblMotherID').text();
+            var MotherAdmitID = $('#txtMotherAdmitID').val();
+            var bed = $('#txtBed').val();
+            var comments = $('#txtComments').val();
+            var bedId = $('#txtBedId').val();
+            var admittingDoctor = document.getElementById('hidAdmitDoctorID').value;
+            var Nok = $('#txtNextofKin').val();
+            var Contact = $('#txtContactNo').val();
+            var AttenderName = $('#txtAttenderName').val();
+            var AttenderContactno = $('#txtAttenderContactno').val();
+            var AttenderAdmissionDate = $('#txtAttenderAdmissionDate').val();
+            var TimeOfAdmission = $('#txtTimeOfAdmission').val();
+            var Datetime = AttenderAdmissionDate + " " + TimeOfAdmission;
+            var NoofBaby = $("#txtNoofBaby").val();
+            var tableBabyDetails = document.getElementById("tblBabyDetails");
+            var tbodyRowCount = 0;
+            if (tableBabyDetails != null)
+                tbodyRowCount = tableBabyDetails.tBodies[0].rows.length;
+            if (MotherID == "") {
+                errors += "Please Choose Mother ID First";
+            }
+            if (admittingDoctor == "" || admittingDoctor == null) {
+                errors += "Please Select the Admitting Doctor. \n";
+            }
+            if (AttenderName == "") {
+                errors += "Please Enter the Attender Name. \n";
+            }
+            if (AttenderContactno == "") {
+                errors += "Please Enter the Attender Contactno. \n";
+            }
+            if (AttenderAdmissionDate == "") {
+                errors += "Please Select the Admission Date. \n";
+            }
+            if (TimeOfAdmission == "") {
+                errors += "Please Select the Admission Time. \n";
+            }
+            if (NoofBaby == "") {
+                errors += "Please Enter No of Babies. \n";
+            }
+            if (tbodyRowCount <= 0) {
+                errors += "Please Enter Baby Details.\n";
+            }
+            if (errors.length > 0) {
+                $('#btnAdmitSave').prop("disabled", false);
+                alert('One or more errors occurred:\n\n' + errors);
+                return false;
+            }
+            return true;
+        }
+        catch (e) {
+            $('#btnAdmitSave').prop("disabled", false);
+            console.log(e);
+        }
+    }
+    function GetPrintAdmissionDetails(response) {
+        var admissionId = parseFloat(response);
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/IPAdmissionApi/GetPrintAdmissionDetailsByAdmissionId?AdmissionId=" + admissionId,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (response) {
+                if (response.Hospital.length > 0) {
+                    var html = ""
+                    var HospitalName = response.Hospital[0].HospitalName;
+                    var HospitalAddress = response.Hospital[0].HospitalAddress;
+                    var HospitalAddress1 = response.Hospital[0].HospitalAddress1;
+                    var HospitalAddress2 = response.Hospital[0].HospitalAddress2;
+                    var City = response.Hospital[0].City;
+                    var HospitalMobileNo = response.Hospital[0].HospitalMobileNo;
+                    var HospitalLogoUrl = response.Hospital[0].HospitalLogoUrl;
+                    var OtherLogoUrl = response.Hospital[0].OtherLogoUrl;
+                    var HospitalEmail = response.Hospital[0].HospitalEmail;
+                    var HospitalWebsite = response.Hospital[0].HospitalWebsite;
+                    var age = " Years ";
+                    html += "<table style='width:100%;'>";
+                    html += "<tr>";
+                    html += "<td style = 'width:20%'>";
+                    html += "</td>";
+                    html += "<td style = 'width:60%'>";
+                    html += "<table style='width:100%;'> ";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:25px;width:100%;'>" + HospitalName + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress + " " + HospitalAddress1 + "</td>";
+                    html += "</tr>";
+                    if (HospitalAddress2 != "" || City != "") {
+                        html += "<tr>";
+                        if (HospitalAddress2 != "" && City != "") {
+                            html += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress2 + ", " + City + "</td> ";
+                        }
+                        else if (HospitalAddress2 != "") {
+                            html += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress2 + "</td> ";
+                        }
+                        else {
+                            html += "<td style='text-align:center;font-size:20px;width:100%;'>" + City + "</td> ";
+                        }
+                        html += "</tr>";
+                    }
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:20px;width:100%;'>Phone: " + HospitalMobileNo + "</td>";
+                    html += "</tr>";
+                    if (HospitalEmail != "") {
+                        html += "<tr>";
+                        html += "<td style='text-align:center;font-size:20px;width:100%;'>";
+                        html += HospitalEmail;
+                        html += "</td>";
+                        html += "</tr>";
+                    }
+                    if (HospitalWebsite != "") {
+                        html += "<tr>";
+                        html += "<td style='text-align:center;font-size:20px;width:100%;'>";
+                        html += HospitalWebsite;
+                        html += "</td>";
+                        html += "</tr>";
+                    }
+                    html += "</table>";
+                    html += "</td>";
+                    html += "<td style = 'width:20%'>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:20px;width:100%;'>IP Registration Details</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:14px;width:100%;'>PERSONAL DETAILS</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>UHID: " + response.PatientDetails.PatientID; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Admit Id: " + response.AdmitDetails[0].HIS_Pat_AdmissionID; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Name: " + response.PatientDetails.FirstName; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>DOB: " + response.PatientDetails.AgeYear + age + " /" + response.PatientDetails.Gender + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Mobile: " + response.PatientDetails.MobileNumber; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Marital Status: " + response.PatientDetails.MaritalStatus; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Occupation: " + response.PatientDetails.Occupation + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>ID Type: " + response.PatientDetails.IDCardType; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>ID: " + response.PatientDetails.IDcardNumber; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    if (response.PatientDetails.PatientAddress1 != " ") {
+                        response.PatientDetails.PatientAddress1 = response.PatientDetails.PatientAddress1 + ", ";
+                    }
+                    if (response.PatientDetails.Area != "") {
+                        response.PatientDetails.Area = response.PatientDetails.Area + ",";
+                    }
+                    if (response.PatientDetails.City != "") {
+                        response.PatientDetails.City = response.PatientDetails.City + ", ";
+                    }
+                    if (response.State != "") {
+                        response.PatientDetails.State = response.PatientDetails.State + ",";
+                    }
+                    if (response.Country != "") {
+                        response.PatientDetails.Country = response.PatientDetails.Country;
+                    }
+                    $('#lblAddress').text(response.PatientDetails.PatientAddress1 + response.PatientDetails.Area + response.PatientDetails.City + response.PatientDetails.State + response.PatientDetails.Country);
+                    html += "<td style='text-align:left;font-size:13px;'>Blood Group: " + response.PatientDetails.BloodGroup + "</td>";
+                    html += "<td style='font-size:13px;'>Address: " + response.PatientDetails.PatientAddress1 + response.PatientDetails.Area + response.PatientDetails.City + response.PatientDetails.State + response.PatientDetails.Country + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Email: " + response.PatientDetails.Email; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Phone: " + response.PatientDetails.PhoneNumber + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Nationality: " + response.PatientDetails.Nationality; + "</td>";
+                    html += "</tr>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:14px;width:100%;'>BED DETAILS</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Bed:" + response.AdmitDetails[0].HIS_M_BEDDESC; + "</td>";
+                    html += "<td style='font-size:13px;'>Doctor:" + response.AdmitDetails[0].DoctorName + "</td>";
+                    html += "<td style='font-size:13px;'>Time Of Admission:" + response.AdmitDetails[0].HIS_AdmitDtTime; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Next Of Kin:" + response.AdmitDetails[0].HIS_NEXT_OF_KIN; + "</td>";
+                    html += "<td style='font-size:13px;'>NoK Mobile No:" + response.AdmitDetails[0].HIS_CONTACTNO + "</td>";
+                    html += "<td style='font-size:13px;'>Attender Name:" + response.AdmitDetails[0].HIS_STANDER_NAME; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Mobile No:" + response.AdmitDetails[0].HIS_STANDER_CONTACTNO; + "</td>";
+                    html += "</tr>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tfoot>";
+                    html += "</tfoot>";
+                    html += "</table>";
+                    sessionStorage.setItem("PrintDetails", html);
+                    openRequestedPopup();
+                }
+            }
+        });
+    }
+    function getAge() {
+        var date = document.getElementById('txtBirthDate').value;
+        var DateSplit = date.split('/');
+        var day = DateSplit[0];
+        var month = DateSplit[1];
+        var year = DateSplit[2];
+        var today = new Date();
+        var consoleddate = month + '/' + day + '/' + year + ' 00:00:00';
+        var exdate = new Date(consoleddate);
+        if (exdate == 'Invalid Date') {
+            alert("Please Enter the Valid Date Of Birth ");
+            document.getElementById('txtBirthDate').value = '';
+            $("#AgeYear").val("");
+            $("#AgeYears").val("");
+            $("#AgeMonth").val("");
+            $("#AgeMonths").val("");
+            $("#AgeDays").val("");
+            $("#AgeDay").val("");
+            $("#AgeYear").prop("disabled", false);
+            $("#AgeMonth").prop("disabled", false);
+            $("#AgeDay").prop("disabled", false);
+            return false;
+        }
+        if (exdate > today && exdate !== today) {
+            alert("Please Enter the Valid Date Of Birth ");
+            document.getElementById('txtBirthDate').value = '';
+            $("#AgeYear").val("");
+            $("#AgeYears").val("");
+            $("#AgeMonth").val("");
+            $("#AgeMonths").val("");
+            $("#AgeDays").val("");
+            $("#AgeDay").val("");
+            $("#AgeYear").prop("disabled", false);
+            $("#AgeMonth").prop("disabled", false);
+            $("#AgeDay").prop("disabled", false);
+            return false;
+        }
+        var dateString = document.getElementById('txtBirthDate').value;
+        var pattern = /^([0-9]{2})\/([0-9]{2})\/([0-9]{4})$/;
+        var pattern1 = /^([0-9]{1})\/([0-9]{1})\/([0-9]{4})$/;
+        var pattern2 = /^([0-9]{2})\/([0-9]{1})\/([0-9]{4})$/;
+        var pattern3 = /^([0-9]{1})\/([0-9]{2})\/([0-9]{4})$/;
+        var result = pattern.test(dateString);
+        var result1 = pattern1.test(dateString);
+        var result2 = pattern2.test(dateString);
+        var result3 = pattern3.test(dateString);
+        if (result || result1 || result2 || result3) {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetAge/?BirthDate=" + dateString,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (response) {
+                    if (response) {
+                        if (response.Years < 0 || response.Years < "0") {
+                            $("#AgeYear").val(0);
+                            $("#AgeYears").val(0);
+                            $("#AgeMonth").val(0);
+                            $("#AgeMonths").val(0);
+                            $("#AgeDays").val(0);
+                            $("#AgeDay").val(0);
+                            $("#AgeYear").prop("disabled", true);
+                            $("#AgeMonth").prop("disabled", true);
+                            $("#AgeDay").prop("disabled", true);
+                        }
+                        else {
+                            var years = response.Years;
+                            var Months = response.Months;
+                            var Days = response.Days;
+                            years = parseFloat(years);
+                            Months = parseFloat(Months);
+                            Days = parseFloat(Days);
+                            $("#AgeYear").val(years);
+                            $("#AgeYears").val(years);
+                            $("#AgeMonth").val(Months);
+                            $("#AgeMonths").val(Months);
+                            $("#AgeDays").val(Days);
+                            $("#AgeDay").val(Days);
+                            $("#AgeYear").prop("disabled", true);
+                            $("#AgeMonth").prop("disabled", true);
+                            $("#AgeDay").prop("disabled", true);
+                        }
+                    }
+                    else {
+                        $("#AgeYear").val("");
+                        $("#AgeYears").val("");
+                        $("#AgeMonth").val("");
+                        $("#AgeMonths").val("");
+                        $("#AgeDays").val("");
+                        $("#AgeDay").val("");
+                        $("#AgeYear").prop("disabled", false);
+                        $("#AgeMonth").prop("disabled", false);
+                        $("#AgeDay").prop("disabled", false);
+                    }
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        else {
+            alert("Please Enter the Valid Date Of Birth ");
+            document.getElementById('txtBirthDate').value = '';
+            $("#AgeYear").val("");
+            $("#AgeYears").val("");
+            $("#AgeMonths").val("");
+            $("#AgeDays").val("");
+            $("#AgeMonth").val("");
+            $("#AgeDay").val("");
+            $("#AgeYear").prop("disabled", false);
+            $("#AgeMonth").prop("disabled", false);
+            $("#AgeDay").prop("disabled", false);
+        }
+    }
+    function EnableDisableSomeFields(disable) {
+        try {
+            $("#txtNoofBaby").prop('disabled', disable);
+        }
+        catch (e) { console.log(e); }
+    }
+    function EnableDisableAllDIV(disable) {
+        try {
+            $("#txtBirthDate").prop('disabled', disable);
+            $("#divAdmission2 :input").prop('disabled', disable);
+            $("#divAdmission3 :input").prop('disabled', disable);
+            $("#divAdmission4 :input").prop('disabled', disable);
+            $("#txtBed").prop('disabled', true);
+            $("#btnAdmitPatient").prop('disabled', disable);
+        }
+        catch (e) { console.log(e); }
+    }
+    function CancelBabyDetails() {
+        try {
+            $("#txtNoofBaby").val("");
+        }
+        catch (e) { console.log(e); }
+    }
+    function EditBabyDetails() {
+        try {
+            var NoOfBaby = $("#txtNoofBaby").val();
+            if (NoOfBaby != "") {
+                NoOfBaby = parseInt(NoOfBaby);
+            }
+            else
+                NoOfBaby = 0;
+            if (NoOfBaby > 0) {
+                $("#modal-BabyDetails").modal({
+                    backdrop: "static",
+                    keyboard: false
+                });
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function SaveBabyDetails() {
+        try {
+            if (BabyDetailsPopupValidation()) {
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function BabyDetailsPopupValidation() {
+        try {
+            var tableBabyDetails = document.getElementById("tblBabyDetails");
+            var rowtblBabyDtls = tableBabyDetails.rows.length;
+            var Errors = "";
+            for (M = 1; M < rowtblBabyDtls; M++) {
+                var rowBaby = tableBabyDetails.rows[M];
+                var PATIENT_NAME = rowBaby.cells[0].getElementsByTagName("input")[0].value;
+                var Gender = rowBaby.cells[1].getElementsByTagName("select")[0].value;
+                var HIS_DELIVERY_TYPE = rowBaby.cells[2].getElementsByTagName("select")[0].value;
+                var HIS_DELIVERY_TIME = rowBaby.cells[3].getElementsByTagName("input")[0].value;
+                var HIS_BabyWeight = rowBaby.cells[4].getElementsByTagName("input")[0].value;
+                if (PATIENT_NAME.trim() == "") {
+                    Errors += "Please Enter Name For Baby " + M + ". \n";
+                }
+                if (HIS_DELIVERY_TIME == "") {
+                    Errors += "Please Enter Delivery Time For Baby " + M + ". \n";
+                }
+                if (HIS_BabyWeight == "") {
+                    Errors += "Please Enter Valid Weight For Baby " + M + ". \n";
+                }
+                else {
+                    HIS_BabyWeight = parseInt(HIS_BabyWeight);
+                    if (HIS_BabyWeight <= 0) {
+                        Errors += "Please Enter Valid Weight For Baby " + M + ". \n";
+                    }
+                }
+            }
+            if (Errors.length > 0) {
+                alert('One or more errors occurred:\n\n' + Errors);
+                return false;
+            }
+            else {
+                $('#imgEditBaby').prop('hidden', false);
+                EnableDisableAllDIV(false);
+                $("#modal-BabyDetails").modal('hide');
+            }
+            return true;
+        }
+        catch (e) { console.log(e); }
+    }
+    function CancelBabyAdmssion() {
+        try {
+            window.location = rootUrl + "/IPAdmission/IPAdmissionDetails";
+        }
+        catch (e) { console.log(e); }
+    }
+</script>
+<script>
+    function onlyNumberKey(evt) {
+        var ASCIICode = (evt.which) ? evt.which : evt.keyCode
+        if (ASCIICode > 31 && (ASCIICode < 48 || ASCIICode > 57))
+            return false;
+        return true;
+    }
+    function isNumberAndDecimal(el, evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        var number = el.value.split('.');
+        if (charCode != 46 && charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32)) {
+            return false;
+        }
+        if (number.length > 1 && charCode == 46) {
+            return false;
+        }
+        return true;
+    }
+</script>
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="fullwidth" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header registration">
+                <h3 class="card-title">New Baby Registration</h3>
+                <img src="~/images/ShutdownWhite.png" class="shutdown" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <div class="row shadow-lg p-3 mb-4 bg-white rounded ">
+                    <div class="form-group col-3">
+                        <input id="txtSearchMotherID" type="text" class="form-control" onkeyup="return SearchMotherID();"
+                               placeholder="Search Mother ID" autocomplete="off" onclick="OnClickSearchMotherID();" />
+                    </div>
+                    <div class="col-1" id="divMotherNameSearch">
+                        <img src="~/images/search.svg" class="icon" id="btnFemalePatientSerach" title="Mother Search" onclick="FemalePatientDialogView();" />
+                    </div>
+                    <div class="col-2">
+                        <input id="txtNoofBaby" class="form-control" type="text"
+                               placeholder="No of Baby's" onkeypress="return onlyNumberKey(event);"
+                               onchange="EnterBabyDetails();" autocomplete="off" disabled />
+                    </div>
+                    <div>
+                        <img src="~/images/Edit-24.png" id="imgEditBaby" onclick="EditBabyDetails();"
+                             class="icon" hidden />
+                    </div>
+                    <div class="col-3">
+                        <label>Mother ID :</label>
+                        <span id="lblMotherID"></span>
+                        <input type="hidden" id="txtMotherAdmitID" />
+                    </div>
+                    <div class="col-3">
+                        <label>Mother Name :</label>
+                        <span id="lblMotherName"></span>
+                    </div>
+                    <div class="row" id="divAdmission1">
+                        <div class="form-group required col-2" hidden>
+                            <label>
+                                Gender
+                            </label><span class="require">*</span>
+                            <select id="txtGender" class="form-control"
+                                    required>
+                            </select>
+                            <div class="help-block with-errors"></div>
+                        </div>
+                        <div class="form-group required col-3" hidden>
+                            <label>
+                                First Name
+                            </label><span class="require">*</span>
+                            <input id="txtfirstname" placeholder="First Name"
+                                   autofocus required autocomplete="off" />
+                            <div class="help-block with-errors"></div>
+                        </div>
+                        <div class="form-group col-3">
+                            <label>
+                                DOB
+                            </label>
+                            <input type="text" id="txtBirthDate"
+                                   class="form-control "
+                                   onchange="getAge();" placeholder="dd/mm/yyyy" />
+                        </div>
+                        <div class="form-group required col-3">
+                            <label>
+                                Year
+                            </label>
+                            <input type="text" id="AgeYear" class="form-control"
+                                   onkeypress="return onlyNumberKey(event)" placeholder="Year"
+                                   autocomplete="off" disabled />
+                            <input type="text" hidden id="AgeYears" />
+                            <div class="help-block with-errors"></div>
+                        </div>
+                        <div class="form-group col-3">
+                            <label>
+                                Month
+                            </label>
+                            <input type="text" id="AgeMonth" class="form-control" placeholder="Month"
+                                   onkeypress="return onlyNumberKey(event)" autocomplete="off" disabled />
+                            <input type="text" hidden id="AgeMonths" />
+                        </div>
+                        <div class="form-group col-3">
+                            <label>
+                                Day
+                            </label><span class="require">*</span>
+                            <input type="text" id="AgeDay" placeholder="Day" class="form-control"
+                                   onkeypress="return onlyNumberKey(event)" required autocomplete="off" disabled />
+                            <input type="text" hidden id="AgeDays" />
+                        </div>
+                    </div>
+                    <div class="row" id="divAdmission2">
+                        <div id="divBedDetails" class="col-3">
+                            <div class="form-group">
+                                <label>
+                                    Bed
+                                </label><span class="require">*</span>
+                                <input disabled type="text" id="txtBed"
+                                       class="form-control"
+                                       placeholder="Bed" />
+                                <input type="hidden" id="txtBedId" />
+                            </div>
+                        </div>
+                        <div class="col-1" hidden>
+                            <img src="~/images/search.scg" id="btnPatientSerach" title="Patient Search" onclick="IPBedDetailsView();" />
+                        </div>
+                        <div class="col-3">
+                            <div class="form-group required">
+                                <label>
+                                    Admitting Doctor
+                                </label><span class="require">*</span>
+                                <input id="txtSearchAdmitDoctor" type="text" class="form-control" placeholder="Admitting Doctor"
+                                       autocomplete="off" onkeypress="return SearchAdmittingDoctor();" />
+                                <input type="hidden" id="hidAdmitDoctorID" />
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="form-group">
+                                <label>
+                                    Next of Kin
+                                </label>
+                                <input type="text" id="txtNextofKin"
+                                       class="form-control"
+                                       placeholder="Next of Kin" />
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="form-group">
+                                <label>
+                                    NoK Mobile Number
+                                </label>
+                                <input onkeypress="return onlyNumberKey(event)" type="text" id="txtContactNo"
+                                       class="form-control" placeholder="NoK Mobile Number" maxlength="10" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row" id="divAdmission3">
+                        <div class="form-group col-3">
+                            <label>
+                                Attender Name
+                            </label><span class="require">*</span>
+                            <input type="text" id="txtAttenderName"
+                                   class="form-control"
+                                   placeholder="Attender Name" />
+                        </div>
+                        <div class="form-group col-3">
+                            <label>
+                                Mobile
+                            </label><span class="require">*</span>
+                            <input onkeypress="return onlyNumberKey(event)" type="text" id="txtAttenderContactno"
+                                   class="form-control" maxlength="10" placeholder="Mobile Number" />
+                        </div>
+                        <div class="form-group col-3">
+                            <label>
+                                Admission Date
+                            </label><span class="require">*</span>
+                            <input autocomplete="off" type="text" id="txtAttenderAdmissionDate"
+                                   onchange="OnChangeAdmissionDate();" class="form-control"
+                                   placeholder="dd/MM/yyyy" />
+                        </div>
+                        <div class="form-group col-3">
+                            <label>
+                                Admission Time
+                            </label><span class="require">*</span>
+                            <input type="time" id="txtTimeOfAdmission"
+                                   class="form-control"
+                                   onchange="OnChangeCheckAdmissionDateTime();" />
+                        </div>
+                    </div>
+                    <div class="row" hidden>
+                        <div class="form-group col-3">
+                            <label>
+                                Delivery Type
+                            </label><span class="require">*</span>
+                            <select id="drpDeliveryType" class="form-control">
+                                <option>Normal</option>
+                                <option>LSCS</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-3">
+                            <label>
+                                Delivery Date
+                            </label><span class="require">*</span>
+                            <input autocomplete="off" type="text" id="txtDeliveryDate"
+                                   class="form-control"
+                                   placeholder="dd/MM/yyyy" />
+                        </div>
+                        <div class="form-group col-3">
+                            <label>
+                                Delivery Time
+                            </label><span class="require">*</span>
+                            <input type="time" id="txtTimeOfDelivery"
+                                   class="form-control"
+                                   placeholder="Time Of Delivery" />
+                        </div>
+                        <div class="form-group col-3">
+                            <label>
+                                Baby Weight
+                            </label><span class="require">*</span>
+                            <input type="text" id="txtBabyWeight"
+                                   class="form-control"
+                                   placeholder="Baby Weight" />
+                        </div>
+                    </div>
+                    <div class="form-group col-6" id="divAdmission4">
+                        <label>
+                            Comments
+                        </label>
+                        <textarea type="text"
+                                  id="txtComments" class="form-control field"
+                                  placeholder="Comments"></textarea>
+                    </div>
+                    <div class=" row col-12" id="divAdmission5">
+                        <button id="btnAdmitPatient" class="btn btn-outline-primary mr-2" onclick="AdmitBaby();">Admit</button>
+                        <button id="btnAdmitCancel" class="btn btn-outline-primary mr-2" onclick="CancelBabyAdmssion();">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal fade" id="modal-PatientList">
+            <div class="modal-dialog modal-xl">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title">Patients</h4>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <input type="text" id="txtAdPatientSearch" class="form-control field col-3" placeholder="Search" onkeyup="GetAdmitFemalePatientBySearch();" />
+                        </div>
+                        <div class="table-responsive table-wrap">
+                            <div id="PatientListDiv">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal fade" id="modal-BabyDetails">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title">Baby Details</h4>
+                    </div>
+                    <div class="modal-body">
+                        <div id="divEnterBabyDetails" class="table"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-primary" onclick="SaveBabyDetails();">Save</button>
+                        <button type="button" class="btn btn-outline-primary" data-dismiss="modal" onclick="CancelBabyDetails();">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal fade" id="modal-Warning">
+            <div class="modal-dialog modal-md">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title">Warning!!</h4>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body ">
+                        <div class="row col-12">
+                            <label id="lblWarning"></label>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-outline-primary" data-dismiss="modal">Ok</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

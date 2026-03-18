@@ -1,0 +1,1335 @@
+﻿@{
+    ViewData["Title"] = "OrderCancel";
+}
+@using Syncfusion.EJ2
+@using Newtonsoft.Json
+
+<link href="~/AutoComplete/jquery-ui_1.11.4.css" rel="stylesheet" />
+<script src="~/AutoComplete/jquery-1.10.2.js"></script>
+<script src="~/AutoComplete/jquery-ui_1.11.4.js"></script>
+<style>
+    * {
+        font-family: 'Inter', sans-serif;
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+    .DCnum {
+        width: 125px !important;
+    }
+
+    .amt {
+        width: 100px !important;
+    }
+
+
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+
+    .patientCard {
+        background-color: #c7e5f6;
+    }
+
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+
+    .floatTotal {
+        float: right;
+    }
+
+    .btnFloat {
+        clear: right;
+        float: right;
+    }
+
+    .txtValue {
+        width: 120px;
+    }
+
+
+    img {
+        width: 32px;
+    }
+
+    .form-control {
+        border-radius: 8px;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+        width: 100%;
+    }
+
+</style>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+
+
+        var sess_C_PatSeqID = sessionStorage.getItem("C_PatSeqID");
+        var sess_C_FirstName = sessionStorage.getItem("C_FirstName");
+        var sess_C_PatientID = sessionStorage.getItem("C_PatientID");
+        var sess_C_OrderId = sessionStorage.getItem("C_OrderID");
+        var sess_C_PatOrderId = sessionStorage.getItem("C_PatOrderID");
+        var CompanyId = parseFloat(sessionStorage.getItem("CompanyId"));
+        var CorporateId = parseFloat(sessionStorage.getItem("CorporateId"));
+        var CancelStatus = sessionStorage.getItem("CancelStatus");
+        GetPatientOrderDetails(sess_C_OrderId);
+        $("#hidOrderId").val(sess_C_OrderId);
+        $("#lbl_C_OrderId").text(sess_C_OrderId);
+        $("#lbl_C_PatOrderId").text(sess_C_PatOrderId);
+        $("#lbl_C_UHID").text(sess_C_PatientID);
+        $("#lbl_C_PatientName").text(sess_C_FirstName);
+        $("#hidCompanyId").val(CompanyId);
+        $("#hidCorporateId").val(CorporateId);
+        $("#CashCollection").hide();
+        if (CancelStatus == "Cancelled bill"){
+            $("#totalDiv").hide();
+        }
+        if (CompanyId > 0) {
+            GetCompanyDetails();
+        }
+        else if (CorporateId > 0) {
+            GetCorporateDetails();
+        }
+        localStorage.setItem('TotalCancelledValue', 0);
+        localStorage.setItem('SNo', 0);
+        localStorage.setItem('RowNumber', 0);
+
+    });
+    function GetReasonDialog() {
+
+        $('#modal-default').modal({
+            backdrop: 'static',
+            keyboard: false
+        });
+    }
+    function GetCompanyDetails() {
+        try {
+
+            var CompanyId = $("#hidCompanyId").val();
+            if (CompanyId != "" && CompanyId != "0") {
+                CompanyId = parseInt(CompanyId);
+
+                $.ajax({
+                    url: rootUrl + "/api/GroupApi/GetGroupMasterById/?GroupId=" + CompanyId,
+                    type: 'GET',
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    beforeSend: function () { $("#loading").css("display", "block"); },
+                    success: function (response) {
+                        if (response.Group.length > 0) {
+                            var GroupName = response.Group[0].GroupName;
+                            // $("#lblCompanyName").text(GroupName);
+                            $("#lblCompanyName").empty().append(
+                                "<span><img src='/images/COMPANY32.png' title='Company'>" + GroupName + "</span>"
+                            );
+                        }
+                    }
+                });
+            }
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function GetCorporateDetails() {
+        try {
+            var CorporateId = $("#hidCorporateId").val();
+            if (CorporateId != "" && CorporateId != "0" && CorporateId > 0) {
+                CorporateId = parseFloat(CorporateId);
+
+                $.ajax({
+                    url: rootUrl + "/api/CorporateMasterApi/GetCorporateMasterByCorpId/?CorporateId=" + CorporateId + "",
+                    type: 'GET',
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    beforeSend: function () { $("#loading").css("display", "block"); },
+                    success: function (response) {
+                        if (response.length > 0) {
+                            var CorporateName = response[0].CorporateName;
+                            //$("#lblCorporateName").text(CorporateName);
+                            $("#lblCorporateName").empty().append(
+                                "<span><img src='/images/COMPANY32.png' title='Company'>" + GroupName + "</span>"
+                            );
+                        }
+                    },
+                    complete: function () { $("#loading").css("display", "none"); }
+                });
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function GetPatientOrderDetails(OrderId) {
+        try {
+            var html = "";
+            if (OrderId != "" && OrderId != null && OrderId != 0) {
+
+                OrderId = parseInt(OrderId);
+
+                var response = getValues("/OrderCancel/GetOrderDetails?OrderId=" + OrderId + "");
+                if (response.Overalldis === true) {
+                    if (response.OrdHeader.length > 0) {
+                        var Current_Refund = response.OrdHeader[0].OP_Current_Refund;
+                        $("#lblPatAmount").text(Current_Refund);
+                    }
+                    if (response.OrdDet.length > 0) {
+                        var OrdDet = response.OrdDet;
+                        var GrandTotal = 0;
+                        var GrandorderTotal = 0;
+                        var GrandOrderTotal = 0;
+                        var TotalDiscount = 0;
+                        $('#tbl_CancelOrdDetails tbody').empty();
+                        for (var i = 0; i < OrdDet.length; i++) {
+                            var temp = "";
+                            var SNo = OrdDet[i].SNo;
+                            var OrderId = OrdDet[i].OrderId;
+                            var ServiceName = OrdDet[i].TestName;
+                            var Qty = OrdDet[i].Ordqty;
+                            var Price = OrdDet[i].Ordprice;
+                            var Discount = OrdDet[i].Orddiscount;
+                            var Overalldiscount = OrdDet[i].Ord_Granddiscount;
+                            var Currentpendingamt = OrdDet[i].Currentpendingamount;
+                            var Receviedamt = OrdDet[i].RECIEVEDAMT;
+                            var Total = OrdDet[i].Ordtotal;
+                            Total = Total - Discount;
+                            var PackageID = OrdDet[i].PackageID;
+                            var CancelReason = OrdDet[i].CancelReason;
+                            var DoctorID = OrdDet[i].DoctorID;
+                            var TestID = OrdDet[i].TestID;
+                            var IsCancelled = OrdDet[i].IsCancelled;
+
+
+                            if (CancelReason == null || CancelReason == "null") {
+                                CancelReason = "";
+                            }
+                            html += "<tr onclick='RowSelected(this);' >";
+                            html += "<td>" + SNo + "</td>"; //0
+                            html += "<td>" + ServiceName + "</td>"; //1
+                            html += "<td >" + Qty + "</td>"; //2
+                            html += "<td >" + Price + "</td>"; //3
+                            html += "<td >" + Discount + "</td>"; //4
+                            html += "<td >" + Total + "</td>"; //5
+                            if (IsCancelled) {
+                                html += "<td style='text-align:center'><img src='../Images/Cancelled.png' title='Cancelled bill'><input type='checkbox' style='display:none;'  /></td>";//6
+                                html += "<td><textarea class='form-control comment' placeholder='User comments' rows='2' maxlength='200' style='resize: none;' disabled>" + CancelReason + "</textarea></td>";
+
+                            }
+                            else {
+                                html += "<td> <input type='checkbox' class='row-checkbox' disabled checked /> </td>"; //6
+                                GrandTotal = GrandTotal + Price;                   
+                                TotalDiscount = TotalDiscount + Discount;
+                                html += "<td><textarea class='form-control comment' placeholder='User comments' rows='2' maxlength='200' oninput='validateInput(this)' style='resize: none;'></textarea></td>";
+                            }
+                            
+                            html += "<td style='display:none;'>" + OrderId + "</td>"; //8
+                            html += "<td style='display:none;'>" + TestID + "</td>"; //9
+                            html += "<td style='display:none;'>" + PackageID + "</td>"; //10
+                            html += "<td style='display:none;'>" + Total + "</td>"; //11
+                            html += "<td style='display:none;'>" + DoctorID + "</td>"; //12
+                            html += "<td style='display:none;'>" + IsCancelled + "</td>"; //13
+                            html += "<td style='display:none;'>" + Currentpendingamt + "</td>"; //14
+                            html += "</tr>";
+                        }
+                        $('#txtTotal').val(GrandTotal);
+                        $('#txtTotalOrder').val(GrandTotal);
+                        if (Discount == 0 && Overalldiscount > 0 && IsCancelled == false) {
+                            $('#txtTotalDiscount').val(Overalldiscount);
+                        } else {
+                            $('#txtTotalDiscount').val(TotalDiscount);
+                        }
+                        $("#txtDueAmt").val(Currentpendingamt);
+                        GrandorderTotal = GrandTotal - Overalldiscount;
+                        GrandOrderTotal = Math.round(GrandorderTotal);
+                        $("#txtTotalCancel").val(GrandOrderTotal);
+                        var receviedamt = GrandOrderTotal - Currentpendingamt;
+                        $("#txtAmountToPay").val(receviedamt);
+                    }
+                    else {
+                        $('#tbl_CancelOrdDetails tbody').empty();
+                        html += "<tr>";
+                        html += "<td style='text-align:center;' colspan='9'>No Records Found</td>";
+                        html += "</tr>";
+                        $('#txtTotal').val('');
+                    }
+                    $("#btnVerify").prop('disabled', false);
+                }
+                        
+                else{
+                    if (response.OrdHeader.length > 0) {
+                        var Current_Refund = response.OrdHeader[0].OP_Current_Refund;
+                        $("#lblPatAmount").text(Current_Refund);
+                    }
+                    if (response.OrdDet.length > 0) {
+                        var OrdDet = response.OrdDet;
+                        var GrandTotal = 0;
+                        var TotalDiscount = 0;
+                        $('#tbl_CancelOrdDetails tbody').empty();
+                        for (var i = 0; i < OrdDet.length; i++) {
+                            var temp = "";
+                            var SNo = OrdDet[i].SNo;
+                            var OrderId = OrdDet[i].OrderId;
+                            var ServiceName = OrdDet[i].TestName;
+                            var Qty = OrdDet[i].Ordqty;
+                            var Price = OrdDet[i].Ordprice;
+                            var Discount = OrdDet[i].Orddiscount;
+                            var Overalldiscount = OrdDet[i].Ord_Granddiscount;
+                            var Currentpendingamt = OrdDet[i].Currentpendingamount;
+                            var OrderTotal = OrdDet[i].Ordtotal;
+                            var Total = OrdDet[i].Ordtotal;
+                            Total = Total - Discount;
+                            var PackageID = OrdDet[i].PackageID;
+                            var CancelReason = OrdDet[i].CancelReason;
+                            var DoctorID = OrdDet[i].DoctorID;
+                            var TestID = OrdDet[i].TestID;
+                            var IsCancelled = OrdDet[i].IsCancelled;
+
+                            // if (i % 2 != 0)
+                            //     Stylerow = "<tr onclick='RowSelected(this);' >"
+                            // else
+                            //     Stylerow = "<tr onclick='RowSelected(this);' >"
+
+                            if (CancelReason == null || CancelReason == "null") {
+                                CancelReason = "";
+                            }
+
+
+                            html += "<tr onclick='RowSelected(this);' >";
+                            html += "<td>" + SNo + "</td>"; //0
+                            html += "<td>" + ServiceName + "</td>"; //1
+                            html += "<td >" + Qty + "</td>"; //2
+                            html += "<td >" + Price + "</td>"; //3
+                            html += "<td >" + Discount + "</td>"; //4
+                            html += "<td >" + Total + "</td>"; //5
+                            if (IsCancelled) {
+                                html += "<td style='text-align:center'><img src='../Images/Cancelled.png' title='Cancelled bill'><input type='checkbox' style='display:none;'  /></td>";//6
+                                html += "<td><textarea class='form-control comment' placeholder='User comments' rows='2' maxlength='200' style='resize: none;' disabled>" + CancelReason + "</textarea></td>";
+                            }
+                            else {
+                                if (TestID == "4245") {
+                                    html += "<td> <input type='checkbox' disabled /> </td>"; //6
+                                }
+                                else {
+                                    html += "<td style='text-align:center'> <input style='cursor:pointer' type='checkbox' class='row-checkbox' onchange='OnClickCheckbox();'  /> </td>"; //6
+                                }
+                                GrandTotal = GrandTotal + OrderTotal;
+                                TotalDiscount = TotalDiscount + Discount;
+                                html += "<td><textarea class='form-control comment' id ='Textbox' placeholder='User comments' rows='2' maxlength='200' oninput='validateInput(this)' style='resize: none;'></textarea></td>";
+                            }
+                            
+                            //html += "<td>" + CancelReason + "</td>"; //7
+                            html += "<td style='display:none;'>" + OrderId + "</td>"; //8
+                            html += "<td style='display:none;'>" + TestID + "</td>"; //9
+                            html += "<td style='display:none;'>" + PackageID + "</td>"; //10
+                            html += "<td style='display:none;'>" + Total + "</td>"; //11
+                            html += "<td style='display:none;'>" + DoctorID + "</td>"; //12
+                            html += "<td style='display:none;'>" + IsCancelled + "</td>"; //13
+                            html += "<td style='display:none;'>" + Currentpendingamt + "</td>"; //14
+                            html += "</tr>";
+                        }
+                        $('#txtTotal').val(GrandTotal);
+                        $('#txtTotalOrder').val(GrandTotal);
+                        if (Discount == 0 && Overalldiscount > 0 && IsCancelled == false) {
+                            $('#txtTotalDiscount').val(Overalldiscount);
+                        } else {
+                            $('#txtTotalDiscount').val(TotalDiscount);
+                        }
+                    }
+                    else {
+                        $('#tbl_CancelOrdDetails tbody').empty();
+                        html += "<tr>";
+                        html += "<td style='text-align:center;' colspan='9'>No Records Found</td>";
+                        html += "</tr>";
+                        $('#txtTotal').val('');
+                    }
+                }
+                
+
+            }
+            else {
+                $('#tbl_CancelOrdDetails tbody').empty();
+                html += "<tr>";
+                html += "<td style='text-align:center;' colspan='9'>No Records Found</td>";
+                html += "</tr>";
+                $('#txtTotal').val('');
+            }
+            $('#tbl_CancelOrdDetails tbody').html(html);
+        }
+        catch (e) { }
+    }
+
+    function validateInput(textarea) {
+        const trimmedValue = textarea.value.trim();       
+        if (trimmedValue === "") {
+            textarea.value = "";
+        }
+    }
+
+    function RowSelected(SelectedRow) {
+        try {
+            //var row = SelectedRow.parentNode.parentNode;
+            var SNo = SelectedRow.cells[0].innerHTML;
+            var OrderId = SelectedRow.cells[8].innerHTML;
+            var TestID = SelectedRow.cells[9].innerHTML;
+            var RowNo = SelectedRow.rowIndex;
+
+            localStorage.setItem('SNo', SNo);
+            localStorage.setItem('RowNumber', RowNo);
+            //window.location.href = "OrderCancel/PatientOrderCancel/" + OrderId + "";
+            //window.location.href = "PatientOrderCancel?OrderId=" + OrderId + "&PatSeqID=" + PatSeqID + "";
+        }
+        catch (e) { }
+    }
+
+    //function RowDataSelected(SelectedRow) {
+    //    try {
+    //        //var row = SelectedRow.parentNode.parentNode;
+    //        var SNo = SelectedRow.cells[0].innerHTML;
+    //        var OrderId = SelectedRow.cells[7].innerHTML;
+    //        var TestID = SelectedRow.cells[8].innerHTML;
+    //        //window.location.href = "OrderCancel/PatientOrderCancel/" + OrderId + "";
+    //        //window.location.href = "PatientOrderCancel?OrderId=" + OrderId + "&PatSeqID=" + PatSeqID + "";
+    //    }
+    //    catch (e) {}
+    //}
+
+    var loading = false;
+    function CompanyPatientOrderCancel() {
+        if (loading) {
+            return false;
+        }
+        loading = true;
+        try {
+            SaveCompanyCancelledBill();
+        }
+        catch (error) {
+            console.error("Error Saving Order:", error);
+        }
+        finally {
+            loading = false;
+        }
+        return false;
+    }
+    function SaveCompanyCancelledBill() {
+        try {
+            var PatientID = $("#lbl_C_UHID").text();
+            var OrderId = $("#hidOrderId").val();
+            var CompanyId = parseFloat($("#hidCompanyId").val());
+            var CorporateId = parseFloat($("#hidCorporateId").val());
+            //var OrderId = sessionStorage.getItem("CancelOrderId");
+            if (OrderId != "" && OrderId != null && (CompanyId > 0 || CorporateId > 0)) {
+                OrderId = parseInt(OrderId);
+
+                var PatOrderID = $("#lbl_C_PatOrderId").text();
+                var AmountToPay = parseFloat($("#txtAmountToPay").val());
+                var TotalCancelValue = parseFloat($("#txtTotalCancel").val());
+
+                var tblCancel = document.getElementById("tbl_CancelOrdDetails");
+                var rowCount = tblCancel.rows.length;
+                //var rowCount = $("#tbl_CancelOrdDetails").length;
+                //var rowCount = $("#tbl_CancelOrdDetails tbody tr").length;
+                var tData = $("#tbl_CancelOrdDetails tbody");
+                var OrderDetails = new Array();
+
+                for (var i = 1; i < rowCount; i++) {
+                    var Details = new Object();
+                    var rowOrder = tblCancel.rows[i];
+                    var Cancel = rowOrder.cells[6].getElementsByTagName("input")[0].checked;
+                    var Reason = rowOrder.cells[7].getElementsByTagName("textarea")[0].value;
+                    var TestId = parseInt(rowOrder.cells[9].innerHTML);
+                    var Amount = parseFloat(rowOrder.cells[11].innerHTML);
+                    var IsAlreadyCancelled = rowOrder.cells[13].innerHTML;
+                    if (IsAlreadyCancelled !== "true") {
+                        if (Cancel) {
+
+                            if (Reason != null && Reason != "") {
+                                Details.OrderId = OrderId;
+                                Details.TestID = TestId;
+                                Details.CancelReason = Reason;
+                                Details.TestAmount = Amount;
+                                OrderDetails.push(Details);
+                            }
+                        }
+
+                    }
+                }
+
+                if (OrderDetails.length > 0) {
+                    var sendJsonData = {
+                        OrderDetails: OrderDetails,
+                        Ord_Grandtotal: TotalCancelValue,
+                        OrderID: OrderId,
+                        OrderPatID: PatientID,
+                        PatOrderID: PatOrderID,
+                        GroupId: CompanyId,
+                        CorporateId: CorporateId
+                    };
+                }
+
+                console.log(sendJsonData);
+                $.ajax({
+                    type: 'POST',
+                    url: rootUrl + "/api/OrderApi/CancelService",
+                    contentType: "application/json; charset=utf-8",
+                    data: JSON.stringify(sendJsonData),
+                    dataType: "json",
+                    async: true,
+                    beforeSend: function () { $("#loading").css("display", "block"); },
+                    success: function (data) {
+                         var Result = data.Result;
+                        if (Result == 'Success') {
+                            alert('Cancelled Successfully');
+                            window.location.href = "/OrderCancel/OrderCancel";
+                        }
+                    },
+                    complete: function () { $("#loading").css("display", "none"); },
+
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+        } catch (e) {
+            console.log(e);
+        }
+    }
+
+    var loading = false;
+    function SelfPatientOrderCancel() {
+        if (loading) {
+            return false;
+        }
+        loading = true;
+        try {
+            SaveCancelledService();
+        }
+        catch (error) {
+            console.error("Error Saving Order:", error);
+        }
+        finally {
+            loading = false;
+        }
+        return false;
+    }
+    function SaveCancelledService() {
+
+        CalculateTotal('Total');
+        var Total = 0;
+        var PatientID = $("#lbl_C_UHID").text();
+        var OrderId = $("#hidOrderId").val();
+
+        if (OrderId != "" && OrderId != null) {
+            OrderId = parseInt(OrderId);
+
+            var PatOrderID = $("#lbl_C_PatOrderId").text();
+            var AmountToPay = parseFloat($("#txtAmountToPay").val());
+            var TotalCancelValue = parseFloat($("#txtTotalCancel").val());
+            var Cash = $("#txtCash").val();
+            var DebitCardAmt = $("#txtCard").val();
+            var DebitCardNo = $("#txtCard1").val();
+            var Bank = $("#txtBank").val();
+            var Bank1 = $("#txtBank1").val();
+            var Cheque = $("#txtCheque").val();
+            var ChequeNo = $("#txtCheque1").val();
+
+            if (Cash == null || Cash == "")
+                Cash = 0;
+            else
+                Cash = parseFloat(Cash);
+
+            if (DebitCardAmt == null || DebitCardAmt == "")
+                DebitCardAmt = 0;
+            else
+                DebitCardAmt = parseFloat(DebitCardAmt);
+
+            if (DebitCardNo == null || DebitCardNo == "")
+                DebitCardNo = 0;
+            else
+                DebitCardNo = parseInt(DebitCardNo);
+
+            if (Bank == null || Bank == "")
+                Bank = 0;
+            else
+                Bank = parseFloat(Bank);
+
+            if (Bank1 == null || Bank1 == "")
+                Bank1 = 0;
+            else
+                Bank1 = parseInt(Bank1);
+
+            if (Cheque == null || Cheque == "")
+                Cheque = 0;
+            else
+                Cheque = parseFloat(Cheque);
+
+            if (ChequeNo == null || ChequeNo == "")
+                ChequeNo = 0;
+            else
+                ChequeNo = parseInt(ChequeNo);
+
+            if (Cash === "" && DebitCardAmt === "" && Bank === "" && Cheque === "") {
+                alert("Please Enter A Valid Amount");
+                return;
+            }
+            else {
+                Total = Cash + DebitCardAmt + Bank + Cheque;
+            }
+
+            var PendingToPay = AmountToPay - Total;
+
+            var tblCancel = document.getElementById("tbl_CancelOrdDetails");
+            var rowCount = tblCancel.rows.length;
+
+            var tData = $("#tbl_CancelOrdDetails tbody");
+            var OrderDetails = new Array();
+
+            for (var i = 1; i < rowCount; i++) {
+                var Details = new Object();
+                var rowOrder = tblCancel.rows[i];
+                var Cancel = rowOrder.cells[6].getElementsByTagName("input")[0].checked;
+                var Reason = rowOrder.cells[7].getElementsByTagName("textarea")[0].value;
+                var TestId = parseInt(rowOrder.cells[9].innerHTML);
+                var Amount = parseFloat(rowOrder.cells[11].innerHTML);
+                var IsAlreadyCancelled = rowOrder.cells[13].innerHTML;
+                if (IsAlreadyCancelled !== "true") {
+                    if (Cancel) {
+
+                        if (Reason != null && Reason != "") {
+                            Details.OrderId = OrderId;
+                            Details.TestID = TestId;
+                            Details.CancelReason = Reason;
+                            Details.TestAmount = Amount;
+                            OrderDetails.push(Details);
+                        }
+                    }
+
+                }
+            }
+
+            if (OrderDetails.length > 0) {
+                var sendJsonData = {
+                    OrderDetails: OrderDetails,
+                    CashReceivedAmt: Cash,
+                    AmountToPay: AmountToPay,
+                    CreditCardAmt: 0,
+                    DebitCardAmt: DebitCardAmt,
+                    ThroughBankAmt: Bank,
+                    ChequeAmt: Cheque,
+                    CreditCardNumber: 0,
+                    DebitCardNumber: DebitCardNo,
+                    CreditCardTransactionID: 0,
+                    DebitCardTransactionID: 0,
+                    BankName: "",
+                    BankTransactionID: 0,
+                    ChequeNo: ChequeNo,
+                    RECIEVEDAMT: Total,
+                    PENDINGTOPAY: PendingToPay,
+                    Ord_Grandtotal: TotalCancelValue,
+                    OrderID: OrderId,
+                    OrderPatID: PatientID,
+                    PatOrderID: PatOrderID,
+                    GroupId: 0
+                };
+            }
+
+            console.log(sendJsonData);
+            $.ajax({
+                type: 'POST',
+                url: rootUrl + "/api/OrderApi/CancelService",
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                async: true,
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (data) {
+                    var Result = data.Result;
+                    var OrderID = data.orderID;
+                    if (Result == 'Success') {
+
+                         GetRefundOrder(parseInt(OrderID));
+                        window.location.href = "/OrderCancel/OrderCancel";
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); },
+
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        else {
+            OrderId = 0;
+        }
+    }
+       function GetRefundOrder(OrderID) {
+        try {
+            var tData = getValues("/Order/GetRefundReprint?OrderID=" + OrderID + "");
+            if (tData != null && tData != '') {
+                sessionStorage.setItem("PrintDetails", tData);
+                openRequestedOrderPrintPopup();
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function GetCancelledOrderPrint(OrderID) {
+        try {
+            var tData = getValues("/OrderCancel/GetOrderCancelPrint?OrderID=" + OrderID + "");
+            if (tData != null && tData != '') {
+                sessionStorage.setItem("PrintDetails", tData);
+                openRequestedOrderPrintPopup();
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function openRequestedOrderPrintPopup() {
+        var url = '@Url.Action("Print", "Home")';
+        window.open(url, '_blank');
+        sessionStorage.setItem("PrintDetails", "");
+    }
+    var OPCancel = 0;
+    function OnClickCheckbox() {
+        var tbl12 = document.getElementById("tbl_CancelOrdDetails");
+        var DueAmt = 0;
+        var row12 = tbl12.rows.length;
+        var TotalAmount = 0;
+        var TotalAmt = 0;
+        var SumAmt = 0;
+        var TotalSumAmt = 0;
+        OPCancel = 0;
+        var TotalDiscount = 0;
+        var OverallDiscount = 0;
+        if (tbl12.rows.length > 0) {
+            for (k = 1; k < row12; k++) {
+                var sval12 = tbl12.rows[k];
+                var checkbox = sval12.cells[6].getElementsByTagName("input");
+                if ($(checkbox).is(':checked')) {
+                    OPCancel = 1;
+                    var DueAmt = parseFloat(sval12.cells[14].innerHTML);
+                    if (DueAmt > 0) {
+                        var Amount = parseFloat(sval12.cells[5].innerHTML);
+                        TotalSumAmt = TotalSumAmt + Amount;
+                        SumAmt = Math.round(TotalSumAmt);
+                        var refund = DueAmt - SumAmt;
+                        refund = parseFloat(refund).toFixed(2);
+                        if (refund < 0) {
+                            TotalAmt = Math.abs(refund);
+                            TotalAmount = Math.round(TotalAmt);
+                        }
+                        else {
+                            TotalAmount = 0;
+                        }
+
+                        var Discount = parseFloat(sval12.cells[4].innerHTML);
+                        OverallDiscount = OverallDiscount + Discount;
+                        TotalDiscount = parseFloat(OverallDiscount).toFixed(2);
+                    }
+                    else {
+                        var Amount = parseFloat(sval12.cells[5].innerHTML);                       
+                        TotalAmt = TotalAmt + Amount;
+                        TotalAmount = Math.round(TotalAmt);
+                        //TotalAmount = parseFloat(TotalAmt).toFixed(2);
+                        var Amount = parseFloat(sval12.cells[5].innerHTML);
+                        TotalSumAmt = TotalSumAmt + Amount;
+                        SumAmt = Math.round(TotalSumAmt);
+                        var Discount = parseFloat(sval12.cells[4].innerHTML);
+                        OverallDiscount = OverallDiscount + Discount;
+                        TotalDiscount = parseFloat(OverallDiscount).toFixed(2);
+                    }                                                          
+                }               
+            }
+            $("#txtTotalDiscount").val(TotalDiscount);
+            $("#txtDueAmt").val(DueAmt);
+            $("#txtTotalCancel").val(SumAmt);
+            $("#txtAmountToPay").val(TotalAmount);                      
+        }
+        else {
+            TotalAmount = 0;
+            $("#txtTotalDiscount").val(TotalDiscount);
+            $("#txtDueAmt").val(DueAmt);
+            $("#txtTotalCancel").val(SumAmt);
+            $("#txtAmountToPay").val(TotalAmount);
+            $("#Textbox").val('');
+        }
+        $("#btnVerify").prop('disabled', false);
+        $("#txtCancelReason").val('');
+        $('#modal-default').modal('hide');
+        $("#CashCollection").hide();
+    }
+
+    function SaveReason() {
+        var OrderId = $("#hidOrderId").val();
+        var CancelledAmount = $("#txtTotalCancel").val();
+        var AmountToPay = $("#txtAmountToPay").val();
+        try {
+            var response = getValues("/OrderCancel/GetOrderDetails?OrderId=" + OrderId + "");
+            if (response.Overalldis === true) {
+                var Reason = $("#txtCancelReason").val();
+                var tblCancel = document.getElementById("tbl_CancelOrdDetails");
+                for (var i = 1; i < tblCancel.rows.length; i++) {
+                   var rowData = tblCancel.rows[i];
+                    rowData.cells[7].innerHTML = Reason;
+                }
+                if (CancelledAmount == null || CancelledAmount == "") {
+                    alert("No Test Selected For Cancellation.");
+                    return;
+                }
+                else if (CompanyId > 0 || CorporateId > 0) {
+
+                    CompanyPatientOrderCancel();
+                }
+                else if (AmountToPay == null || AmountToPay == "") {
+                    alert("Please Enter A Valid Amount To Pay.");
+                    return;
+                }
+                else if (parseFloat(AmountToPay) > parseFloat(CancelledAmount)) {
+                    alert("Amount Cannot Be Greater Than Cancelled Value.");
+                    return;
+                }
+                else {                                     
+                        AmountToPay = parseFloat(AmountToPay);
+                        $("#txtAmountToPay").prop('disabled', true);
+                        $("#txtTotalCollect").val(AmountToPay);
+                        $("#txtCash").val(AmountToPay);
+                        $("#CashCollection").show();                 
+                }
+                $("#btnVerify").prop('disabled', false);                
+                $("#txtCancelReason").val('');
+                $('#modal-default').modal('hide');
+            }               
+            else{
+                var Reason = $("#txtCancelReason").val();
+                var tblCancel = document.getElementById("tbl_CancelOrdDetails");
+                var RowNumber = localStorage.getItem('RowNumber');
+                var CompanyId = $("#hidCompanyId").val();
+                var CorporateId = $("#hidCorporateId").val();
+                var CancelAmount = 0;
+                var PreviousCancelValue = 0;
+                var DueAmt = 0;
+                var TotalCancelValue = 0;
+                if (CompanyId != "")
+                    CompanyId = parseFloat(CompanyId);
+                else
+                    CompanyId = 0;
+                if (CorporateId != "")
+                    CorporateId = parseFloat(CorporateId);
+                else
+                    CorporateId = 0;
+
+                if (Reason == null || Reason == "") {
+                    alert("Please Enter Valid Reason");
+                    return;
+                }
+                if (RowNumber != "" && RowNumber != null) {
+                    RowNumber = parseInt(RowNumber);
+                    var rowData = tblCancel.rows[RowNumber];
+                    rowData.cells[7].innerHTML = Reason;
+                    rowData.cells[6].getElementsByTagName("input")[0].disabled = true;
+
+                    CancelAmount = rowData.cells[11].innerHTML;
+                    if (CancelAmount == null || CancelAmount == "") {
+                        CancelAmount = 0;
+                    }
+                    else {
+                        CancelAmount = parseFloat(CancelAmount);
+                    }
+                }
+
+                PreviousCancelValue = localStorage.getItem('TotalCancelledValue');
+                if (PreviousCancelValue == null || PreviousCancelValue == "")
+                    PreviousCancelValue = 0;
+                else
+                    PreviousCancelValue = parseFloat(PreviousCancelValue)
+
+                TotalCancelValue = parseFloat(PreviousCancelValue + CancelAmount).toFixed(2);
+
+                $("#txtDueAmt").val(DueAmt);
+                $("#txtTotalCancel").val(TotalCancelValue);
+                $("#txtAmountToPay").val(TotalCancelValue);
+                if (CorporateId == 0 && CompanyId == 0) {
+                    $("#txtAmountToPay").prop('disabled', true);
+                }
+                $("#btnVerify").prop('disabled', false);
+                localStorage.setItem('TotalCancelledValue', TotalCancelValue);
+                $("#txtCancelReason").val('');
+                $('#modal-default').modal('hide');
+            }
+            
+        }
+        catch (e) {
+
+        }
+    }
+
+    function Reload() {
+        window.location.href = "/OrderCancel/PatientOrderCancel";
+
+    }
+
+    function ClearField() {
+       
+       
+        $("#txtCancelReason").val('');
+       
+    }
+
+    function UndoSelection(){
+        var tblCancel = document.getElementById("tbl_CancelOrdDetails");
+        var RowNumber = localStorage.getItem('RowNumber');
+        if (RowNumber != "" && RowNumber != null) {
+            RowNumber = parseInt(RowNumber);
+            var rowData = tblCancel.rows[RowNumber];
+            rowData.cells[6].getElementsByTagName("input")[0].checked = false;
+        }
+    }
+    
+    function DisplayCash() {
+        var OrderId = $("#hidOrderId").val();
+        var CancelledAmount = $("#txtTotalCancel").val();
+        var AmountToPay = $("#txtAmountToPay").val();
+        var OverAllDiscount = $("#txtTotalDiscount").val();
+        var CompanyId = $("#hidCompanyId").val();
+        var CorporateId = $("#hidCorporateId").val();
+        var isCheckboxChecked = false;
+        var Reason = false;
+        var table = document.getElementById("tbl_CancelOrdDetails");
+        var rows = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
+
+        for (var i = 0; i < rows.length; i++) {
+            var row = rows[i];
+            var checkbox = row.querySelector(".row-checkbox");
+            if (checkbox && checkbox.checked) {
+                isCheckboxChecked = true;
+                var User_comments = row.cells[7].getElementsByTagName("textarea")[0].value;
+                if (User_comments !== "") {
+                    Reason = true;
+                } else {
+                    Reason = false;
+                    break;
+                }
+            }            
+        }
+        OnClickCheckbox();
+        if (OPCancel == 1) {
+            if (Reason) {
+                if (CancelledAmount == null || CancelledAmount == "") {
+                    alert("No Test Selected For Cancellation.");
+                    return;
+                }
+                else if (CompanyId > 0 || CorporateId > 0) {
+
+                    CompanyPatientOrderCancel();
+                }
+                else if (AmountToPay == null || AmountToPay == "") {
+                    alert("Please Enter A Valid Amount To Pay.");
+                    return;
+                }
+                else if (parseFloat(AmountToPay) > parseFloat(CancelledAmount)) {
+                    alert("Amount Cannot Be Greater Than Cancelled Value.");
+                    return;
+                }
+                else {
+                    var response = getValues("/OrderCancel/GetOrderDetails?OrderId=" + OrderId + "");
+                    if (response.Overalldis === true) {
+                        AmountToPay = parseFloat(AmountToPay);
+                        $("#txtAmountToPay").prop('disabled', true);
+                        $("#txtAmountToPay").val(AmountToPay);
+                        $("#txtTotalDiscount").val(OverAllDiscount);
+                        $("#txtTotalCancel").val(CancelledAmount);
+                        $("#txtTotalCollect").val(AmountToPay);
+                        $("#txtCash").val(AmountToPay);
+                        $("#CashCollection").show();
+                    }
+                    else {
+
+                        AmountToPay = parseFloat(AmountToPay);
+                        $("#txtAmountToPay").prop('disabled', true);
+                        $("#txtTotalCollect").val(AmountToPay);
+                        $("#txtTotalCancel").val(CancelledAmount);
+                        $("#txtCash").val(AmountToPay);
+                        $("#CashCollection").show();
+                    }
+                }
+            }
+            else {
+                alert("Please Enter The cancellation reason.");
+                $("#txtAmountToPay").val(AmountToPay);
+                $("#txtTotalCancel").val(CancelledAmount);
+                $("#txtTotalDiscount").val(OverAllDiscount);
+                return;
+            }
+        }
+        else{
+            alert("Please Select Order");
+        }
+       
+    }
+
+    function clearFields() {
+        document.getElementById('txtCash').value = '';
+        document.getElementById('txtCard').value = '';
+        document.getElementById('txtCard1').value = '';
+        document.getElementById('txtBank').value = '';
+        document.getElementById('txtBank1').value = '';
+        document.getElementById('txtCheque').value = '';
+        document.getElementById('txtCheque1').value = '';
+        document.getElementById('txtTotalCollect').value = '';
+        document.getElementById('txtChequeNumber').value = '';
+    }
+
+
+    function HideCashCollection() {
+        try {
+            $("#CashCollection").hide();
+            $("#txtAmountToPay").prop('disabled', false);
+            $("#txtTotalCollect").val(0);
+            $("#txtCash").val(0);
+        }
+        catch (e) { console.log(e); }
+    }
+    function CalculateTotal(type) {
+        var RECIEVEDAMT = 0;
+        var PENDINGTOPAY = 0;
+        var Currentpendingamount = 0;
+        var RECIEVEDAMT = 0;
+        var OP_Current_Refund = 0;
+
+        var CreditCardAmt = 0;
+        var CashReceivedAmt = 0;
+        var DebitCardAmt = 0;
+        var ThroughBankAmt = 0;
+        var ChequeAmt = 0;
+
+
+        if ($("#txtCash").val().length > 0)
+            CashReceivedAmt = $("#txtCash").val();
+        if ($("#txtCard").val().length > 0)
+            DebitCardAmt = $("#txtCard").val();
+        if ($("#txtBank").val().length > 0)
+            ThroughBankAmt = $("#txtBank").val();
+        if ($("#txtCheque").val().length > 0)
+            ChequeAmt = $("#txtCheque").val();
+
+        var AmountToPay = $("#txtAmountToPay").val();
+        AmountToPay = parseFloat(AmountToPay);
+        var RECIEVEDAMT = parseFloat(CashReceivedAmt) + parseFloat(DebitCardAmt) + parseFloat(ThroughBankAmt) + parseFloat(ChequeAmt) + parseFloat(CreditCardAmt);
+        RECIEVEDAMT = parseFloat(RECIEVEDAMT);
+        if (RECIEVEDAMT > AmountToPay) {
+            alert('Value Cannot Be Greater Than Amount To Pay');
+            if (type != null && type != "") {
+                switch (type) {
+                    case 'Cash':
+                        $("#txtCash").val("");
+                        break;
+                    case 'Card':
+                        $("#txtCard").val("");
+                        break;
+                    case 'Bank':
+                        $("#txtBank").val("");
+                        break;
+                    case 'Cheque':
+                        $("#txtCheque").val("");
+                        break;
+                }
+            }
+
+            return;
+        }
+        else {
+            $("#txtTotalCollect").val(RECIEVEDAMT);
+        }
+    }
+
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+
+            return false;
+
+        return true;
+    }
+</script>
+
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+</script>
+
+
+
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="content-wrapper">
+
+    <div class="container-fluid">
+
+
+        <div class="card ">
+            <div class="card-header card-style">
+                <h3 class="card-title">Order Cancel</h3>
+                <input type="hidden" id="hidOrderId" />
+                <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+
+                <div class="shadow-lg p-3 mb-4 bg-body rounded d-flex justify-content-between patientCard flex-wrap align-items-center">
+
+
+                    <div class="d-flex align-items-center ">
+                        <label>UHID :</label>
+                        <span id="lbl_C_UHID" class="px-3"></span>
+                    </div>
+                    <div class="d-flex align-items-center ">
+                        <label>Name :</label>
+                        <span id="lbl_C_PatientName" class="px-3"></span>
+                    </div>
+                    <div class="d-flex align-items-center ">
+                        <label>Order ID :</label>
+                        <label id="lbl_C_OrderId" hidden></label>
+                        <span id="lbl_C_PatOrderId" class="px-3"></span>
+                    </div>
+
+
+                    <div class="d-flex align-items-center ">
+                        <label id="lblDue" style="display:none">Due Amount :</label>
+                        <label id="lblRefund">Refund Amount :</label>
+                        <span id="lblPatAmount" class="px-3"></span>
+                    </div>
+                    <div class="d-flex align-items-center">
+
+
+                        <span id="lblCompanyName"></span>
+                        <span id="lblCorporateName"></span>
+                        <input id="hidCompanyId" type="hidden" />
+                        <input id="hidCorporateId" type="hidden" />
+                    </div>
+
+                </div>
+                <div class="shadow p-3 mb-4 bg-body rounded table-responsive table-wrap">
+                    <table id="tbl_CancelOrdDetails" class="table">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Service Name</th>
+                                <th>Quantity</th>
+                                <th>Rate</th>
+                                <th>Discount</th>
+                                <th>Amount</th>
+                                <th style="text-align:center">Cancel</th>
+                                <th>Reason for cancellation</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div style="display:none;">
+                    <label>Total:</label>
+                    <input id="txtTotal" type="text" class="form-control txtValue" disabled="disabled" />
+                   
+                </div>
+
+                <div class="ml-5 shadow-lg p-3 mb-4 bg-body rounded floatTotal" id="totalDiv">
+                    <table >
+                        <tbody>
+                            <tr>
+                                <td><label>Total Order Value:</label></td>
+                                <td><input id="txtTotalOrder" disabled type="text" class="form-control txtValue" /></td>
+                            </tr>
+                            <tr>
+                                <td><label>Total Discounted Value:</label></td>
+                                <td><input id="txtTotalDiscount" type="text" disabled class="form-control txtValue" /></td>
+                            </tr>
+                            <tr>
+                                <td><label>Order Due Amount:</label></td>
+                                <td><input id="txtDueAmt" type="text" disabled class="form-control txtValue" /></td>
+                            </tr>
+                            <tr>
+                                <td><label>Cancelled Order Value:</label></td>
+                                <td><input id="txtTotalCancel" type="text" disabled class="form-control txtValue" /></td>
+                            </tr>
+                            <tr>
+                                <td><label>Amount to pay for Cancellation:</label></td>
+                                <td>
+                                    <input id="txtAmountToPay" disabled type="text" class="form-control txtValue"
+                                           style="margin:0px;" onkeypress='return isNumberKey(event)' />
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                   
+                    <input type="button" id="btnVerify" disabled value="Save" class="btn btn-outline-primary floatTotal mt-2" onclick="DisplayCash();" />
+                   
+                </div>
+
+                <div id="CashCollection" class="shadow-lg p-3 mb-4 bg-body rounded floatTotal">
+                   
+
+
+                                <table >
+                                    <tr>
+                                        <td><label>Cash:</label></td>
+                                        <td><input id="txtCash" class=" form-control amt" onchange="CalculateTotal('Cash');" onkeypress='return isNumberKey(event)' type="text" /></td>
+                                    </tr>
+                                    <tr>
+                                        <td><label>Card:</label></td>
+                                        <td><input id="txtCard" class=" form-control amt" onchange="CalculateTotal('Card');" onkeypress='return isNumberKey(event)' /></td>
+                                        <td><input id="txtCard1" maxlength="4" class=" form-control DCnum" onkeypress='return isNumberKey(event)' placeholder="Last 4 digit" type="text" /></td>
+                                    </tr>
+
+                                    <tr>
+                                        <td><label>Bank/UPI:</label></td>
+                                        <td><input id="txtBank" class=" form-control amt" onchange="CalculateTotal('Bank');" onkeypress='return isNumberKey(event)' type="text" /></td>
+                                        <td><input id="txtBank1" class=" form-control DCnum" onkeypress='return isNumberKey(event)' placeholder="Reference No" type="text" /></td>
+                                    </tr>
+                                    <tr>
+                                        <td><label>Cheque/Other Cards:</label></td>
+                                        <td><input id="txtCheque" class=" form-control amt" onchange="CalculateTotal('Cheque');" onkeypress='return isNumberKey(event)' type="text" /></td>
+                                        <td><input id="txtCheque1" class=" form-control DCnum" onkeypress='return isNumberKey(event)' placeholder="Cheque No" type="text" /></td>
+                                    </tr>
+                                    <tr>
+                                        <td><label>Total:</label></td>
+                                        <td><input id="txtTotalCollect" disabled class="form-control amt" type="text" /></td>
+
+                                    </tr>
+
+                                </table>
+
+
+                            
+                            <div class="floatTotal mt-2">
+                        <button onclick="SelfPatientOrderCancel();" class="btn btn-outline-primary  ">Submit</button>
+                                <button class="btn btn-outline-primary  " onclick="clearFields();">Clear</button>
+                            </div>
+                        
+                </div>
+                
+            </div>
+
+
+        </div>
+
+
+
+
+
+
+
+
+    </div>
+
+
+
+</div>
+<div class="modal fade" id="modal-default">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Reason</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="UndoSelection();">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+
+            </div>
+            <div class="modal-body">
+
+
+                <div class="form-group">
+
+                    <textarea id="txtCancelReason" autofocus class="form-control"
+                              placeholder="Reason For Cancellation" autocomplete="off"></textarea>
+                </div>
+
+
+            </div>
+            <div class="modal-footer ">
+                <button type="button" id="btndocverify" onclick="SaveReason();"  class="btn btn-outline-primary">Save</button>
+                <button type="button" class="btn btn-outline-primary" onclick="ClearField();">Cancel</button>
+
+            </div>
+        </div>
+        <!-- /.modal-content -->
+    </div>
+    <!-- /.modal-dialog -->
+</div>

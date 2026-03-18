@@ -1,0 +1,618 @@
+﻿
+<style>
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 19px;
+    }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 10px;
+            left: 2px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+
+    .select2-container:focus-visible {
+        outline: none !important;
+        outline-color: initial;
+        outline-style: none;
+        outline-width: initial;
+    }
+
+    body,
+    text {
+        font-size: 15px;
+        font-weight: 400;
+    }
+
+    .form-group.required .control-label:after {
+        content: "*";
+        color: red;
+    }
+    /*.switchs input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }*/
+
+    /* The slider */
+    /*.slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+            .slider:before {
+                position: absolute;
+                content: "";
+                height: 23px;
+                width: 20px;
+                left: 4px;
+                bottom: 4px;
+                background-color: white;
+                -webkit-transition: .4s;
+                transition: .4s;
+            }
+
+        input:checked + .slider {
+            background-color: #2196F3;
+        }
+
+        input:focus + .slider {
+            box-shadow: 0 0 1px #2196F3;
+        }
+
+        input:checked + .slider:before {
+            -webkit-transform: translateX(26px);
+            -ms-transform: translateX(26px);
+            transform: translateX(26px);
+        }*/
+    .switchs {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 19px;
+    }
+
+        .switchs input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 10px;
+            left: 2px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+
+    .btn {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        transition: box-shadow 0.28s;
+    }
+
+    .btn-primary {
+        color: #fff;
+        background-color: #337ab7;
+        border-color: #337ab7;
+        box-shadow: none;
+        border-width: 0 !important;
+        overflow: hidden;
+        position: relative;
+        user-select: none;
+        padding: 9px 14px 8px 14px;
+    }
+
+    .select2-container {
+        height: 35px !important;
+        width: 0%;
+    }
+
+    label {
+        font-size: 16px;
+        font-family: serif;
+        color: black;
+    }
+
+    .head {
+        border: 1px solid #dddddd;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        color: gray;
+        font-size: 14px;
+        background-color: #7e8ae33b;
+    }
+
+    th {
+        border: 1px solid #dddd;
+        /*text-align: center;*/
+        padding: 8px;
+        font-size: 15px;
+        color: black;
+    }
+
+    td {
+        /*border: 1px solid;*/
+        text-align: left;
+        padding: 8px;
+    }
+
+    .head1 {
+        border: 1px solid #00bcd4;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        /*color: black;*/
+        font-size: 14px;
+        cursor: pointer;
+        /*color:#00ff21;*/
+    }
+
+    .table-wrap {
+        max-height: 480px;
+        overflow-y: auto;
+    }
+</style>
+<style type="text/css">
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+</style>
+<script type="text/javascript">
+    $(document).ready(function () {
+        GetAllServiceMasterByHospitalID();
+    })
+    function SearchPreferredName() {
+        $("#txtSearchService").autocomplete({
+            source: function (request, response) {
+                $.ajax({
+                    url: "/api/LabSetupApi/RateServiceFreeSearch",
+                    type: "GET",
+                    data: {
+                        SearchTearm: request.term
+                    },
+                    dataType: "json",
+                    success: function (data) {
+                        response($.map(data, function (el) {
+                            return {
+                                label: el.TestName,
+                                value: el.TestId
+                            };
+                        }));
+                    }
+                });
+            },
+            focus: function (event, ui) {
+                event.preventDefault();
+                $("#txtSearchService").val(ui.item.label);
+               
+            },
+            select: function (event, ui) {
+                // $("#txtDrugSearch").prop('disabled', true);
+                $("#txtSearchService").val(ui.item.label);
+                var TestID = (ui.item.value);
+                GetAllServiceRateByTestId(TestID);
+                return false;
+            },
+            minLength: 0
+        });
+    }
+    function OnServiceTypeChange() {
+        var ServiceType = $("#ddlServiceType").val();
+        if (ServiceType == "OP") {
+            $("#IP").hide();
+            $("#OP").show();
+        }
+        else {
+            $("#OP").hide();
+            $("#IP").show();
+        }
+
+    }
+    function GetAllServiceMasterByHospitalID() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetAllServiceRateByHospitalID",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                $("#tblOPServiceRate tbody").empty();
+                $("#tblIPServiceRate tbody").empty();
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var TestId = response[PCHeader].TestId;
+                        var TestName = response[PCHeader].TestName;
+                        var OPRate = response[PCHeader].OPRate;
+                        var IPRate = response[PCHeader].IPRate;
+                        var RefDoctorAmt = response[PCHeader].RefDoctorAmt;
+                        var PreDoctorAmt = response[PCHeader].PreDoctorAmt;
+                        var HospitalRate = response[PCHeader].HospitalRate;
+                        var IsDoctorOnly = response[PCHeader].IsDoctorOnly;
+                        var IPRefDoctorAmt = response[PCHeader].IPRefDoctorAmt;
+                        var IPPreDoctorAmt = response[PCHeader].IPPreDoctorAmt;
+                        var IPHospitalRate = response[PCHeader].IPHospitalRate;
+
+                        html += "<tr><td>" + Sno + "</td>";//0
+                        html += "<td style='display:none;'>" + TestId + "</td>";//1
+                        html += "<td>" + TestName + "</td>";//2
+                        html += "<td>" + OPRate + "</td>";//3
+                        html += "<td><input value='" + HospitalRate + "' style='height:25px;width:50px;text-align: right;margin-top:5px;' type=\"Text\" onchange='RateChange(this)'  onkeypress='return isNumberKey(event)'/></td>";//4
+                        html += "<td style='display:none;'><input value='" + RefDoctorAmt + "' style='height:25px;width:50px;text-align: right;margin-top:5px;' type=\"Text\" onchange='RateChange(this)'  onkeypress='return isNumberKey(event)'/></td>";//5
+                        html += "<td><input value='" + PreDoctorAmt + "' style='height:25px;width:50px;text-align: right;margin-top:5px;' type=\"Text\" onchange='RateChange(this)'  onkeypress='return isNumberKey(event)'/></td>";//6
+                        html += "<td><button type='button' onclick='return OPSaveRateSetup(this)'>Save</button> ";//7
+                        html += "</tr>";
+                        $("#tblOPServiceRate tbody").append(html);
+                        html = "";
+                        html += "<tr><td>" + Sno + "</td>";
+                        html += "<td style='display:none;'>" + TestId + "</td>";
+                        html += "<td>" + TestName + "</td>";
+                        html += "<td>" + IPRate + "</td>";
+                        html += "<td><input value='" + IPHospitalRate + "' style='height:25px;width:50px;text-align: right;margin-top:5px;' type=\"Text\" onchange='RateChange(this)'  onkeypress='return isNumberKey(event)'/></td>";
+                        html += "<td style='display:none;'><input value='" + IPRefDoctorAmt + "' style='height:25px;width:50px;text-align: right;margin-top:5px;' type=\"Text\" onchange='RateChange(this)'  onkeypress='return isNumberKey(event)'/></td>";
+                        html += "<td><input value='" + IPPreDoctorAmt + "' style='height:25px;width:50px;text-align: right;margin-top:5px;' type=\"Text\" onchange='RateChange(this)'  onkeypress='return isNumberKey(event)'/></td>";
+                        html += "<td><button type='button' onclick='return IPSaveRateSetup(this)'>Save</button> ";
+                        html += "</tr>";
+                        $("#tblIPServiceRate tbody").append(html);
+                        html = "";
+                    }
+                }
+            }
+        });
+    }
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+
+            return false;
+
+        return true;
+    }
+    function RateChange(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+       // var rowIndex = SelectedRow.rowIndex;
+        var HospitalRate = 0;
+        if ((row.cells[4].getElementsByTagName("input")[0].value.length > 0))
+            HospitalRate = parseFloat(row.cells[4].getElementsByTagName("input")[0].value);
+        var RefDrAmt = 0;
+        if ((row.cells[5].getElementsByTagName("input")[0].value.length > 0))
+            RefDrAmt = parseFloat(row.cells[5].getElementsByTagName("input")[0].value);
+        var PreDrAmt = 0;
+        if ((row.cells[6].getElementsByTagName("input")[0].value.length > 0))
+            PreDrAmt = parseFloat(row.cells[6].getElementsByTagName("input")[0].value);
+        var Rate = parseFloat(HospitalRate) + parseFloat(RefDrAmt) + parseFloat(PreDrAmt);
+        row.cells[3].innerHTML = Rate;
+    }
+    function OPSaveRateSetup(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var HospitalRate = 0;
+        if ((row.cells[4].getElementsByTagName("input")[0].value.length > 0))
+            HospitalRate = parseFloat(row.cells[4].getElementsByTagName("input")[0].value);
+        var RefDrAmt = 0;
+        if ((row.cells[5].getElementsByTagName("input")[0].value.length > 0))
+            RefDrAmt = parseFloat(row.cells[5].getElementsByTagName("input")[0].value);
+        var PreDrAmt = 0;
+        if ((row.cells[6].getElementsByTagName("input")[0].value.length > 0))
+            PreDrAmt = parseFloat(row.cells[6].getElementsByTagName("input")[0].value);
+        var Rate = parseFloat(HospitalRate) + parseFloat(RefDrAmt) + parseFloat(PreDrAmt);
+        var TestID = parseFloat(row.cells[1].innerHTML);
+        var TestName = row.cells[2].innerHTML;
+        var sendJsonData = {
+            TestId: TestID,
+            ServiceName: TestName,
+            Rate: Rate,
+            HospitalRate: HospitalRate,
+            PrefomingRate: PreDrAmt,
+            RefRate: RefDrAmt,
+            ServiceType:"OP"
+        };
+        $.ajax({
+            url: "/api/LabSetupApi/SaveRateSetup",
+            type: 'post',
+            contentType: "application/json",
+            data: JSON.stringify(sendJsonData),
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                alert(data);
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function IPSaveRateSetup(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var HospitalRate = 0;
+        if ((row.cells[4].getElementsByTagName("input")[0].value.length > 0))
+            HospitalRate = parseFloat(row.cells[4].getElementsByTagName("input")[0].value);
+        var RefDrAmt = 0;
+        if ((row.cells[5].getElementsByTagName("input")[0].value.length > 0))
+            RefDrAmt = parseFloat(row.cells[5].getElementsByTagName("input")[0].value);
+        var PreDrAmt = 0;
+        if ((row.cells[6].getElementsByTagName("input")[0].value.length > 0))
+            PreDrAmt = parseFloat(row.cells[6].getElementsByTagName("input")[0].value);
+        var Rate = parseFloat(HospitalRate) + parseFloat(RefDrAmt) + parseFloat(PreDrAmt);
+        var TestID = parseFloat(row.cells[1].innerHTML);
+        var TestName = row.cells[2].innerHTML;
+        var sendJsonData = {
+            TestId: TestID,
+            ServiceName: TestName,
+            Rate: Rate,
+            HospitalRate: HospitalRate,
+            PrefomingRate: PreDrAmt,
+            RefRate: RefDrAmt,
+            ServiceType: "IP"
+        };
+        $.ajax({
+            url: "/api/LabSetupApi/SaveRateSetup",
+            type: 'post',
+            contentType: "application/json",
+            data: JSON.stringify(sendJsonData),
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                alert(data);
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function GetAllServiceRateByTestId(TestId) {
+        TestId = parseInt(TestId);
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetAllServiceRateByTestId",
+            type: "GET",
+            data: {
+                TestId: TestId
+            },
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                $("#tblOPServiceRate tbody").empty();
+                $("#tblIPServiceRate tbody").empty();
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var TestId = response[PCHeader].TestId;
+                        var TestName = response[PCHeader].TestName;
+                        var OPRate = response[PCHeader].OPRate;
+                        var IPRate = response[PCHeader].IPRate;
+                        var RefDoctorAmt = response[PCHeader].RefDoctorAmt;
+                        var PreDoctorAmt = response[PCHeader].PreDoctorAmt;
+                        var HospitalRate = response[PCHeader].HospitalRate;
+                        var IsDoctorOnly = response[PCHeader].IsDoctorOnly;
+                        var IPRefDoctorAmt = response[PCHeader].IPRefDoctorAmt;
+                        var IPPreDoctorAmt = response[PCHeader].IPPreDoctorAmt;
+                        var IPHospitalRate = response[PCHeader].IPHospitalRate;
+
+                        html += "<tr><td>" + Sno + "</td>";//0
+                        html += "<td style='display:none;'>" + TestId + "</td>";//1
+                        html += "<td>" + TestName + "</td>";//2
+                        html += "<td>" + OPRate + "</td>";//3
+                        html += "<td><input value='" + HospitalRate + "' style='height:25px;width:50px;text-align: right;margin-top:5px;' type=\"Text\" onchange='RateChange(this)'  onkeypress='return isNumberKey(event)'/></td>";//4
+                        html += "<td style='display:none;'><input value='" + RefDoctorAmt + "' style='height:25px;width:50px;text-align: right;margin-top:5px;' type=\"Text\" onchange='RateChange(this)'  onkeypress='return isNumberKey(event)'/></td>";//5
+                        html += "<td><input value='" + PreDoctorAmt + "' style='height:25px;width:50px;text-align: right;margin-top:5px;' type=\"Text\" onchange='RateChange(this)'  onkeypress='return isNumberKey(event)'/></td>";//6
+                        html += "<td><button type='button' onclick='return OPSaveRateSetup(this)'>Save</button> ";//7
+                        html += "</tr>";
+                        $("#tblOPServiceRate tbody").append(html);
+                        html = "";
+                        html += "<tr><td>" + Sno + "</td>";
+                        html += "<td style='display:none;'>" + TestId + "</td>";
+                        html += "<td>" + TestName + "</td>";
+                        html += "<td>" + IPRate + "</td>";
+                        html += "<td><input value='" + IPHospitalRate + "' style='height:25px;width:50px;text-align: right;margin-top:5px;' type=\"Text\" onchange='RateChange(this)'  onkeypress='return isNumberKey(event)'/></td>";
+                        html += "<td style='display:none;'><input value='" + IPRefDoctorAmt + "' style='height:25px;width:50px;text-align: right;margin-top:5px;' type=\"Text\" onchange='RateChange(this)'  onkeypress='return isNumberKey(event)'/></td>";
+                        if (IsDoctorOnly == true)
+                            html += "<td><input value='" + IPRate + "' style='height:25px;width:50px;text-align: right;margin-top:5px;' type=\"Text\" onchange='RateChange(this)'  onkeypress='return isNumberKey(event)'/></td>";
+                        else
+                            html += "<td><input value='" + IPPreDoctorAmt + "' style='height:25px;width:50px;text-align: right;margin-top:5px;' type=\"Text\" onchange='RateChange(this)'  onkeypress='return isNumberKey(event)'/></td>";
+                        html += "<td><button type='button' onclick='return IPSaveRateSetup(this)'>Save</button> ";
+                        html += "</tr>";
+                        $("#tblIPServiceRate tbody").append(html);
+                        html = "";
+                    }
+                }
+            }
+        });
+    }
+</script>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header">
+                        <h3 class="card-title">Rate Setup</h3>
+                        <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+                    </div>
+                    <div class="card-body">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <div class="row">
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <div class="form-group">
+                                        <label>
+                                            Service Type
+                                        </label>
+                                        <select class="form-control" id="ddlServiceType" onchange="OnServiceTypeChange();">
+                                            <option value="OP">OP</option>
+                                            <option value="IP">IP</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <div class="form-group">
+                                        <label>
+                                            Search Service
+                                        </label>
+                                        <input type="text" id="txtSearchService" placeholder="Search Service" class="form-control" autocomplete="off" onkeyup="SearchPreferredName()" />
+                                    </div>
+                                </div>
+                            </div>
+                            <br />
+                            <div class="row" id="OP">
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <div class="row table-wrap">
+                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                            <table id="tblOPServiceRate" class="table-striped table table-bordered  table-hover">
+                                                <thead>
+                                                    <tr class="head">
+                                                        <th>S.No</th>
+                                                        <th>Service Name</th>
+                                                        <th>OP Rate</th>
+                                                        <th>Hospital Rate</th>
+                                                        <th style="display:none;">Referring Dr Rate</th>
+                                                        <th>Performing Rate</th>
+                                                        <th>Save</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody></tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row" id="IP" style="display:none;">
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <div class="row table-wrap">
+                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                            <table id="tblIPServiceRate" class=" table-striped table table-bordered  table-hover">
+                                                <thead>
+                                                    <tr class="head">
+                                                        <th>S.No</th>
+                                                        <th>Service Name</th>
+                                                        <th>IP Rate</th>
+                                                        <th>Hospital Rate</th>
+                                                        <th style="display:none;">Referring Dr Rate</th>
+                                                        <th>Performing Rate</th>
+                                                        <th>Save</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody></tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

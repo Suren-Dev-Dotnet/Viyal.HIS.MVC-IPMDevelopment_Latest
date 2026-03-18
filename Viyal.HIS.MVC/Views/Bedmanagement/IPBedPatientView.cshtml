@@ -1,0 +1,207 @@
+﻿@{
+    ViewData["Title"] = "IP Bed Management";
+}
+<style type="text/css">
+
+    .container-fluid {
+        background-color: white;
+    }
+
+    body,
+    text {
+        font-family: "Inter", sans-serif;
+        font-weight: 400;
+    }
+
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+
+
+    .table thead th {
+        vertical-align: top;
+        color: black;
+    }
+
+    td {
+        color: #787979;
+    }
+
+    tr.blue-text td {
+        color: Blue;
+    }
+
+    img {
+        width: 32px;
+    }
+</style>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        GetDischageAdmissionDeatils();
+    });
+    function GetDischageAdmissionDeatils() {
+        $.ajax({
+            url: rootUrl + "/api/BedmanagementApi/GetAllBedManagementPatients",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                $("#tblDischarge tbody").empty();
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var HIS_PatientID = response[PCHeader].HIS_PatientID;
+                        var Name = response[PCHeader].Name;
+                        var PatientName = response[PCHeader].PatientName;
+                        var RelationName = response[PCHeader].RelationName;
+                        var AdmitDate = response[PCHeader].AdmitDate;
+                        var DoctorName = response[PCHeader].DoctorName;
+                        var HIS_Pat_AdmissionID = response[PCHeader].HIS_Pat_AdmissionID;
+                        var Gender = response[PCHeader].Gender;
+                        var MobileNumber = response[PCHeader].MobileNumber;
+                        var His_Clinicaldischarge = response[PCHeader].His_Clinicaldischarge;
+                        var His_Clinicaldischargedttm = response[PCHeader].His_Clinicaldischargedttm;
+                        var His_PhysicalDischarge = response[PCHeader].His_PhysicalDischarge;
+                        var His_PhysicalDischargedttm = response[PCHeader].His_PhysicalDischargedttm;
+                        var HIS_M_BEDCONCATALL = response[PCHeader].HIS_M_BEDCONCATALL;
+                        var AdmissionID = response[PCHeader].AdmissionID;
+
+                        if (His_Clinicaldischarge == true)
+                            html += "<tr class='blue-text' onclick='SelectedIPDischarge(this)'>";
+                        else
+                            html += "<tr onclick='SelectedIPDischarge(this)'>";
+                        html += "<td>" + Sno + "</td>";//0
+                        html += "<td>" + AdmissionID + "</td>";//1
+                        html += "<td>" + HIS_PatientID + "</td>";//2
+                        html += "<td>" + HIS_M_BEDCONCATALL + "</td>";//3
+                        html += "<td>" + PatientName + "</td>";//4
+                        html += "<td>" + RelationName + "</td>";//5
+                        html += "<td>" + AdmitDate + "</td>";//6
+                        html += "<td>" + DoctorName + "</td>";//7
+                        html += "<td style='display:none;'>" + Gender + "</td>";//8
+                        html += "<td style='display:none;'>" + MobileNumber + "</td>";//9
+                        html += "<td style='display:none;'>" + His_Clinicaldischarge + "</td>";//10
+                        if (His_Clinicaldischarge == false)
+                            html += "<td></td>";
+                        else
+                            html += "<td>Clinically Discharged</td>";//11
+
+                        html += "<td style='display:none;'>" + His_Clinicaldischargedttm + "</td>";//12
+                        html += "<td style='display:none;'>" + HIS_Pat_AdmissionID + "</td>";//13
+                        html += "</tr>";
+                    }
+                    $("#tblDischarge tbody").append(html);
+
+                }
+            }
+        });
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+    function SelectedIPDischarge(SelectedRow) {
+        sessionStorage.setItem("PatientID", SelectedRow.cells[2].innerHTML);
+        sessionStorage.setItem("PatientName", SelectedRow.cells[4].innerHTML);
+        sessionStorage.setItem("AdmissionID", SelectedRow.cells[13].innerHTML);
+        sessionStorage.setItem("AdmitDate", SelectedRow.cells[6].innerHTML);
+        sessionStorage.setItem("DoctorName", SelectedRow.cells[7].innerHTML);
+        sessionStorage.setItem("Gender", SelectedRow.cells[8].innerHTML);
+        sessionStorage.setItem("MobileNumber", SelectedRow.cells[9].innerHTML);
+        sessionStorage.setItem("ClinicalDischarge", SelectedRow.cells[10].innerHTML);
+        sessionStorage.setItem("ClinicalDischargeTime", SelectedRow.cells[12].innerHTML);
+        sessionStorage.setItem("NewAdmissionID", SelectedRow.cells[1].innerHTML);
+        openDischargeCreation();
+    }
+    function openDischargeCreation() {
+        var url = '@Url.Action("IPBedmanagement", "Bedmanagement")';
+        window.location.href = url;
+        win.focus();
+    }
+</script>
+
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+
+    <div class="container-fluid">
+
+        <div class="card">
+            <div class="card-header card-style">
+                <h3 class="card-title">Bed Management</h3>
+                <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <div class="table-responsive table-wrap shadow-lg p-3 mb-4 bg-body rounded">
+                <table id="tblDischarge" class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>S.No</th>
+                            <th>Admit ID</th>
+                            <th>UHID</th>
+                            <th>Bed</th>
+                            <th>Patient Name</th>
+                            <th>Relation Name</th>
+                            <th>Admit Date</th>
+                            <th>Doctor</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            </div>
+        </div>
+    </div>
+</div>

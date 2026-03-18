@@ -1,0 +1,1261 @@
+﻿<script type="text/javascript">
+    $(document).ready(function () {
+        GetCorporateInvoiceMasterByHospital();
+    });
+
+    function GetCorporateInvoiceMasterByHospital() {
+        var from = $('#txtSaveInvoiceFromDate').val();
+        var To = $('#txtSaveInvoiceTodate').val();
+        var CorporateId = $('#txtSavedInvoiceSearchReferralId').val();
+        if (CorporateId != "")
+            CorporateId = parseFloat($('#txtSavedInvoiceSearchReferralId').val());
+        $.ajax({
+            url: rootUrl + "/api/CorporateMasterApi/GetCorporateInvoiceMasterByHospital",
+            type: "GET",
+            data: {
+                FromDate: from,
+                ToDate: To,
+                CompanyID:CorporateId
+            },
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                $("#tblSavedInvoice tbody").empty();
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var HIS_BatchID = response[PCHeader].HIS_BatchID;
+                        var CorporateName = response[PCHeader].CorporateName;
+                        var HIS_Corporate = parseFloat(response[PCHeader].HIS_Corporate);
+                        var HIS_CreateDt = response[PCHeader].HIS_CreateDt;
+                        var HIS_CurrentPendingAmt = parseFloat(response[PCHeader].HIS_CurrentPendingAmt);
+                        var Status = "";
+                        if (HIS_Corporate === HIS_CurrentPendingAmt)
+                            Status = "Claimed";
+                        else if (HIS_CurrentPendingAmt === 0)
+                            Status = "Settled";
+                        else if (HIS_Corporate !== HIS_CurrentPendingAmt)
+                            Status = "Partially Settled";
+                        html += "<tr>";
+                        html += "<td><input type='image' style='width:30px;height:30px;' src='" + rootUrl + "/Images/details_open.png' onclick='javascript:return CheckTestListSelect(this)'></td>";
+                        html += "<td style='text-align:left'>" + Sno + "</td>";
+                        html += "<td style='text-align:left'>" + CorporateName + "</td>";
+                        html += "<td style='text-align:left'>" + HIS_BatchID + "</td>";
+                        html += "<td style='text-align:left'>" + HIS_CreateDt + "</td>";
+                        html += "<td style='text-align:right'>" + HIS_Corporate + "</td>";
+                        html += "<td style='text-align:left'>" + Status + "</td>";
+                        html += "<td><input type='image' src='/images/print.png' style='height:40px' onclick='return BatchPrintClick(this)'  /></td>";
+                        /*html += "<td ><button type='button' class='btn btn-primary'  >Print</button></td>";*/
+                        html += "</tr>";
+                    }
+                    $("#tblSavedInvoice tbody").append(html);
+                    $("#txtSaveInvoiceFromDate").val(response[0].HIS_CreateDt);
+                }
+                else {
+                    html += "<tr>";
+                    html += "<td style='text-align:center;' colspan='6'>No Records Found</td>";
+                    html += "</tr>";
+                    $("#tblSavedInvoice tbody").append(html);
+                }
+            }
+        });
+    }
+    function BatchPrintClick(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var BatchNo = row.cells[3].innerHTML;
+            $.ajax({
+                url: rootUrl + "/api/CorporateMasterApi/GetPrintDeatilsByBatchNo?BatchNo=" + BatchNo,
+                type: "GET",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    var html = "";
+                    var MainHeader = "";
+                    var MainHeader1 = "";
+                    var PatientHeader = "";
+                    var ReportHeader = "";
+                    var LineHeight = 0;
+                    var ReportDetailHeader = "";
+                    var OrderPatientHeader = "";
+                    var FromDate = "17/02/2022";
+                    var ToDate = $('#txtDueTodate').val();
+                    if (response.Hospital.length > 0) {                  
+                        var HospitalName = response.Hospital[0].HospitalName;
+                        var HospitalAddress = response.Hospital[0].HospitalAddress
+                        var HospitalAddress1 = response.Hospital[0].HospitalAddress1;
+                        var HospitalAddress2 = response.Hospital[0].HospitalAddress2;
+                        var City = response.Hospital[0].City;
+                        var HospitalMobileNo = response.Hospital[0].HospitalMobileNo;
+                        var HospitalLogoUrl = response.Hospital[0].HospitalLogoUrl;
+                        var OtherLogoUrl = response.Hospital[0].OtherLogoUrl;
+                        var HospitalEmail = response.Hospital[0].HospitalEmail;
+                        var HospitalWebsite = response.Hospital[0].HospitalWebsite;
+                        var Pin = response.Hospital[0].Pin;
+                        var HospitalLandlineNo = response.Hospital[0].HospitalLandlineNo;
+                        var HospitalLandlineNo1 = response.Hospital[0].HospitalLandlineNo1;
+                        if (HospitalAddress == null) { HospitalAddress = ""; }
+                        if (HospitalAddress1 == null) { HospitalAddress1 = ""; }
+                        if (HospitalAddress2 == null) { HospitalAddress2 = ""; }
+                        if (HospitalLandlineNo == null) { HospitalLandlineNo = ""; }
+                        if (HospitalLandlineNo1 == null) { HospitalLandlineNo1 = ""; }                     
+                                       
+                        MainHeader += "<table style='width:100%;'>";
+                        MainHeader += "<tr>";
+                        //MainHeader += "<td style = 'width:20%'>";
+                        //MainHeader += "<table> ";
+                        ////MainHeader += "<tr>";
+                        ////MainHeader += "<td  style='border-left-color: white;border-right-color: white;border-top-color: white;'><img src='" + HospitalLogoUrl + "' width='90%' style='margin-left: 25px;'></td>";
+                        ////MainHeader += "</tr>";
+                        //MainHeader += "</table>";
+                        //MainHeader += "</td>";
+                        MainHeader += "<td style = 'width:48%'>";
+                        MainHeader += "<table style='width:100%;'> ";
+                        MainHeader += "<tr>";
+                        MainHeader += "<td style='text-align:left;font-size:20px;width:100%;'>" + HospitalName + "</td>";
+                        MainHeader += "</tr>";
+                        MainHeader += "<tr>";
+                        MainHeader += "<td style='text-align:left;font-size:15px;width:100%;'>" + HospitalAddress + "</td>";
+                        MainHeader += "</tr>";
+                        MainHeader += "<tr>";
+                        MainHeader += "<td style='text-align:left;font-size:15px;width:100%;'>"  + HospitalAddress1 +","+HospitalAddress2+ "</td>";
+                        MainHeader += "</tr>";
+                        if (City != "" || Pin != "") {
+                            MainHeader += "<tr>";
+                            if (City != "" && Pin != "") {
+                                MainHeader += "<td style='text-align:left;font-size:15px;width:100%;'>"  + City +"-" +Pin+"</td> ";
+                            }
+                            else if (City != "") {
+                                MainHeader += "<td style='text-align:left; font - size: 15px; width: 100 %; '>" + City + "</td> ";
+                            }
+                            else {
+                                MainHeader += "<td style='text-align:left;font-size:15px;width:100%;'>" + Pin + " </td> ";
+                            }
+                            MainHeader += "</tr>";
+                        }
+
+                       
+                        var HIS_BatchID = response.InvoiceHeader[0].HIS_BatchID;
+                        var BillingDate = response.InvoiceHeader[0].BillingDate;
+                        MainHeader += "</table>";
+                        MainHeader += "</td>";
+                        MainHeader += "<td style = 'width:20%'>";
+                        MainHeader += "<table> ";
+                        MainHeader += "<tr>";
+                         
+                        MainHeader += "<td style='text-align:left;font-size:15px;width:100%;'>Tel: "+ HospitalLandlineNo + "," + HospitalLandlineNo1  + "</td>";
+                        MainHeader += "</tr>";
+
+                         MainHeader += "<tr>";
+                         
+                        MainHeader += "<td style='text-align:left;font-size:15px;width:100%;'>Mobile: "+ HospitalMobileNo + "</td>";
+                        MainHeader += "</tr>";
+                        if (HospitalEmail != "") {
+                            MainHeader += "<tr>";
+                            MainHeader += "<td style='text-align:left;font-size:15px;width:100%;'>";
+                            MainHeader += HospitalEmail;
+                            MainHeader += "</td>";
+                            MainHeader += "</tr>";
+                        }
+                        if (HospitalWebsite != "") {
+                            MainHeader += "<tr>";
+                            MainHeader += "<td style='text-align:left;font-size:15px;width:100%;'>";
+                            MainHeader += HospitalWebsite;
+                            MainHeader += "</td>";
+                            MainHeader += "</tr>";
+                        }
+                        MainHeader += "</tr>";
+                        MainHeader += "</table>";
+                        MainHeader += "</td>";
+                        MainHeader += "</tr>";
+                        MainHeader += "<tr>";
+                        MainHeader += "<td colspan='5' style='font-weight: bold;border-top: solid 1px black;'></td>";
+                        MainHeader += "</tr>";
+                        MainHeader += "<td style='font-size: 14px;font-weight: 500;width:156px !important;font-weight:bold;'>Batch No :" + HIS_BatchID + "</td>";
+                        /*                    MainHeader += "<tr><td colspan='2' style='font-size: 14px;font-weight: 500;'>Referral From:" + FromDate + " To: " + ToDate + "</td>";*/
+                        MainHeader += "<td colspan='2' style='font-size: 14px;font-weight: 500;text-align:right;'>Batch Date:" + BillingDate + "</td></tr>";
+                        MainHeader += "</table>";
+                        html += MainHeader;
+                       
+                        if (response.CorporateMaster.length > 0) {
+                            var CorporateName = response.CorporateMaster[0].CorporateName;
+                            var CorporateCity = response.CorporateMaster[0].CityName;
+                            var CorporateState = response.CorporateMaster[0].StateName;
+                            var CorporateCountry = response.CorporateMaster[0].CountryName;
+                            var CorporateAddress = response.CorporateMaster[0].CorporateAddress;
+                            var CorporateAddress2 = response.CorporateMaster[0].CorporateAddress2;
+                            var Address = CorporateAddress + CorporateAddress + " " + CorporateCity + " " + CorporateState + " " + CorporateCountry;
+                            var CorporateArea = response.CorporateMaster[0].CorporateArea;
+                            var CorporateGST = response.CorporateMaster[0].CorporateGST;
+                            var CorporatePhone = response.CorporateMaster[0].CorporatePhone;
+                            var CorporateMobileNo = response.CorporateMaster[0].CorporateMobileNo;
+                            var CorporateEmailId = response.CorporateMaster[0].CorporateEmailId;
+                            var CorporateContactPerson = response.CorporateMaster[0].CorporateContactPerson;
+                            var CorporateFax = response.CorporateMaster[0].CorporateFax;
+                            var CorporatePhone = response.CorporateMaster[0].CorporatePhone;
+                            var CorporatePanNo = response.CorporateMaster[0].CorporatePanNo;
+
+
+
+                            PatientHeader += "<table style='font-size: 14px;font-weight: 500;width:100% !important;'>";
+                            PatientHeader += "<tr>";
+                            PatientHeader += "<td style='width:85% !important;'>";
+                            PatientHeader += "<table>";
+
+                            PatientHeader += "<tr><td colspan='2' style='width:156px !important;font-weight:bold;'>" + CorporateName + "</td>";
+                            PatientHeader += "</tr>";
+                            PatientHeader += "<tr><td colspan='2' style='width:156px !important;font-weight:bold;'>" + Address + "</td></tr>";
+                            //PatientHeader += "<tr>";
+                            ////PatientHeader += "<td style='font-weight:bold;'>Doctor</td><td>:</td><td>" + DoctorName + "</td>";
+                            //if (CorporateMobileNo != "") {
+                            //    PatientHeader += "<td style='font-weight:bold;'>Mobile No</td><td>:</td><td>" + CorporateMobileNo + "</td>";
+                            //}
+                            //if (CorporateEmailId != "") {
+                            //    PatientHeader += "<td style='font-weight:bold;'>Email Id</td><td>:</td><td>" + CorporateEmailId + "</td>";
+                            //}
+                            //PatientHeader += "<tr>";
+                            ////PatientHeader += "<td style='font-weight:bold;'>Doctor</td><td>:</td><td>" + DoctorName + "</td>";
+                            //if (CorporateGST != "") {
+                            //    PatientHeader += "<td style='font-weight:bold;'>GST NO</td><td>:</td><td>" + CorporateGST + "</td>";
+                            //}
+                            //if (CorporatePanNo != "") {
+                            //    PatientHeader += "<td style='font-weight:bold;'>PAN No</td><td>:</td><td>" + CorporatePanNo + "</td>";
+                            //}
+                            //PatientHeader += "</tr>";
+                            PatientHeader += "<tr>";
+
+                            /*PatientHeader += "<td style='font-weight:bold;'>Batch No</td><td>:</td><td>" +  + "</td>";*/
+                            //if (CorporateFax != "") {
+                            //    PatientHeader += "<td style='font-weight:bold;'>Fax No</td><td>:</td><td>" + CorporateFax + "</td>";
+                            //}
+                            PatientHeader += "</tr>";
+                            PatientHeader += "<table style='font-size: 14px;font-weight: 500;width:100% !important;'>";
+                            PatientHeader += "</table>";
+                            PatientHeader += "</td>";
+                            PatientHeader += "</tr>";
+                            PatientHeader += "</table>";
+                            html += PatientHeader;
+                            ReportHeader += "<table style='width:100%;font-size: 14px;font-weight: 500;'>";
+                            ReportHeader += "<thead>";
+                            ReportHeader += "<tr><td colspan='10' style ='border-top:1px solid black'></td ></tr>";
+                            ReportHeader += "<tr>";
+                            ReportHeader += "<td style='font-weight:bold;'>S.No</td>";
+                            ReportHeader += "<td style='font-weight:bold;'>Bill No</td>";
+                            ReportHeader += "<td style='font-weight:bold;'>Bill Date</td>";
+                            ReportHeader += "<td style='font-weight:bold;'>Patient Id</td>";
+                            ReportHeader += "<td style='font-weight:bold;'>Patient Name</td>";
+                            ReportHeader += "<td style='font-weight:bold;'>Bill Amount</td>";
+                            ReportHeader += "</tr>";
+                            ReportHeader += "<tr><td colspan='10' style ='border-top:1px solid black'></td ></tr>";
+                            ReportHeader += "</thead>";
+                            ReportHeader += "<tbody style='border-top: 100px solid transparent;'>";
+                            html += ReportHeader;
+
+                        }
+
+                        var HeaderTotal = 0;
+                        var Sno = 0;
+                        for (k = 0; k < response.InvoiceHeader.length; k++) {
+                            LineHeight = LineHeight + 1;
+                            Sno = k + 1;
+                            var OrderID = response.InvoiceHeader[k].HIS_BillNO;
+                            var PatOrderID = response.InvoiceHeader[k].PatOrderID;
+                            var OrderPatID = response.InvoiceHeader[k].HIS_PatientID;
+                            var CreateDt = response.InvoiceHeader[k].HIS_CreateDt;
+                            var Ord_nettotal = response.InvoiceHeader[k].HIS_BillAMT;
+                            HeaderTotal = HeaderTotal + Ord_nettotal;
+                            var FirstName = response.InvoiceHeader[k].FirstName;
+                            var SecondName = response.InvoiceHeader[k].SecondName;
+                            var PatientName = FirstName + " " + SecondName;
+                            html += "<tr><td>" + Sno + "</td>";
+                            html += "<td style='display:none;' >" + OrderID + "</td>";
+                            html += "<td>" + PatOrderID + "</td>";
+                            html += "<td>" + CreateDt + "</td>";
+                            html += "<td>" + OrderPatID + "</td>";
+                            html += "<td>" + PatientName + "</td>";
+                            html += "<td>" + Ord_nettotal + "</td>";
+                            html += "</tr>";
+
+                            if (LineHeight % 25 == 0 && LineHeight != 0) {
+                                html += "</tbody>";
+                                html += "</table>";
+                                html += "<div style='page-break-after: always;'></div>";
+                                html += MainHeader;
+                                html += PatientHeader;
+                                html += ReportHeader;
+                                IsPageBreak = true;
+                               // alert('1');
+                            }
+                            else {
+                                IsPageBreak = false;
+                            }
+                        }
+                        html += "</tbody>";
+
+                        html += "<tr>";
+                        html += " <td colspan='7' style='border-top:1px solid black'></td>";
+                        html += "</tr>";
+                        html += "<tr>";
+                        html += "<td></td>";
+                        html += "<td></td>";
+                        html += "<td></td>";
+                        html += "<td></td>";
+                        html += " <td style='font-size:14px;'>Total Amt</td>";
+                        html += " <td style='font-size:14px;'>" + HeaderTotal + ".00</td>";
+                        html += "</tr>";
+                        html += "<tr>";
+                        html += "<tr>";
+                        html += " <td colspan='7' style='border-top:1px solid black'></td>";
+                        html += "</tr>";
+                        html += "</table>";
+                        html += "<div style='page-break-after: always;'></div>";
+                        HeaderTotal = 0;
+
+                        OrderPatientHeader += "   <table style='float:left;font-size:14px;width:30%;' class='OrederReprint'>";
+                        OrderPatientHeader += "<tr><td  style='width:156px !important;font-weight:bold;'>" + CorporateName + "</td>";
+                        OrderPatientHeader += "</tr>";
+                        OrderPatientHeader += "<tr><td  style='width:156px !important;font-weight:bold;'>" + Address + "</td></tr>";
+                        OrderPatientHeader += " </table>";
+                        OrderPatientHeader += "   <table style='float:left;font-size:14px;width:30%;' class='OrederReprint'>";
+                        OrderPatientHeader += "       <tr>";
+                        OrderPatientHeader += "         <td>Bill No</td>";
+                        OrderPatientHeader += "        <td>:</td>";
+                        OrderPatientHeader += "        <td style='font-size:14px;'>" + response.lstPatient[0].PatOrderID + " </td>";
+                        OrderPatientHeader += "    </tr>";
+                        OrderPatientHeader += " <tr><td>UHID No</td>";
+                        OrderPatientHeader += "    <td>:</td>";
+                        OrderPatientHeader += " <td style='font-size:14px;'>" + response.lstPatient[0].PatientID + "</td> </tr>";
+                        OrderPatientHeader += "      <td>Age  </td>";
+                        OrderPatientHeader += "      <td>:</td>";
+                        OrderPatientHeader += "     <td style='font-size:14px;'>" + response.lstPatient[0].Age + "/" + response.lstPatient[0].Gender + "</td>";
+                        OrderPatientHeader += " </tr> ";
+                        
+                        //OrderPatientHeader += "   <tr>";
+                        //OrderPatientHeader += "    <td>Consultant Name</td>";
+                        //OrderPatientHeader += "    <td>:</td>";
+                        //OrderPatientHeader += "   <td style='font-size:14px;'>" + response.lstPatient[0].DoctorName + "</td>";
+                        //OrderPatientHeader += "  </tr>";
+                        OrderPatientHeader += "</table>";
+                        OrderPatientHeader += "   <table style='float: left;font-size:14px;width:40%;' class='OrederReprint'>";
+                        //OrderPatientHeader+="       <tr>";
+                        //OrderPatientHeader+="        <td colspan='3' style='font: bold; margin-top:-20px; font-size: 16px;font-family:" + font1 + ";'>*" + lstresult[0].PatientID + "*</td> "; //+ ds.Tables[0].Rows[0]["Lis_Patient_Id"].ToString() +
+                        //OrderPatientHeader+="    </tr>";
+
+                        OrderPatientHeader += "     <tr>";
+                        OrderPatientHeader += "        <td>Bill Date </td>";
+                        OrderPatientHeader += "       <td>:</td>";
+                        OrderPatientHeader += "     <td style='font-size:14px;'>" + response.lstPatient[0].BillDate + "</td>";
+                        OrderPatientHeader += "   </tr>";
+                        OrderPatientHeader += " <tr><td>Patient Name</td> ";
+                        OrderPatientHeader += "    <td>:</td>";
+                        OrderPatientHeader += " <td style='font-size:14px;'>" + response.lstPatient[0].FirstName + " " + response.lstPatient[0].SecondName + "</td> </tr>";
+                        //OrderPatientHeader += "   <tr>";
+                        //OrderPatientHeader += "    <td>Consultant Name</td>";
+                        //OrderPatientHeader += "    <td>:</td>";
+                        //OrderPatientHeader += "   <td style='font-size:14px;'>" + response.lstPatient[0].DoctorName + "</td>";
+                        //OrderPatientHeader += "  </tr>";
+                        OrderPatientHeader += "</table>";
+                        if (response.OrderDetails.length > 0) {                             
+                        var HospitalName = response.Hospital[0].ClinicName; //HospitalName;
+                        var HospitalAddress = response.Hospital[0].ClinicAddress; //HospitalAddress
+                        var HospitalAddress1 = response.Hospital[0].ClinicAddress1;//HospitalAddress1;
+                        var HospitalAddress2 = response.Hospital[0].ClinicAddress2 //HospitalAddress2;
+                        var ClinicCity = response.Hospital[0].ClinicCity; // clinic city
+                        var HospitalMobileNo = response.Hospital[0].ClinicMobileNo;//HospitalMobileNo;
+                        var HospitalLogoUrl = response.Hospital[0].HospitalLogoUrl;
+                        var OtherLogoUrl = response.Hospital[0].OtherLogoUrl;
+                        var HospitalEmail = response.Hospital[0].EmailAddress; //HospitalEmail;
+                        var HospitalWebsite = response.Hospital[0].HospitalWebsite;
+                        var Pin = response.Hospital[0].ClinicPin;
+                        var HospitalLandlineNo = response.Hospital[0].ClinicLandlineNo;
+                        var HospitalLandlineNo1 = response.Hospital[0].ClinicLandlineNo1;
+                        if (HospitalAddress == null) { HospitalAddress = ""; }
+                        if (HospitalAddress1 == null) { HospitalAddress1 = ""; }
+                        if (HospitalAddress2 == null) { HospitalAddress2 = ""; }
+                        if (HospitalLandlineNo == null) { HospitalLandlineNo = ""; }
+                        if (HospitalLandlineNo1 == null) { HospitalLandlineNo1 = ""; }
+                                                  
+                        MainHeader1 += "<table style='width:100%;'>";
+                        //MainHeader1 += "<tr>";
+                        //MainHeader1 += "<td style = 'width:20%'>";
+                        //MainHeader1 += "<table> ";
+                        ////MainHeader += "<tr>";
+                        ////MainHeader += "<td  style='border-left-color: white;border-right-color: white;border-top-color: white;'><img src='" + HospitalLogoUrl + "' width='90%' style='margin-left: 25px;'></td>";
+                        ////MainHeader += "</tr>";
+                        //MainHeader1 += "</table>";
+                        //MainHeader1 += "</td>";
+                        MainHeader1 += "<td style = 'width:48%'>";
+                        MainHeader1 += "<table style='width:100%;'> ";
+                        MainHeader1 += "<tr>";
+                        MainHeader1 += "<td style='text-align:left;font-size:20px;width:100%;'>" + HospitalName + "</td>";
+                        MainHeader1 += "</tr>";
+                        MainHeader1 += "<tr>";
+                        MainHeader1 += "<td style='text-align:left;font-size:15px;width:100%;'>" + HospitalAddress  + "</td>";
+                        MainHeader1 += "</tr>";
+                         MainHeader1 += "<tr>";
+                        MainHeader1 += "<td style='text-align:left;font-size:15px;width:100%;'>" + HospitalAddress1 + "," + HospitalAddress2 + "</td>";
+                        MainHeader1 += "</tr>";
+                        if (ClinicCity != "" || Pin != "") {
+                            MainHeader1 += "<tr>";
+                            if (ClinicCity != "" && Pin != "") {
+                                MainHeader1 += "<td style='text-align:left;font-size:15px;width:100%;'>" + ClinicCity +"-" +Pin+"</td> ";
+                            }
+                            else if (ClinicCity != "") {
+                                MainHeader1 += "<td style='text-align:left; font - size: 15px; width: 100 %; '>" + ClinicCity + "</td> ";
+                            }
+                            else {
+                                MainHeader1 += "<td style='text-align:left;font-size:15px;width:100%;'>" + Pin + " </td> ";
+                            }
+                            MainHeader1 += "</tr>";
+                        }
+
+                       
+                        var HIS_BatchID = response.InvoiceHeader[0].HIS_BatchID;
+                        var BillingDate = response.InvoiceHeader[0].BillingDate;
+                        MainHeader1 += "</table>";
+                        MainHeader1 += "</td>";
+                        MainHeader1 += "<td style = 'width:20%'>";
+                        MainHeader1 += "<table> ";
+                        MainHeader1 += "<tr>";
+                         MainHeader1 += "<tr>";
+                        MainHeader1 += "<td style='text-align:left;font-size:15px;width:100%;'>Tel: "+ HospitalLandlineNo + "," + HospitalLandlineNo1 + "</td>";
+                        MainHeader1 += "</tr>";
+
+                         MainHeader1 += "<tr>";
+                        MainHeader1 += "<td style='text-align:left;font-size:15px;width:100%;'>Mobile: "+ HospitalMobileNo + "</td>";
+                        MainHeader1 += "</tr>";
+                        if (HospitalEmail != "") {
+                            MainHeader1 += "<tr>";
+                            MainHeader1 += "<td style='text-align:left;font-size:15px;width:100%;'>";
+                            MainHeader1 += HospitalEmail;
+                            MainHeader1 += "</td>";
+                            MainHeader1 += "</tr>";
+                        }
+                        if (HospitalWebsite != "") {
+                            MainHeader1 += "<tr>";
+                            MainHeader1 += "<td style='text-align:left;font-size:15px;width:100%;'>";
+                            MainHeader1 += HospitalWebsite;
+                            MainHeader1 += "</td>";
+                            MainHeader1 += "</tr>";
+                        }
+                        MainHeader1 += "</tr>";
+                        MainHeader1 += "</table>";
+                        MainHeader1 += "</td>";
+                        MainHeader1 += "</tr>";
+                        MainHeader1 += "<tr>";
+                        MainHeader1 += "<td colspan='5' style='font-weight: bold;border-top: solid 1px black;'></td>";
+                        MainHeader1 += "</tr>";
+                        MainHeader1 += "<td style='font-size: 14px;font-weight: 500;width:156px !important;font-weight:bold;'>Batch No :" + HIS_BatchID + "</td>";
+                        /*                    MainHeader += "<tr><td colspan='2' style='font-size: 14px;font-weight: 500;'>Referral From:" + FromDate + " To: " + ToDate + "</td>";*/
+                        MainHeader1 += "<td colspan='2' style='font-size: 14px;font-weight: 500;text-align:right;'>Batch Date:" + BillingDate + "</td></tr>";
+                        MainHeader1 += "</table>";
+                        html += MainHeader1;
+                        
+                          
+                            html += OrderPatientHeader;
+                            html += "<table style='font-size: 14px;font-weight: 500;width:100% !important;'>";
+                        /*    html += "<tr><td style='text-align: center;font-size: 16px;font-weight: 500;'>Detailed  Report</td ></tr>";*/
+                            html += "</table>";                           
+                            IsPageBreak = true;
+
+                            ReportDetailHeader += "<table style='width:100%;font-size: 14px;font-weight: 500;'>";
+                            ReportDetailHeader += "<thead>";
+                            ReportDetailHeader += "<tr><td colspan='5' style ='border-top:1px solid black'></td ></tr>";
+                            ReportDetailHeader += "<tr>";
+                            ReportDetailHeader += "<td style='font-weight:bold;'>S.No</td>";
+                            /*        ReportDetailHeader += "<td style='font-weight:bold;'>Bill No</td>";*/
+                            ReportDetailHeader += "<td style='font-weight:bold;'>Test Id</td>";
+                            ReportDetailHeader += "<td style='font-weight:bold;'>Test Name</td>";
+                            ReportDetailHeader += "<td style='font-weight:bold;'>Total Amount</td>";
+                            ReportDetailHeader += "</tr>";
+                            ReportDetailHeader += "<tr><td colspan='5' style ='border-top:1px solid black'></td ></tr>";
+                            ReportDetailHeader += "</thead>";
+                            ReportDetailHeader += "<tbody style='border-top: 100px solid transparent;'>";
+                            html += ReportDetailHeader;
+                            var CheckOrderid = 0;
+                            var Check = false;
+                            var IsPatient = false;
+                            var discount = 0;
+                            var FinalDiscount = 0;
+                            var Ord_nettotal = 0;
+                            var Ord_Grandtotal = 0;
+                            for (k = 0; k < response.OrderDetails.length; k++) {
+                                var SNo = response.OrderDetails[k].SNo;
+                                var OrderId = response.OrderDetails[k].OrderId;
+                                var PatOrderID = response.OrderDetails[k].PatOrderID;
+                                var Ord_Granddiscount = response.OrderDetails[k].Ord_Granddiscount;
+                                 Ord_nettotal = response.OrderDetails[k].Ord_nettotal;
+                                Ord_Grandtotal = response.OrderDetails[k].Ord_Grandtotal;
+                                if (k == 0) {
+                                    CheckOrderid = OrderId;
+                                    IsPatient = true;
+                                }
+
+                                if (CheckOrderid != OrderId) {
+                                    Check = true;
+                                    IsPatient = true;
+                                    CheckOrderid = OrderId;
+                                    OrderPatientHeader = "";
+                                    for (m = 0; m < response.lstPatient.length; m++) {
+                                        var BillNo = response.lstPatient[m].BillNo;
+                                        var PatOrderID = response.lstPatient[m].PatOrderID;
+                                        if (BillNo == OrderId && IsPatient == true) {
+                                            OrderPatientHeader += "   <table style='float:left;font-size:14px;width:30%;' class='OrederReprint'>";
+                                            OrderPatientHeader += "<tr><td  style='width:156px !important;font-weight:bold;'>" + CorporateName + "</td>";
+                                            OrderPatientHeader += "</tr>";
+                                            OrderPatientHeader += "<tr><td  style='width:156px !important;font-weight:bold;'>" + Address + "</td></tr>";
+                                            OrderPatientHeader += " </table>";
+                                            OrderPatientHeader += "   <table style='float:left;font-size:14px;width:30%;' class='OrederReprint'>";
+                                            OrderPatientHeader += "       <tr>";
+                                            OrderPatientHeader += "         <td>Bill No</td>";
+                                            OrderPatientHeader += "        <td>:</td>";
+                                            OrderPatientHeader += "        <td style='font-size:14px;'>" + response.lstPatient[m].PatOrderID + " </td>";
+                                            OrderPatientHeader += "    </tr>";
+                                            OrderPatientHeader += " <tr><td>UHID No</td>";
+                                            OrderPatientHeader += "    <td>:</td>";
+                                            OrderPatientHeader += " <td style='font-size:14px;'>" + response.lstPatient[m].PatientID + "</td> </tr>";
+                                            OrderPatientHeader += "      <td>Age  </td>";
+                                            OrderPatientHeader += "      <td>:</td>";
+                                            OrderPatientHeader += "     <td style='font-size:14px;'>" + response.lstPatient[m].Age + "/" + response.lstPatient[m].Gender + "</td>";
+                                            OrderPatientHeader += " </tr> ";
+
+                                            //OrderPatientHeader += "   <tr>";
+                                            //OrderPatientHeader += "    <td>Consultant Name</td>";
+                                            //OrderPatientHeader += "    <td>:</td>";
+                                            //OrderPatientHeader += "   <td style='font-size:14px;'>" + response.lstPatient[0].DoctorName + "</td>";
+                                            //OrderPatientHeader += "  </tr>";
+                                            OrderPatientHeader += "</table>";
+                                            OrderPatientHeader += "   <table style='float: left;font-size:14px;width:40%;' class='OrederReprint'>";
+                                            //OrderPatientHeader+="       <tr>";
+                                            //OrderPatientHeader+="        <td colspan='3' style='font: bold; margin-top:-20px; font-size: 16px;font-family:" + font1 + ";'>*" + lstresult[0].PatientID + "*</td> "; //+ ds.Tables[0].Rows[0]["Lis_Patient_Id"].ToString() +
+                                            //OrderPatientHeader+="    </tr>";
+
+                                            OrderPatientHeader += "     <tr>";
+                                            OrderPatientHeader += "        <td>Bill Date </td>";
+                                            OrderPatientHeader += "       <td>:</td>";
+                                            OrderPatientHeader += "     <td style='font-size:14px;'>" + response.lstPatient[m].BillDate + "</td>";
+                                            OrderPatientHeader += "   </tr>";
+                                            OrderPatientHeader += " <tr><td>Patient Name</td> ";
+                                            OrderPatientHeader += "    <td>:</td>";
+                                            OrderPatientHeader += " <td style='font-size:14px;'>" + response.lstPatient[m].FirstName + " " + response.lstPatient[m].SecondName + "</td> </tr>";
+
+                                            //OrderPatientHeader += "   <tr>";
+                                            //OrderPatientHeader += "    <td>Consultant Name</td>";
+                                            //OrderPatientHeader += "    <td>:</td>";
+                                            //OrderPatientHeader += "   <td style='font-size:14px;'>" + response.lstPatient[0].DoctorName + "</td>";
+                                            //OrderPatientHeader += "  </tr>";
+                                            IsPatient = false;
+                                        }
+
+                                    }
+                                    if (Check == true) {                                         
+                                        html += "</tbody>";
+                                        html += "<tr>";
+                                        html += " <td colspan='7' style='border-top:1px solid black'></td>";
+                                        html += "</tr>";
+                                        if (discount != 0 || discount != 0.00 || discount != "0.00") {
+                                            html += "<tr>";
+                                            html += "<td></td>";
+                                            html += "<td></td>";
+                                            HeaderTotal = HeaderTotal - discount;
+                                            html += " <td style='font-size:14px;'>Discount Amt</td>";
+                                            html += " <td style='font-size:14px;'>" + discount + ".00</td>";
+                                            html += "</tr>";
+                                        }
+                                        html += "<tr>";
+                                        html += "<td></td>";
+                                        html += "<td></td>";
+                                        /*   html += "</tr>";*/
+                                        html += " <td style='font-size:14px;'>Total Amt</td>";
+                                        html += " <td style='font-size:14px;'>" + HeaderTotal + ".00</td>";
+                                        html += "</tr>";
+                                        html += "<tr>";
+                                        html += "<tr>";
+                                        html += " <td colspan='7' style='border-top:1px solid black'></td>";
+                                        html += "</tr>";
+                                        html += "</table>";
+                                        html += "<div style='page-break-after: always;'></div>";
+                                        html += MainHeader;
+                                        html += OrderPatientHeader;
+                                        html += ReportDetailHeader;
+                                        IsPageBreak = true;
+                                        HeaderTotal = 0;
+                                        if (Ord_Granddiscount == 0) {
+                                            discount = 0;
+                                        }
+                                        else {
+                                            discount = Ord_Granddiscount;
+                                        }
+                                        
+                                        /* FinalDiscount = 0;*/
+
+                                    }
+                                    /*discount = Ord_Granddiscount;*/
+                                    FinalDiscount = Ord_Granddiscount;
+
+                                }
+                                else {
+                                    CheckOrderid = OrderId;
+                                    Check = false;
+                                    discount = Ord_Granddiscount;
+                                    FinalDiscount = Ord_Granddiscount;
+                                   
+                                }
+                              
+                                
+                                
+                                    var TestId = response.OrderDetails[k].TestID;
+                                    var TestName = response.OrderDetails[k].TestName;
+                                    var Ord_nettotal = response.OrderDetails[k].Ordtotal;
+                                    HeaderTotal = HeaderTotal + Ord_nettotal;
+                                    html += "<tr><td>" + SNo + "</td>";
+                                    /* html += "<td>" + OrderId + "</td>";*/
+                                    html += "<td >" + TestId + "</td>";
+                                    html += "<td>" + TestName + "</td>";
+                                    html += "<td>" + Ord_nettotal + "</td>";
+                                    html += "</tr>";
+                                    if (LineHeight % 30 == 0 && LineHeight != 0) {
+                                        html += "</tbody>";
+                                        html += "</table>";
+                                        html += "<div style='page-break-after: always;'></div>";
+                                        html += MainHeader;
+                                        html += OrderPatientHeader;
+                                        html += ReportDetailHeader;
+                                        IsPageBreak = true; 
+                                        alert('2')
+                                    }
+                                    else {
+                                        IsPageBreak = false;
+                                    }
+                                    
+                            }
+
+                          
+                            if (HeaderTotal != 0) {
+                                html += "</tbody>";
+                                html += "<tr>";
+                                html += " <td colspan='7' style='border-top:1px solid black'></td>";
+                                html += "</tr>";
+                                if (FinalDiscount != 0 || FinalDiscount != 0.00 || FinalDiscount != "0.00") {
+                                    html += "<tr>";
+                                    html += "<td></td>";
+                                    html += "<td></td>";
+                                    HeaderTotal = HeaderTotal - FinalDiscount;
+                                    html += " <td style='font-size:14px;'>Discount Amt</td>";
+                                    html += " <td style='font-size:14px;'>" + FinalDiscount + ".00</td>";
+                                    html += "</tr>";
+                                }
+                                html += "<tr>";
+                                html += "<td></td>";
+                                html += "<td></td>";
+                                /*   html += "</tr>";*/
+                                html += " <td style='font-size:14px;'>Total Amt</td>";
+                                html += " <td style='font-size:14px;'>" + HeaderTotal + ".00</td>";
+                                html += "</tr>";
+                                html += "<tr>";
+                                html += "<tr>";
+                                html += " <td colspan='7' style='border-top:1px solid black'></td>";
+                                html += "</tr>";
+                                html += "</table>";
+                                html += "<div style='page-break-after: always;'></div>";
+                                discount = 0;
+
+                            }
+                            if (!IsPageBreak) {
+                                if (LineHeight % 25 == 0 && LineHeight != 0) {
+                                    html += "</tbody>";
+                                    html += "</table>";
+                                    html += "<div style='page-break-after: always;'></div>";
+                                    html += MainHeader;
+                                    html += PatientHeader;
+                                    html += ReportDetailHeader;
+                                    IsPageBreak = true;    
+                                     alert('3')
+                                }
+                            }
+                            //html += "<tr>";
+                            //html += " <td colspan='7' style='border-top:1px solid black'></td>";
+                            //html += "</tr>";
+                            //html += "<tr>";
+                            //html += "<td></td>";
+                            //html += "<td></td>";
+                            //html += " <td style='font-size:14px;'>Total Amt</td>";
+                            //html += " <td style='font-size:14px;'>" + HeaderTotal + ".00</td>";
+                            //html += "</tr>";
+                            //html += "<tr>";
+                            //html += "<tr>";
+                            //html += " <td colspan='7' style='border-top:1px solid black'></td>";
+                            //html += "</tr>";
+                        }
+                        //html += "<tr>";
+                        //html += "<td colspan='5' style='text-align:center;' >End Of Report</td>";
+                        //html += "</tr>";
+                        //html += "<tr>";
+                        //html += "<td colspan='5' style='border-top:1px dotted black;' ></td>";
+                        //html += "</tr>";
+                        html += "</table>";
+                        sessionStorage.setItem("PrintDetails", html);
+                        openRequestedOrderPrintPopup();
+
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+    }
+    function CheckTestListSelect(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var myrow = SelectedRow.parentNode.parentNode;
+        var rowIndex = row.rowIndex - 1;
+        var Batch = row.cells[3].innerHTML;
+
+        var className = myrow.cells[0].getElementsByTagName("input")[0].className;
+        if (className === "shown") {
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('src', '../Images/details_open.png');
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('class', 'abc');
+            $('#tblSavedInvoice > tbody > tr').eq(rowIndex).next().remove();
+        }
+        else {
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('src', '../Images/details_close.png');
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('class', 'shown');
+
+            var arg = Batch;
+            $.ajax({
+                url: rootUrl + "/api/CorporateMasterApi/GetCorporateInvoiceDtlByBatch/?Batch=" + arg + "",
+                type: 'Get',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    if (response.length > 0) {
+                        var sno = 0;
+                        var html = "";
+                        html += "<table id='tblinnerview' class='table table-bordered table-striped dataTable table-reflow'>";
+                        html += "<thead><tr>";
+                        html += "<td>SNo</td><td>Service NO</td><td>Patient ID</td><td>Service Date</td><td>Amount</td><td>Print</td></tr></thead>";
+                        for (var i = 0; i < response.length; i++) {
+                            sno = i + 1;
+                            html += "<tr>";
+                            html += "<td style='text-align:left';>" + sno + "</td>";
+                            html += "<td style='text-align:left;display:none;';>" + response[i].HIS_BillNO + "</td>";
+                            html += "<td style='text-align:left';>" + response[i].PatOrderID + "</td>";
+                            html += "<td style='text-align:left';>" + response[i].HIS_PatientID + "</td>";
+                            html += "<td style='text-align:left';>" + response[i].HIS_CreateDt + "</td>";
+                            html += "<td style='text-align:right';>" + response[i].HIS_BillAMT + "</td>";
+                            html += "<td><input type='image' src='/images/print.png' style='height:40px'  onclick='return PrintClick(this)' /></td>";
+                            //html += "<td style='text-align: center'><button type='button' class='btn btn-primary' style='height: 40px;width: 100px;color:white;' onclick='return PrintClick(this)'>Print</button></td>";
+                            //html += "<td style='text-align: center'><button type='button' class='btn btn-primary' style='height: 40px;width: 100px;color:white;' onclick='return SelectedOrder(this)'>Email</button></td>";
+                            html += "</tr>";
+                        }
+                        html += "<table>";
+                        var newRow = $('<tr><td></td><td colspan="7">' + html + '</td></tr>');
+                        $('#tblSavedInvoice > tbody > tr').eq(rowIndex).after(newRow);
+                    }
+                    else {
+                        var newRow = $('<tr><td></td><td colspan="7">No Data Found</td></tr>');
+                        $('#tblSavedInvoice > tbody > tr').eq(rowIndex).after(newRow);
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        return false;
+    }
+    function PrintClick(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var BillNo = row.cells[1].innerHTML;
+        if (BillNo != "") {
+            BillNo = parseFloat(BillNo);
+            $.ajax({
+                url: rootUrl + "/api/CorporateMasterApi/GetPrintDeatilsByInvoiceBill?BillNo=" + BillNo,
+                type: "GET",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    var html = "";
+                    var MainHeader = "";
+                    var PatientHeader = "";
+                    var ReportHeader = "";
+                    var LineHeight = 0;
+                    var ReportDetailHeader = "";
+                    var OrderPatientHeader = "";
+                    var FromDate = "17/02/2022";
+                    var ToDate = $('#txtDueTodate').val();
+                    if (response.Hospital.length > 0) {
+                        var HospitalName = response.Hospital[0].ClinicName; //HospitalName;
+                        var HospitalAddress = response.Hospital[0].ClinicAddress; //HospitalAddress
+                        var HospitalAddress1 = response.Hospital[0].ClinicAddress1;//HospitalAddress1;
+                        var HospitalAddress2 = response.Hospital[0].ClinicAddress2 //HospitalAddress2;
+                        var ClinicCity = response.Hospital[0].ClinicCity; // clinic city suren
+                        var HospitalMobileNo = response.Hospital[0].ClinicMobileNo;//HospitalMobileNo;
+                        var HospitalLogoUrl = response.Hospital[0].HospitalLogoUrl;
+                        var OtherLogoUrl = response.Hospital[0].OtherLogoUrl;
+                        var HospitalEmail = response.Hospital[0].EmailAddress; //HospitalEmail;
+                        var HospitalWebsite = response.Hospital[0].HospitalWebsite;
+                        var ClinicPin = response.Hospital[0].ClinicPin;
+                        var ClinicLandlineNo = response.Hospital[0].ClinicLandlineNo;
+                        var ClinicLandlineNo1 = response.Hospital[0].ClinicLandlineNo1;
+                        if (HospitalAddress == null) { HospitalAddress = ""; }
+                        if (HospitalAddress1 == null) { HospitalAddress1 = ""; }
+                        if (HospitalAddress2 == null) { HospitalAddress2 = ""; }
+                        if (ClinicLandlineNo == null) { ClinicLandlineNo = ""; }
+                        if (ClinicLandlineNo1 == null) { ClinicLandlineNo1 = ""; }
+                        MainHeader += "<table style='width:100%;'>";
+                        MainHeader += "<tr>";
+                        MainHeader += "<td style = 'width:20%'>";
+                        MainHeader += "<table> ";
+                        //MainHeader += "<tr>";
+                        //MainHeader += "<td  style='border-left-color: white;border-right-color: white;border-top-color: white;'><img src='" + HospitalLogoUrl + "' width='90%' style='margin-left: 25px;'></td>";
+                        //MainHeader += "</tr>";
+                        MainHeader += "</table>";
+                        MainHeader += "</td>";
+                        MainHeader += "<td style = 'width:60%'>";
+                        MainHeader += "<table style='width:100%;'> ";
+                        MainHeader += "<tr>";
+                        MainHeader += "<td style='text-align:center;font-size:25px;width:100%;'>" + HospitalName + "</td>";
+                        MainHeader += "</tr>";
+                        MainHeader += "<tr>";
+                        MainHeader += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress + " " + HospitalAddress1 + "</td>";
+                        MainHeader += "</tr>";
+                        if (HospitalAddress2 != "" || City != "") {
+                            MainHeader += "<tr>";
+                            if (HospitalAddress2 != "" && City != "") {
+                                MainHeader += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress2 + ", " + City +"-" + ClinicPin + "</td> ";
+                            }
+                            else if (HospitalAddress2 != "") {
+                                MainHeader += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress2 + "</td> ";
+                            }
+                            else {
+                                MainHeader += "<td style='text-align:center;font-size:20px;width:100%;'>" + ClinicCity +"-" + ClinicPin +"</td> ";
+                            }
+                            MainHeader += "</tr>";
+                        }
+
+                        MainHeader += "<tr>";
+                        MainHeader += "<td style='text-align:center;font-size:20px;width:100%;'>Tel: " + ClinicLandlineNo +" " + ClinicLandlineNo1+" "+ HospitalMobileNo + "</td>";
+                        MainHeader += "</tr>";
+                        if (HospitalEmail != "") {
+                            MainHeader += "<tr>";
+                            MainHeader += "<td style='text-align:center;font-size:20px;width:100%;'>";
+                            MainHeader += HospitalEmail;
+                            MainHeader += "</td>";
+                            MainHeader += "</tr>";
+                        }
+                        if (HospitalWebsite != "") {
+                            MainHeader += "<tr>";
+                            MainHeader += "<td style='text-align:center;font-size:20px;width:100%;'>";
+                            MainHeader += HospitalWebsite;
+                            MainHeader += "</td>";
+                            MainHeader += "</tr>";
+                        }
+                        if (response.InvoiceHeader.length > 0) {
+                            var HIS_BatchID = response.InvoiceHeader[0].HIS_BatchID;
+                            var BillingDate = response.InvoiceHeader[0].BillingDate;
+                        }
+                        MainHeader += "</table>";
+                        MainHeader += "</td>";
+                        MainHeader += "<td style = 'width:20%'>";
+                        MainHeader += "<table> ";
+                        MainHeader += "<tr>";
+                        MainHeader += "</tr>";
+                        MainHeader += "</table>";
+                        MainHeader += "</td>";
+                        MainHeader += "</tr>";
+                        MainHeader += "<tr>";
+                        MainHeader += "<td colspan='5' style='font-weight: bold;border-top: solid 1px black;'></td>";
+                        MainHeader += "</tr>";
+                        if (response.InvoiceHeader.length > 0) {
+                            MainHeader += "<td style='font-size: 14px;font-weight: 500;width:156px !important;font-weight:bold;'>Batch No :" + HIS_BatchID + "</td>";
+                            /*                    MainHeader += "<tr><td colspan='2' style='font-size: 14px;font-weight: 500;'>Referral From:" + FromDate + " To: " + ToDate + "</td>";*/
+                           /* MainHeader += "<td colspan='2' style='font-size: 14px;font-weight: 500;text-align:right;'>Batch Date:" + BillingDate + "</td></tr>";*/
+                        }
+                        MainHeader += "</table>";
+                        html += MainHeader;
+                        if (response.CorporateMaster.length > 0) {
+                            var CorporateName = response.CorporateMaster[0].CorporateName;
+                            var CorporateCity = response.CorporateMaster[0].CityName;
+                            var CorporateState = response.CorporateMaster[0].StateName;
+                            var CorporateCountry = response.CorporateMaster[0].CountryName;
+                            var CorporateAddress = response.CorporateMaster[0].CorporateAddress;
+                            var CorporateAddress2 = response.CorporateMaster[0].CorporateAddress2;
+                            var Address = CorporateAddress + CorporateAddress + " " + CorporateCity + " " + CorporateState + " " + CorporateCountry;
+                            var CorporateArea = response.CorporateMaster[0].CorporateArea;
+                            var CorporateGST = response.CorporateMaster[0].CorporateGST;
+                            var CorporatePhone = response.CorporateMaster[0].CorporatePhone;
+                            var CorporateMobileNo = response.CorporateMaster[0].CorporateMobileNo;
+                            var CorporateEmailId = response.CorporateMaster[0].CorporateEmailId;
+                            var CorporateContactPerson = response.CorporateMaster[0].CorporateContactPerson;
+                            var CorporateFax = response.CorporateMaster[0].CorporateFax;
+                            var CorporatePhone = response.CorporateMaster[0].CorporatePhone;
+                            var CorporatePanNo = response.CorporateMaster[0].CorporatePanNo;
+
+
+
+                            PatientHeader += "<table style='font-size: 14px;font-weight: 500;width:100% !important;'>";
+                            PatientHeader += "<tr>";
+                            PatientHeader += "<td style='width:85% !important;'>";
+                            PatientHeader += "<table>";
+
+                            PatientHeader += "<tr><td colspan='2' style='width:156px !important;font-weight:bold;'>" + CorporateName + "</td>";
+                            PatientHeader += "</tr>";
+                            PatientHeader += "<tr><td colspan='2' style='width:156px !important;font-weight:bold;'>" + Address + "</td></tr>";
+                            //PatientHeader += "<tr>";
+                            ////PatientHeader += "<td style='font-weight:bold;'>Doctor</td><td>:</td><td>" + DoctorName + "</td>";
+                            //if (CorporateMobileNo != "") {
+                            //    PatientHeader += "<td style='font-weight:bold;'>Mobile No</td><td>:</td><td>" + CorporateMobileNo + "</td>";
+                            //}
+                            //if (CorporateEmailId != "") {
+                            //    PatientHeader += "<td style='font-weight:bold;'>Email Id</td><td>:</td><td>" + CorporateEmailId + "</td>";
+                            //}
+                            //PatientHeader += "<tr>";
+                            ////PatientHeader += "<td style='font-weight:bold;'>Doctor</td><td>:</td><td>" + DoctorName + "</td>";
+                            //if (CorporateGST != "") {
+                            //    PatientHeader += "<td style='font-weight:bold;'>GST NO</td><td>:</td><td>" + CorporateGST + "</td>";
+                            //}
+                            //if (CorporatePanNo != "") {
+                            //    PatientHeader += "<td style='font-weight:bold;'>PAN No</td><td>:</td><td>" + CorporatePanNo + "</td>";
+                            //}
+                            //PatientHeader += "</tr>";
+                            PatientHeader += "<tr>";
+
+                            /*PatientHeader += "<td style='font-weight:bold;'>Batch No</td><td>:</td><td>" +  + "</td>";*/
+                            //if (CorporateFax != "") {
+                            //    PatientHeader += "<td style='font-weight:bold;'>Fax No</td><td>:</td><td>" + CorporateFax + "</td>";
+                            //}
+                            PatientHeader += "</tr>";
+                            PatientHeader += "<table style='font-size: 14px;font-weight: 500;width:100% !important;'>";
+                            PatientHeader += "</table>";
+                            PatientHeader += "</td>";
+                            PatientHeader += "</tr>";
+                            PatientHeader += "</table>";
+                            /*      html += PatientHeader;*/
+                            ReportHeader += "<table style='width:100%;font-size: 14px;font-weight: 500;'>";
+                            ReportHeader += "<thead>";
+                            ReportHeader += "<tr><td colspan='10' style ='border-top:1px solid black'></td ></tr>";
+                            ReportHeader += "<tr>";
+                            ReportHeader += "<td style='font-weight:bold;'>S.No</td>";
+                            ReportHeader += "<td style='font-weight:bold;'>Bill No</td>";
+                            ReportHeader += "<td style='font-weight:bold;'>Bill Date</td>";
+                            ReportHeader += "<td style='font-weight:bold;'>Patient Id</td>";
+                            ReportHeader += "<td style='font-weight:bold;'>Patient Name</td>";
+                            ReportHeader += "<td style='font-weight:bold;'>Bill Amount</td>";
+                            ReportHeader += "</tr>";
+                            ReportHeader += "<tr><td colspan='10' style ='border-top:1px solid black'></td ></tr>";
+                            ReportHeader += "</thead>";
+                            ReportHeader += "<tbody style='border-top: 100px solid transparent;'>";
+                            /*html += ReportHeader;*/
+
+                        }
+
+                        var HeaderTotal = 0;
+                        var Sno = 0;
+                        //for (k = 0; k < response.InvoiceHeader.length; k++) {
+                        //    LineHeight = LineHeight + 1;
+                        //    Sno = k + 1;
+                        //    var OrderID = response.InvoiceHeader[k].HIS_BillNO;
+                        //    var OrderPatID = response.InvoiceHeader[k].HIS_PatientID;
+                        //    var CreateDt = response.InvoiceHeader[k].HIS_CreateDt;
+                        //    var Ord_nettotal = response.InvoiceHeader[k].HIS_BillAMT;
+                        //    HeaderTotal = HeaderTotal + Ord_nettotal;
+                        //    var FirstName = response.InvoiceHeader[k].FirstName;
+                        //    var SecondName = response.InvoiceHeader[k].SecondName;
+                        //    var PatientName = FirstName + " " + SecondName;
+                        //    html += "<tr><td>" + Sno + "</td>";
+                        //    html += "<td >" + OrderID + "</td>";
+                        //    html += "<td>" + CreateDt + "</td>";
+                        //    html += "<td>" + OrderPatID + "</td>";
+                        //    html += "<td>" + PatientName + "</td>";
+                        //    html += "<td>" + Ord_nettotal + "</td>";
+                        //    html += "</tr>";
+
+                        //    if (LineHeight % 25 == 0 && LineHeight != 0) {
+                        //        html += "</tbody>";
+                        //        html += "</table>";
+                        //        html += "<div style='page-break-after: always;'></div>";
+                        //        html += MainHeader;
+                        //        html += PatientHeader;
+                        //        html += ReportHeader;
+                        //        IsPageBreak = true;
+                        //    }
+                        //    else {
+                        //        IsPageBreak = false;
+                        //    }
+                        //}
+                        //html += "</tbody>";
+
+                        //html += "<tr>";
+                        //html += " <td colspan='7' style='border-top:1px solid black'></td>";
+                        //html += "</tr>";
+                        //html += "<tr>";
+                        //html += "<td></td>";
+                        //html += "<td></td>";
+                        //html += "<td></td>";
+                        //html += "<td></td>";
+                        //html += " <td style='font-size:14px;'>Total Amt</td>";
+                        //html += " <td style='font-size:14px;'>" + HeaderTotal + ".00</td>";
+                        //html += "</tr>";
+                        //html += "<tr>";
+                        //html += "<tr>";
+                        //html += " <td colspan='7' style='border-top:1px solid black'></td>";
+                        //html += "</tr>";
+                        //html += "</table>";
+                        //html += "<div style='page-break-after: always;'></div>";
+                        HeaderTotal = 0;
+                        OrderPatientHeader += "   <table style='float:left;font-size:14px;width:30%;' class='OrederReprint'>";
+                        OrderPatientHeader += "<tr><td  style='width:156px !important;font-weight:bold;'>" + CorporateName + "</td>";
+                        OrderPatientHeader += "</tr>";
+                        OrderPatientHeader += "<tr><td  style='width:156px !important;font-weight:bold;'>" + Address + "</td></tr>";
+                        OrderPatientHeader += " </table>";
+                        OrderPatientHeader += "   <table style='float:left;font-size:14px;width:30%;' class='OrederReprint'>";
+                        OrderPatientHeader += "       <tr>";
+                        OrderPatientHeader += "         <td>Bill No</td>";
+                        OrderPatientHeader += "        <td>:</td>";
+                        OrderPatientHeader += "        <td style='font-size:14px;'>" + response.lstPatient[0].PatOrderID + " </td>";
+                        OrderPatientHeader += "    </tr>";
+                        OrderPatientHeader += " <tr><td>UHID No</td>";
+                        OrderPatientHeader += "    <td>:</td>";
+                        OrderPatientHeader += " <td style='font-size:14px;'>" + response.lstPatient[0].PatientID + "</td> </tr>";
+                        OrderPatientHeader += "      <td>Age  </td>";
+                        OrderPatientHeader += "      <td>:</td>";
+                        OrderPatientHeader += "     <td style='font-size:14px;'>" + response.lstPatient[0].Age + "/" + response.lstPatient[0].Gender + "</td>";
+                        OrderPatientHeader += " </tr> ";
+                        
+                        //OrderPatientHeader += "     <tr>  <td>Gender  </td>";
+                        //OrderPatientHeader += "      <td>:</td>";
+                        //OrderPatientHeader += "     <td style='font-size:14px;'>" + response.lstPatient[0].Gender + " </td>";
+                        //OrderPatientHeader += "  </tr>";
+                        //OrderPatientHeader += "  <tr>";
+                        //OrderPatientHeader += "      <td>Cell No  </td>";
+                        //OrderPatientHeader += "      <td>:</td>";
+                        //OrderPatientHeader += "     <td style='font-size:14px;'>" + response.lstPatient[0].MobileNumber + " </td>";
+                        //OrderPatientHeader += "  </tr>";
+                        OrderPatientHeader += " </table>";
+                        OrderPatientHeader += "   <table style='float: left;font-size:14px;width:40%;' class='OrederReprint'>";
+                        //OrderPatientHeader+="       <tr>";
+                        //OrderPatientHeader+="        <td colspan='3' style='font: bold; margin-top:-20px; font-size: 16px;font-family:" + font1 + ";'>*" + lstresult[0].PatientID + "*</td> "; //+ ds.Tables[0].Rows[0]["Lis_Patient_Id"].ToString() +
+                        //OrderPatientHeader+="    </tr>";
+
+                        OrderPatientHeader += "     <tr>";
+                        OrderPatientHeader += "        <td>Bill Date </td>";
+                        OrderPatientHeader += "       <td>:</td>";
+                        OrderPatientHeader += "     <td style='font-size:14px;'>" + response.lstPatient[0].BillDate + "</td>";
+                        OrderPatientHeader += "   </tr>";
+                        OrderPatientHeader += " <tr><td>Patient Name</td> ";
+                        OrderPatientHeader += "    <td>:</td>";
+                        OrderPatientHeader += " <td style='font-size:14px;'>" + response.lstPatient[0].FirstName + " " + response.lstPatient[0].SecondName + "</td> </tr>";
+                        //OrderPatientHeader += "   <tr>";
+                        //OrderPatientHeader += "    <td>Consultant Name</td>";
+                        //OrderPatientHeader += "    <td>:</td>";
+                        //OrderPatientHeader += "   <td style='font-size:14px;'>" + response.lstPatient[0].DoctorName + "</td>";
+                        //OrderPatientHeader += "  </tr>";
+                        OrderPatientHeader += "</table>";
+                        if (response.OrderDetails.length > 0) {
+                            /*    html += MainHeader;*/
+                            html += OrderPatientHeader;
+                            html += "<table style='font-size: 14px;font-weight: 500;width:100% !important;'>";
+                            /*  html += "<tr><td style='text-align: center;font-size: 16px;font-weight: 500;'>Detailed  Report</td ></tr>";*/
+                            html += "</table>";
+
+                            IsPageBreak = true;
+
+                            ReportDetailHeader += "<table style='width:100%;font-size: 14px;font-weight: 500;'>";
+                            ReportDetailHeader += "<thead>";
+                            ReportDetailHeader += "<tr><td colspan='5' style ='border-top:1px solid black'></td ></tr>";
+                            ReportDetailHeader += "<tr>";
+                            ReportDetailHeader += "<td style='font-weight:bold;'>S.No</td>";
+                            /*        ReportDetailHeader += "<td style='font-weight:bold;'>Bill No</td>";*/
+                            ReportDetailHeader += "<td style='font-weight:bold;'>Test Id</td>";
+                            ReportDetailHeader += "<td style='font-weight:bold;'>Test Name</td>";
+                            ReportDetailHeader += "<td style='font-weight:bold;'>Total Amount</td>";
+                            ReportDetailHeader += "</tr>";
+                            ReportDetailHeader += "<tr><td colspan='5' style ='border-top:1px solid black'></td ></tr>";
+                            ReportDetailHeader += "</thead>";
+                            ReportDetailHeader += "<tbody style='border-top: 100px solid transparent;'>";
+                            html += ReportDetailHeader;
+
+                            for (k = 0; k < response.OrderDetails.length; k++) {
+                                var SNo = response.OrderDetails[k].SNo;
+                                var OrderId = response.OrderDetails[k].OrderId;
+                                var TestId = response.OrderDetails[k].TestID;
+                                var TestName = response.OrderDetails[k].TestName;
+                                var Ord_nettotal = response.OrderDetails[k].Ordtotal;
+                                var Ord_Granddiscount = response.OrderDetails[k].Ord_Granddiscount;
+                                HeaderTotal = HeaderTotal + Ord_nettotal;
+                                html += "<tr><td>" + SNo + "</td>";
+                                /* html += "<td>" + OrderId + "</td>";*/
+                                html += "<td >" + TestId + "</td>";
+                                html += "<td>" + TestName + "</td>";
+                                html += "<td>" + Ord_nettotal + "</td>";
+                                html += "</tr>";
+                                if (LineHeight % 30 == 0 && LineHeight != 0) {
+                                    html += "</tbody>";
+                                    html += "</table>";
+                                    html += "<div style='page-break-after: always;'></div>";
+                                    html += MainHeader;
+                                    html += OrderPatientHeader;
+                                    html += ReportDetailHeader;
+                                    IsPageBreak = true;
+                                }
+                                else {
+                                    IsPageBreak = false;
+                                }
+
+                            }
+                            if (!IsPageBreak) {
+                                if (LineHeight % 25 == 0 && LineHeight != 0) {
+                                    html += "</tbody>";
+                                    html += "</table>";
+                                    html += "<div style='page-break-after: always;'></div>";
+                                    html += MainHeader;
+                                    html += OrderPatientHeader;
+                                    html += ReportDetailHeader;
+                                    IsPageBreak = true;
+                                }
+                            }
+                            html += "<tr>";
+                            html += " <td colspan='7' style='border-top:1px solid black'></td>";
+                            html += "</tr>";
+                            if (Ord_Granddiscount != 0 || Ord_Granddiscount != 0.00 || Ord_Granddiscount != "0.00") {
+                                html += "<tr>";
+                                html += "<td></td>";
+                                html += "<td></td>";
+                                HeaderTotal = HeaderTotal - Ord_Granddiscount;
+                                html += " <td style='font-size:14px;'>Discount Amt</td>";
+                                html += " <td style='font-size:14px;'>" + Ord_Granddiscount + ".00</td>";
+                                html += "</tr>";
+                            }
+                            html += "<tr>";
+                            html += "<td></td>";
+                            html += "<td></td>";
+                            html += " <td style='font-size:14px;'>Total Amt</td>";
+                            html += " <td style='font-size:14px;'>" + HeaderTotal + ".00</td>";
+                            html += "</tr>";
+                            html += "<tr>";
+                            html += "<tr>";
+                            html += " <td colspan='7' style='border-top:1px solid black'></td>";
+                            html += "</tr>";
+                        }
+                        //html += "<tr>";
+                        //html += "<td colspan='5' style='text-align:center;' >End Of Report</td>";
+                        //html += "</tr>";
+                        //html += "<tr>";
+                        //html += "<td colspan='5' style='border-top:1px dotted black;' ></td>";
+                        //html += "</tr>";
+                        html += "</table>";
+                        sessionStorage.setItem("PrintDetails", html);
+                        openRequestedOrderPrintPopup();
+
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+
+        /*    alert(BillNo);*/
+    }
+    function openRequestedOrderPrintPopup() {
+        var url = '@Url.Action("Print", "Home")';
+        window.open(url, '_blank');
+        sessionStorage.setItem("PrintDetails", "");
+    }
+    function SavedInvoiceSearcReferral() {
+        $("#txtSavedInvoiceSearchReferral").autocomplete({
+            source: function (request, response) {
+                $.ajax({
+                    url: rootUrl + "/api/CorporateMasterApi/GetReferralClaimSearch",
+                    type: "GET",
+                    data: {
+                        Search: request.term
+                    },
+                    dataType: "json",
+                    success: function (data) {
+                        response($.map(data, function (el) {
+                            return {
+                                label: el.CorporateName,
+                                value: el.CorporateId
+                            };
+                        }));
+                    }
+                });
+            },
+            focus: function (event, ui) {
+                event.preventDefault();
+                //$("#txtCity").val(ui.item.label);
+            },
+            select: function (event, ui) {
+                event.preventDefault();
+                $("#txtSavedInvoiceSearchReferral").val(ui.item.label);
+                $("#txtSavedInvoiceSearchReferralId").val(ui.item.value);
+                GetCorporateInvoiceMasterByHospital();
+            },
+            minLength: 0
+        });
+        $(".PackType").autocomplete("option", "appendTo", ".eventInsForm");
+    }
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+
+            return false;
+
+        return true;
+    }
+</script>
+<section class="content">
+    <div class="container-fluid">
+        <div class="row" style="margin-top: 7px;">
+            <div class="col-xs-3 col-sm-3 col-md-3" >
+                <input type="text" id="txtSavedInvoiceSearchReferral" onkeyup="SavedInvoiceSearcReferral();" autocomplete="off" placeholder="Search Referral" class="form-control" />
+                <input type="hidden" id="txtSavedInvoiceSearchReferralId" />
+            </div>
+            <div class="col-xs-1 col-sm-1 col-md-1">
+                <div>
+                    <label style=" margin-top: 5px;float:right;">
+                        From
+                    </label>
+                </div>
+            </div>
+            <div class="col-xs-3 col-sm-3 col-md-3">
+                <div>
+                    <div>
+                        <input id="txtSaveInvoiceFromDate" autocomplete="off" type="text" class="form-control" onchange="GetCorporateInvoiceMasterByHospital();" />
+
+                    </div>
+                </div>
+            </div>
+            <div class="col-xs-1 col-sm-1 col-md-1">
+                <div>
+                    <label style=" margin-top: 5px;float:right;">
+                        To
+                    </label>
+
+                </div>
+            </div>
+            <div class="col-xs-3 col-sm-3 col-md-3">
+                <div>
+                    <input type="text" id="txtSaveInvoiceTodate" autocomplete="off" class="form-control" onchange="GetCorporateInvoiceMasterByHospital();" />
+                </div>
+            </div>
+
+        </div>
+    
+        <div class="row">
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                <table id="tblSavedInvoice" class="table table-bordered table-striped" style="width: 100%; font-family:serif;">
+                    <thead>
+                        <tr>
+                            <th style="width: 2%;"></th>
+                            <th style="width: 5%;text-align:left;">S.NO</th>
+                            <th style="width: 15%;text-align:left;">Corporate Name</th>
+                            <th style="width: 10%;text-align:left;">Batch</th>
+                            <th style="width: 10%;text-align:left;">Batch Date</th>
+                            <th style="width: 10%;text-align:right;">Amount</th>
+                            <th style="width: 10%;text-align:left;">Status</th>
+                            <th style="width: 10%;text-align:center;">Print</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>

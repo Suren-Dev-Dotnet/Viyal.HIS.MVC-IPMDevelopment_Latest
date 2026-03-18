@@ -1,0 +1,423 @@
+﻿<script type="text/javascript">
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+
+            return false;
+
+        return true;
+    }
+    function ClaimSearchInsurance() {
+        $("#txtSearchInsurance").autocomplete({
+            source: function (request, response) {
+                $.ajax({
+                    url: rootUrl + "/api/GroupApi/GetAllGroupMasterBySearch",
+                    type: "GET",
+                    data: {
+                        Search: request.term,
+                        GroupTypeId: 2
+                    },
+                    dataType: "json",
+                    success: function (data) {
+                        response($.map(data, function (el) {
+                            return {
+                                label: el.GroupName,
+                                value: el.GroupId
+                            };
+                        }));
+                    }
+                });
+            },
+            focus: function (event, ui) {
+                event.preventDefault();
+            },
+            select: function (event, ui) {
+                event.preventDefault();
+                $("#txtSearchInsurance").val(ui.item.label);
+                $("#txtSearchInsuranceId").val(ui.item.value);
+                GetInsuranceInvoiceDueByID();
+            },
+            minLength: 0
+        });
+        $(".PackType").autocomplete("option", "appendTo", ".eventInsForm");
+    }
+    function GetInsuranceInvoiceDueByID() {
+        var from = $('#txtClaimFromDate').val();
+        var To = $('#txtClaimTodate').val();
+        var InsuranceId = $('#txtSearchInsuranceId').val();
+        if (InsuranceId != "") {
+            InsuranceId = parseFloat(InsuranceId);
+
+            $.ajax({
+                url: rootUrl + "/api/GroupApi/GetInsuranceInvoiceDueByID",
+                type: "GET",
+                data: {
+                    InsuranceID: InsuranceId,
+                    FromDate: from,
+                    ToDate: To
+                },
+                dataType: "json",
+                success: function (response) {
+                    var html = "";
+                    var bindhtml = "";
+                    var Sno = 0;
+                    bindhtml += "<option value='Cash'>Cash</option>";
+                    bindhtml += "<option value='Credit Card' >Credit Card</option>";
+                    bindhtml += "<option value='Debit Card' >Debit Card</option>";
+                    bindhtml += "<option value='Bank' >Bank/UPI</option>";
+                    bindhtml += "<option value='Cheque' >Cheque/Other Cards</option>";
+                    $("#tblInsSettlement tbody").empty();
+                    if (response.length > 0) {
+                        for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                            Sno = PCHeader + 1;
+                            var HIS_INS_ClaimBillNo = response[PCHeader].HIS_INS_ClaimBillNo;
+                            var HIS_INS_ClaimBillID = response[PCHeader].HIS_INS_ClaimBillID;
+                            var GroupName = response[PCHeader].GroupName;
+                            var HIS_INS_ClaimBillAmt = parseFloat(response[PCHeader].HIS_INS_ClaimBillAmt);
+                            var HIS_CreateDt = response[PCHeader].HIS_CreateDt;
+                            var HIS_CurrentPendingAmt = parseFloat(response[PCHeader].HIS_CurrentPendingAmt);
+                            var CurrentDate = response[PCHeader].CurrentDate;
+                            var HIS_INS_ClaimID = response[PCHeader].HIS_INS_ClaimID;
+                            var Status = "";
+                            if (HIS_INS_ClaimBillAmt === HIS_CurrentPendingAmt)
+                                Status = "Not Settled";
+                            else if (HIS_CurrentPendingAmt === 0)
+                                Status = "Settled";
+                            else if (HIS_INS_ClaimBillAmt !== HIS_CurrentPendingAmt)
+                                Status = "Partially Settled";
+                            var HIS_ClaimDeduction = response[PCHeader].HIS_ClaimDeduction;
+                            var HIS_ClaimWriteoff = response[PCHeader].HIS_ClaimWriteoff;
+                            var ReceviedAmt = HIS_INS_ClaimBillAmt - HIS_CurrentPendingAmt;
+                            var HIS_ReceiveClaimDate = response[PCHeader].HIS_ReceiveClaimDate;
+                            var HIS_TransReferenceNo = response[PCHeader].HIS_TransReferenceNo;
+                            var HIS_ClaimTransType = response[PCHeader].HIS_ClaimTransType;
+                            html += "<tr>";
+                            html += "<td >" + Sno + "</td>";//0
+                            html += "<td style='display:none;'>" + GroupName + "</td>";//1
+                            html += "<td >" + HIS_INS_ClaimBillID + "</td>";//2
+                            html += "<td >" + HIS_CreateDt + "</td>";//3
+                            html += "<td >" + HIS_INS_ClaimBillAmt + "</td>";//4
+                            html += "<td  class='DueCell'>" + HIS_CurrentPendingAmt + "</td>";//5
+                            if (HIS_CurrentPendingAmt === 0) {
+                                html += "<td ><input class='CollectCell form-control'  value='" + ReceviedAmt + "' disabled  style='width:100px;' type=\"Text\" onkeypress='return isNumberKey(event)' onchange='DueAmountChecking(this);'></td>";//6
+                                html += "<td ><input  value='" + HIS_ClaimDeduction + "' disabled style='width:100px;' class='form-control' type=\"Text\" onkeypress='return isNumberKey(event)' onchange='TDSChanging(this);'></td>";//7
+                                html += "<td ><input  value='" + HIS_ClaimWriteoff + "' disabled  style='width:100px;' class='form-control' type=\"Text\" onkeypress='return isNumberKey(event)' onchange='WriteOffChanges(this);'></td>";//8
+                                html += "<td >0</td>";//9
+                                html += "<td><input type=\"date\" disabled style='width:140px;' class='form-control' data-date-format='DD/MM/YYYY' disabled value='" + HIS_ReceiveClaimDate + "' max='" + CurrentDate + "'></td>";//10
+                                var DropdownOptions = SelectedTransValue(HIS_ClaimTransType);
+                                html += "<td><select id='ddlRefDoctor' disabled style='width:100px;' class='form-control'>" + DropdownOptions + "</select></td>";//11
+                                html += "<td><input  value='" + HIS_TransReferenceNo + "' disabled  style='width:100px;' class='form-control' type=\"Text\"></td>";//12
+                                html += "<td style='display:none;'>" + HIS_INS_ClaimID + "</td>";//13
+                                html += "<td>" + Status + "</td>";//14
+                                html += "</tr>";
+                            }
+                            else {
+                                html += "<td ><input class='CollectCell form-control'  value=''  style='width:100px;' type=\"Text\" onkeypress='return isNumberKey(event)' onchange='DueAmountChecking(this);'></td>";//6
+                                html += "<td ><input  value='' style='width:100px;' class='form-control' type=\"Text\" onkeypress='return isNumberKey(event)' onchange='TDSChanging(this);'></td>";//7
+                                html += "<td ><input  value=''  style='width:100px;' class='form-control' type=\"Text\" onkeypress='return isNumberKey(event)' onchange='WriteOffChanges(this);'></td>";//8
+                                html += "<td ></td>";//9
+                                html += "<td><input type=\"date\" style='width:140px;' class='form-control' data-date-format='DD/MM/YYYY' value='" + CurrentDate + "' max='" + CurrentDate + "'></td>";//10
+                                html += "<td><select id='ddlRefDoctor' style='width:100px;' class='form-control'>" + bindhtml + "</select></td>";//11
+                                html += "<td><input  class='form-control' value='' type=\"Text\"></td>";//12
+                                html += "<td style='display:none;'>" + HIS_INS_ClaimID + "</td>";//13
+                                html += "<td>" + Status + "</td>";//14
+                                html += "</tr>";
+                            }
+
+
+                        }
+                        $("#tblInsSettlement tbody").append(html);
+                        var priceCells = document.getElementsByClassName("DueCell"); //returns a list with all the elements that have class 'priceCell'
+                        var Subtotal = 0;
+                        //loop over the cells array and add to total price
+                        for (var i = 0; i < priceCells.length; i++) {
+                            var thisPrice = parseFloat(priceCells[i].innerHTML); //get inner text of this cell in number format
+                            Subtotal = Subtotal + thisPrice;
+                        };
+                        Subtotal = Subtotal.toFixed(2);
+                        $("#lblTotalClaimBillDue").text("Total Due Amount " + Subtotal);
+                        $("#txtClaimFromDate").val(response[0].HIS_CreateDt);
+                    }
+                    else {
+                        html += "<tr>";
+                        html += "<td style='text-align:center;' colspan='15'>No Records Found</td>";
+                        html += "</tr>";
+                        $("#tblInsSettlement tbody").append(html);
+                    }
+                }
+            });
+        }
+    }
+    function DueAmountChecking(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var ReceviedAmt = row.cells[6].getElementsByTagName("input")[0].value;
+        if (ReceviedAmt !== "") {
+            var DueAmount = parseFloat(row.cells[5].innerHTML);
+            ReceviedAmt = parseFloat(row.cells[6].getElementsByTagName("input")[0].value);
+            if (ReceviedAmt > DueAmount) {
+                row.cells[6].getElementsByTagName("input")[0].value = "";
+                row.cells[6].getElementsByTagName("input")[0].focus();
+                alert('Collected Amount shall not be more than Due Amount! ');
+            }
+            else {
+                var BalanceAmt = 0;
+                var DueAmount = parseFloat(row.cells[5].innerHTML);
+                ReceviedAmt = parseFloat(row.cells[6].getElementsByTagName("input")[0].value);
+                BalanceAmt = DueAmount - ReceviedAmt;
+                row.cells[9].innerHTML = BalanceAmt;
+            }
+        }
+        var priceCells = document.getElementsByClassName("CollectCell"); //returns a list with all the elements that have class 'priceCell'
+        var Subtotal = 0;
+        if (priceCells.length > 0) {
+            for (var i = 0; i < priceCells.length; i++) {
+                if (priceCells[i].value != "") {
+                    var thisPrice = parseFloat(priceCells[i].value); //get inner text of this cell in number format
+                    Subtotal = Subtotal + thisPrice;
+                }
+            };
+            Subtotal = Subtotal.toFixed(2);
+            if (Subtotal.length > 0) {
+                $("#lblTotalClaimBillCollect").text("Total Collected Amount " + Subtotal);
+            }
+            else {
+                $("#lblTotalClaimBillCollect").text("Total Collected Amount " + "0.00");
+            }
+        }
+        TDSChanging(SelectedRow);
+    }
+    function TDSChanging(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var DueAmount = parseFloat(row.cells[5].innerHTML);
+        var ReceviedAmt = row.cells[6].getElementsByTagName("input")[0].value;
+        if (ReceviedAmt !== "")
+            ReceviedAmt = parseFloat(row.cells[6].getElementsByTagName("input")[0].value);
+        else
+            ReceviedAmt = 0;
+        var TDSAmount = row.cells[7].getElementsByTagName("input")[0].value;
+        if (TDSAmount !== "")
+            TDSAmount = parseFloat(row.cells[7].getElementsByTagName("input")[0].value);
+        else
+            TDSAmount = 0;
+        var WriteOff = row.cells[8].getElementsByTagName("input")[0].value;
+        if (WriteOff !== "")
+            WriteOff = parseFloat(row.cells[8].getElementsByTagName("input")[0].value);
+        else
+            WriteOff = 0;
+        var BalanceAmt = 0;
+        BalanceAmt = DueAmount - TDSAmount - ReceviedAmt - WriteOff;
+        if (BalanceAmt >= 0) {
+            row.cells[9].innerHTML = BalanceAmt;
+        }
+        else {
+            alert('TDS Amount shall not be more than Due Amount! ');
+            row.cells[7].getElementsByTagName("input")[0].value = 0;
+            BalanceAmt = DueAmount - ReceviedAmt - WriteOff;
+            row.cells[9].innerHTML = BalanceAmt;
+        }
+
+    }
+    function WriteOffChanges(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var DueAmount = parseFloat(row.cells[5].innerHTML);
+        var ReceviedAmt = row.cells[6].getElementsByTagName("input")[0].value;
+        if (ReceviedAmt !== "")
+            ReceviedAmt = parseFloat(row.cells[6].getElementsByTagName("input")[0].value);
+        else
+            ReceviedAmt = 0;
+        var TDSAmount = row.cells[7].getElementsByTagName("input")[0].value;
+        if (TDSAmount !== "")
+            TDSAmount = parseFloat(row.cells[7].getElementsByTagName("input")[0].value);
+        else
+            TDSAmount = 0;
+        var WriteOff = row.cells[8].getElementsByTagName("input")[0].value;
+        if (WriteOff !== "")
+            WriteOff = parseFloat(row.cells[8].getElementsByTagName("input")[0].value);
+        else
+            WriteOff = 0;
+        var BalanceAmt = 0;
+        BalanceAmt = DueAmount - WriteOff - TDSAmount - ReceviedAmt;
+        if (BalanceAmt >= 0) {
+            row.cells[9].innerHTML = BalanceAmt;
+        }
+        else {
+            alert('WirteOff Amount shall not be more than Due Amount! ');
+            row.cells[8].getElementsByTagName("input")[0].value = 0;
+            BalanceAmt = DueAmount - TDSAmount - ReceviedAmt;
+            row.cells[9].innerHTML = BalanceAmt;
+        }
+    }
+    function UpdateInsuranceInvoice() {
+        var tbl12 = document.getElementById("tblInsSettlement");
+        var PickArray = new Array();
+        var row12 = tbl12.rows.length;
+        for (k = 1; k < row12; k++) {
+            var sval12 = tbl12.rows[k];
+            var CollectedAmount = sval12.cells[6].getElementsByTagName("input")[0].value;
+            var Status = sval12.cells[14].innerHTML;
+            if (Status !== "Settled" && CollectedAmount !== "") {
+
+                var ReceviedAmt = sval12.cells[6].getElementsByTagName("input")[0].value;
+                if (ReceviedAmt !== "")
+                    ReceviedAmt = parseFloat(sval12.cells[6].getElementsByTagName("input")[0].value);
+                else
+                    ReceviedAmt = 0;
+
+                var TDSAmount = sval12.cells[7].getElementsByTagName("input")[0].value;
+                if (TDSAmount !== "")
+                    TDSAmount = parseFloat(sval12.cells[7].getElementsByTagName("input")[0].value) + ReceviedAmt;
+                else
+                    TDSAmount = 0;
+
+                var WriteOff = sval12.cells[8].getElementsByTagName("input")[0].value;
+                if (WriteOff !== "")
+                    WriteOff = parseFloat(sval12.cells[8].getElementsByTagName("input")[0].value) + TDSAmount;
+                else
+                    WriteOff = 0;
+                var BalanceAmt = sval12.cells[9].innerHTML;
+                if (BalanceAmt !== "")
+                    BalanceAmt = parseFloat(sval12.cells[9].innerHTML);
+                else
+                    BalanceAmt = 0;
+                var objDetails = new Object();
+                objDetails.ClaimID = parseFloat(sval12.cells[13].innerHTML);
+                objDetails.CollectedAmt = ReceviedAmt;
+                objDetails.TDSAmt = TDSAmount;
+                objDetails.WriteOff = WriteOff;
+                objDetails.BalanceAmt = BalanceAmt;
+                objDetails.TransDate = sval12.cells[10].getElementsByTagName("input")[0].value;
+                objDetails.TransType = sval12.cells[11].getElementsByTagName("select")[0].value;
+                objDetails.TransRef = sval12.cells[12].getElementsByTagName("input")[0].value;
+                PickArray.push(objDetails);
+            }
+        }
+        $.ajax({
+            url: rootUrl + "/api/GroupApi/UpdateInsuranceInvoice",
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(PickArray),
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                GetInsuranceInvoiceDueByID();
+                alert(data);
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return false;
+    }
+    function SelectedTransValue(Type) {
+        var bindhtml = "";
+        if (Type === "Cash") {
+            bindhtml += "<option value='Cash' selected>Cash</option>";
+            bindhtml += "<option value='Credit Card' >Credit Card</option>";
+            bindhtml += "<option value='Debit Card' >Debit Card</option>";
+            bindhtml += "<option value='Bank' >Bank</option>";
+            bindhtml += "<option value='Cheque' >Cheque</option>";
+        }
+        else if (Type === "Credit Card") {
+            bindhtml += "<option value='Cash'>Cash</option>";
+            bindhtml += "<option value='Credit Card' selected>Credit Card</option>";
+            bindhtml += "<option value='Debit Card' >Debit Card</option>";
+            bindhtml += "<option value='Bank' >Bank</option>";
+            bindhtml += "<option value='Cheque' >Cheque</option>";
+        }
+        else if (Type === "Debit Card") {
+            bindhtml += "<option value='Cash'>Cash</option>";
+            bindhtml += "<option value='Credit Card' >Credit Card</option>";
+            bindhtml += "<option value='Debit Card' selected>Debit Card</option>";
+            bindhtml += "<option value='Bank' >Bank</option>";
+            bindhtml += "<option value='Cheque' >Cheque</option>";
+        }
+        else if (Type === "Bank") {
+            bindhtml += "<option value='Cash'>Cash</option>";
+            bindhtml += "<option value='Credit Card' >Credit Card</option>";
+            bindhtml += "<option value='Debit Card' >Debit Card</option>";
+            bindhtml += "<option value='Bank' selected>Bank</option>";
+            bindhtml += "<option value='Cheque' >Cheque</option>";
+        }
+        else if (Type === "Cheque") {
+            bindhtml += "<option value='Cash'>Cash</option>";
+            bindhtml += "<option value='Credit Card' >Credit Card</option>";
+            bindhtml += "<option value='Debit Card' >Debit Card</option>";
+            bindhtml += "<option value='Bank' >Bank</option>";
+            bindhtml += "<option value='Cheque' selected>Cheque</option>";
+        }
+        else {
+            bindhtml += "<option value='Cash'>Cash</option>";
+            bindhtml += "<option value='Credit Card' >Credit Card</option>";
+            bindhtml += "<option value='Debit Card' >Debit Card</option>";
+            bindhtml += "<option value='Bank' >Bank</option>";
+            bindhtml += "<option value='Cheque' >Cheque</option>";
+        }
+        return bindhtml;
+    }
+</script>
+
+<section class="content">
+    <br />
+    <div class="container-fluid">
+        <div class="row shadow-lg p-3 mb-4 bg-white rounded">
+            <div class="col-4">
+                <label>
+                    Insurance Name
+                </label>
+                <input type="text" id="txtSearchInsurance" onkeyup="ClaimSearchInsurance();" autocomplete="off" placeholder="Search Insurance" class="form-control" />
+                <input type="hidden" id="txtSearchInsuranceId" />
+            </div>
+            <div class="col-3">             
+                    <label>
+                        From
+                    </label>                   
+                        <input id="txtClaimFromDate" onchange="GetInsuranceInvoiceDueByID();" autocomplete="off" type="text" class="form-control" />                    
+            </div>
+            <div class="col-3">
+                <label>
+                    To
+                </label>
+ 
+                    <input type="text" onchange="GetInsuranceInvoiceDueByID();" id="txtClaimTodate" autocomplete="off" class="form-control" />              
+            </div>
+        </div>
+
+        <div class="table-responsive table-wrap shadow-lg p-3 mb-4 bg-white rounded">
+                <table id="tblInsSettlement" class="table">
+                    <thead>
+                        <tr>
+                            <th >S.No</th>
+                            <th style="display:none;">Company Name</th>
+                            <th >Bill No</th>
+                            <th >Date</th>
+                            <th >Amount</th>
+                            <th >Due</th>
+                            <th >Collected</th>
+                            <th >TDS</th>
+                            <th >Write Off</th>
+                            <th >Balance</th>
+                            <th >Collected Date</th>
+                            <th >Transction</th>
+                            <th >Referance</th>
+                            <th >Status</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+        <div class="row">
+            <div class="col-2">
+                
+                    <button class="btn btn-outline-primary" onclick="UpdateInsuranceInvoice();">Save</button>
+               
+            </div>
+            <div class="col-4">
+                <span style="padding-top: 7px;color:darkgreen"></span>
+                <label id="lblTotalClaimBillCollect" style="padding-top: 7px;color:darkgreen;"></label>
+            </div>
+            <div class="col-4">
+                <span style="padding-top: 7px;color:darkgreen"></span>
+                <label id="lblTotalClaimBillDue" style="padding-top: 7px;color:darkred;"></label>
+            </div>
+        </div>
+    </div>
+</section>

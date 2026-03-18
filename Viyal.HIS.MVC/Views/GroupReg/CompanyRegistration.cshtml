@@ -1,0 +1,2363 @@
+﻿@{
+    ViewData["Title"] = "Company Registration";
+}
+@using Syncfusion.EJ2
+@using Newtonsoft.Json
+@using Syncfusion.EJ2.Navigations;
+@using Microsoft.AspNetCore.Http
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+
+    .require {
+        color: red;
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+    table {
+        width: 100%;
+    }
+
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+    }
+
+    #Grouppartitioned {
+        padding-left: 5px;
+        letter-spacing: 1.6em;
+        text-align: left;
+    }
+
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB;
+        color: white;
+    }
+
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+
+    .field {
+        font-family: "Inter", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .field:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+
+    .credit {
+        margin-left: 10%;
+        height: 45px;
+        padding: 5px;
+    }
+
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+
+    .service {
+        padding: 2.5px;
+        width: 15%;
+    }
+
+    .service1 {
+        padding: 2.5px;
+        width: 5%;
+    }
+
+    .total {
+        border-color: #80808030;
+        margin-bottom: 3px;
+        width: 70px;
+        text-align: right;
+        margin-left: 60px;
+    }
+
+    .discount {
+        height: 24px;
+        width: 56px;
+        margin-left: -60px;
+        margin-top: 9px;
+        padding: 0px;
+    }
+
+    .calculation {
+        height: 25px;
+        width: 56px;
+        text-align: right;
+        margin-left: -140px;
+        margin-top: -12px;
+        position: absolute;
+    }
+
+    .discountamt {
+        border-color: #80808030;
+        margin-bottom: 0px;
+        width: 70px;
+        text-align: right;
+        margin-left: -86px;
+        position: absolute;
+        margin-top: -16px;
+    }
+
+    .roundoff {
+        border-color: #80808030;
+        margin-bottom: 0px;
+        width: 70px;
+        text-align: right;
+        margin-top: 0px;
+        margin-left: 60px
+    }
+
+    .refund {
+        border-color: #80808030;
+        margin-bottom: 0px;
+        width: 70px;
+        text-align: right;
+        margin-left: 106px;
+        margin-top: 3px;
+    }
+
+    .save {
+        margin-top: 14px;
+        position: absolute;
+    }
+
+    .deleteicon {
+        width: 32px;
+        height: 32px;
+        cursor: pointer;
+    }
+
+    .test {
+        width: 100%;
+    }
+
+    .rows {
+        width: 80px;
+    }
+
+    .sub-discount {
+        padding: 2.5px;
+        width: 20%;
+        text-align: center;
+    }
+
+    .checked {
+        height: 20px;
+        width: 20px;
+        vertical-align: central;
+        margin-top: 5px;
+        margin: 0 auto;
+        display: block;
+        text-align: center;
+    }
+
+    .otpbox {
+        min-width: 100%;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .qtybox {
+        width: 100px;
+    }
+
+    .totalamt {
+        float: right;
+    }
+</style>
+<script>
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 32 && (charCode < 48 || charCode > 57))
+            return false;
+        return true;
+    }
+    function isNumber(evt) {
+        var theEvent = evt || window.event;
+        var key = theEvent.keyCode || theEvent.which;
+        key = String.fromCharCode(key);
+        if (key.length == 0) return;
+        var regex = /^[0-9/]+$/;
+        if (!regex.test(key)) {
+            theEvent.returnValue = false;
+            if (theEvent.preventDefault) theEvent.preventDefault();
+        }
+    }
+    function isNumeric(n) {
+        return !isNaN(parseFloat(n)) && isFinite(n);
+    }
+</script>
+<script type="text/javascript"> 
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        BindTitle();
+        BindGender();
+
+        $('#divPlaceOrder').hide();
+        $('#divSaveAll').hide();
+    });
+    function BindTitle() {
+        $.ajax({
+            url: rootUrl + "/Patient/GetSalutaions",
+            type: "GET",
+            contentType: "application/json; charset=utf-8",
+            dataType: 'json',
+            success: function (response) {
+                $("#drpTitle").empty();
+                $.each(response, function (key, value) {
+                    $("#drpTitle").append($("<option></option>").val(value.SeqId).html(value.Title));
+                });
+                GenderMapping();
+            },
+            failure: function (response) {
+                alert(response);
+            },
+            error: function (response) {
+                alert(response);
+            }
+        });
+    }
+    function BindGender() {
+        $.ajax({
+            url: rootUrl + "/Patient/GetAllGender",
+            type: "GET",
+            contentType: "application/json; charset=utf-8",
+            dataType: 'json',
+            success: function (response) {
+                $("#txtGender").append($("<option></option>").val("").html("--Select--"));
+                $.each(response, function (key, value) {
+                    $("#txtGender").append($("<option></option>").val(value.Gender).html(value.Gender));
+                });
+            },
+            failure: function (response) {
+                alert(response);
+            },
+            error: function (response) {
+                alert(response);
+            }
+        });
+    }
+    function BindDraftPatient() {
+        try {
+            var GroupId = $("#hidCompanyID").val();
+            if (GroupId != "") {
+                GroupId = parseFloat(GroupId);
+                $.ajax({
+                    url: rootUrl + "/api/Patient/GetDraftPatientByCompany?GroupId=" + GroupId,
+                    type: "GET",
+                    contentType: "application/json; charset=utf-8",
+                    dataType: 'json',
+                    success: function (response) {
+                        $("#tblSelectedPatient tbody").empty();
+                        if (response.length > 0) {
+                            for (a = 0; a < response.length; a++) {
+                                BindPatientListTable(response[a]);
+                            }
+                        }
+                    },
+                    failure: function (response) {
+                        alert(response);
+                    },
+                    error: function (response) {
+                        alert(response);
+                    }
+                });
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function GenderMapping() {
+        var titleId = document.getElementById("drpTitle").value;
+        $.ajax({
+            url: rootUrl + "/Patient/GetGenderBySalutaions?TitleId=" + titleId + "",
+            type: "GET",
+            contentType: "application/json; charset=utf-8",
+            dataType: 'json',
+            success: function (response) {
+                if (response.length > 0) {
+                    var Gender = response[0].Gender;
+                    var GenderId = response[0].GenderId;
+                    if (Gender != null) {
+                        $("#txtGender").val(GenderId);
+                        setSelectedIndex(document.getElementById("txtGender"), Gender);
+                    }
+                    else {
+                        $("#txtGender").val('');
+                    }
+                }
+            },
+        });
+    }
+    function setSelectedIndex(s, v) {
+        try {
+            for (var i = 0; i < s.options.length; i++) {
+                if (s.options[i].text == v) {
+                    s.options[i].selected = true;
+                    return;
+                }
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function OnChangePackage(args) {
+        var ServiceName = document.getElementById('txtPackageHeader').ej2_instances[0];
+        var TestId = ServiceName.value;
+        ServiceName.autofill = args.checked;
+        if (TestId > 0) {
+            var arg = TestId;
+            $.ajax({
+                url: rootUrl + "/Order/GetOrderTestByPackageID/?PakckageID=" + arg + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: OnPackageSuccess,
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function SearchPreferredName() {
+        $("#txtServiceName").autocomplete({
+            source: function (request, response) {
+                $.ajax({
+                    url: "/api/OrderApi/GetOrderTestBySearch",
+                    type: "GET",
+                    data: {
+                        Search: request.term,
+                    },
+                    dataType: "json",
+                    success: function (data) {
+                        response($.map(data, function (el) {
+                            return {
+                                label: el.TestName,
+                                value: el.TestId
+                            };
+                        }));
+                    }
+                });
+            },
+            focus: function (event, ui) {
+                event.preventDefault();
+                $("#txtServiceName").val(ui.item.label);
+            },
+            select: function (event, ui) {
+                $("#txtServiceName").val(ui.item.label);
+                $("#txtService").val(ui.item.value);
+                $("#divPlaceOrder").show();
+                $("#divSaveAll").show();
+                var Testid = ui.item.value;
+                var tblOrder = document.getElementById("tblOrder");
+                var rowtblOrder = tblOrder.rows.length;
+                if (rowtblOrder == 2) {
+                    $('#ddlDiscountType').prop("disabled", false);
+                    $('#txtRateValue').prop("disabled", false);
+                }
+                OnServiceChange(Testid);
+                return false;
+            },
+            minLength: 0
+        });
+    }
+    function OnServiceChange(TestId) {
+        var CompanyID = $("#hidCompanyID").val();
+        if (CompanyID == "") {
+            CompanyID = 0;
+        }
+        else {
+            CompanyID = parseInt(CompanyID);
+        }
+        if (TestId > 0 && CompanyID > 0) {
+            var arg = TestId;
+            $.ajax({
+                url: rootUrl + "/api/OrderApi/GetCompanyOrderByTestID",
+                type: 'GET',
+                data: {
+                    TestId: arg,
+                    CompanyID: CompanyID
+                },
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: OnsuccessOrderTestChange,
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function OnsuccessOrderTestChange(response) {
+        if (response.Test.length > 0) {
+            var html = "";
+            var GroupId = $("#hidCompanyID").val();
+            if (GroupId == "") {
+                GroupId = 0;
+            }
+            else {
+                GroupId = parseFloat(GroupId);
+            }
+            for (PCHeader = 0; PCHeader < response.Test.length; PCHeader++) {
+                var TestId = response.Test[PCHeader].TestId;
+                var $tr = $('#tblOrder tr[data-id="' + TestId + '"]');
+                if ($tr.length === 0) {
+                    var TotalDiscountAmt = $("#txtRateValue").val();
+                    var CheckedBill = $("#chkCreditBill").prop('checked');
+                    var TestName = response.Test[PCHeader].TestName;
+                    var TestRateCommon = response.Test[PCHeader].TestRateCommon;
+                    var ServiceName = response.Test[PCHeader].ServiceName;
+                    var TypeImageUrl = response.Test[PCHeader].TypeImageUrl;
+                    var QTY_Enable = response.Test[PCHeader].QTY_Enable;
+                    var RATE_Enable = response.Test[PCHeader].RATE_Enable;
+                    var IsPreDocRate = response.Test[PCHeader].IsPreDocRate;
+                    var IsRefDocRate = response.Test[PCHeader].IsRefDocRate;
+                    var RefDoctorAmt = response.Test[PCHeader].RefDoctorAmt;
+                    var PreDoctorAmt = response.Test[PCHeader].PreDoctorAmt;
+                    var HospitalRate = response.Test[PCHeader].HospitalRate;
+                    var bindhtml = "";
+                    if (response.Doctor.length > 0) {
+                        bindhtml += "<option value='" + 0 + "' >--Select--</option>";
+                        for (i = 0; i < response.Doctor.length; i++) {
+                            var DoctorID = parseInt(response.Doctor[i].DoctorSeqID);
+                            var DoctorName = response.Doctor[i].DoctorName;
+                            bindhtml += "<option value='" + DoctorID + "' >" + DoctorName + "</option>";
+                        }
+                    }
+                    html += "<tr data-id=\"" + TestId + "\"><td>" + TestName + "</td>";//0
+                    html += "<td style='display:none;'>" + TestId + "</td>";//1
+                    if (IsRefDocRate == true)
+                        html += "<td><select class='form-control field test' id='ddlRefDoctor'>" + bindhtml + "</select></td>";//2
+                    else
+                        html += "<td><select class='form-control field test' id='ddlRefDoctor' disabled>" + bindhtml + "</select></td>";//2
+                    if (IsPreDocRate == true)
+                        html += "<td><select class='form-control field' id='ddlPreDoctor'>" + bindhtml + "</select></td>";//3
+                    else
+                        html += "<td><select class='form-control field' id='ddlPreDoctor' disabled>" + bindhtml + "</select></td>";//3
+                    html += "<td style='text-align:center;'><input class='form-control field checked' style='text-align:center;' type=\"checkbox\"></td>";//4
+                    if (QTY_Enable == true)//5
+                        html += "<td><input class='form-control field qtybox' value='1'type=\"Text\" onchange='QtyChange(this);' onkeypress='return isNumberKey(event)'></td>";
+                    else
+                        html += "<td><input  class='form-control field qtybox' disabled  value='1' type=\"Text\"  onkeypress='return isNumberKey(event)'></td>";
+                    if (RATE_Enable == true)//6
+                        html += "<td><input  class='form-control field qtybox' value='" + TestRateCommon + "' type=\"Text\" onchange='RateChange(this);' onkeypress='return isNumberKey(event)'></td>";
+                    else
+                        html += "<td><input  class='form-control field qtybox' disabled value='" + TestRateCommon + "' type=\"Text\" readonly></td>";
+                    html += "<td  class='priceCell'>" + TestRateCommon + "</td>";//7
+                    if (TotalDiscountAmt == "0" || TotalDiscountAmt == "") {
+                        if (CheckedBill == true || GroupId > 0) {
+                            html += "<td class='d-flex'><Select class='rows form-control field' disabled onchange='DiscountCalculate(this);'><option Value='PER'>PER</option><option Value='LS'>LS</option></Select>&nbsp;&nbsp;&nbsp";
+                            html += "<input disabled  class='rows form-control field' type=\"Text\" onkeypress='return isNumberKey(event)' onchange='DiscountCalculate(this);'></td>";
+                        }
+                        else {
+                            html += "<td class='d-flex'><Select class='rows form-control field' onchange='DiscountCalculate(this);'><option Value='PER'>PER</option><option Value='LS'>LS</option></Select>&nbsp;&nbsp;&nbsp";
+                            html += "<input  type=\"Text\" class='rows form-control field' onkeypress='return isNumberKey(event)' onchange='DiscountCalculate(this);'></td>";
+                        }
+                    }
+                    else {
+                        html += "<td ><Select disabled class='rows form-control field' onchange='DiscountCalculate(this);'><option Value='PER'>PER</option><option Value='LS'>LS</option></Select>&nbsp;&nbsp;&nbsp";
+                        html += "<input disabled class='rows form-control field'   type=\"Text\" onkeypress='return isNumberKey(event)' onchange='DiscountCalculate(this);'></td>";
+                    }
+                    html += "<td class='DiscountCelll' >0</td>";
+                    html += "<td >" + TestRateCommon + "</td>";
+                    html += "<td style='text-align: center;'>";
+                    html += "<img src='../Images/Delete-32.png' class='deleteicon' title='Delete' onclick='return DeleteOrdersRow(this)'>";
+                    html += "</td>";
+                    html += "<td style='display:none;'>" + ServiceName + "</td>";
+                    html += "<td style='display:none;'>" + IsPreDocRate + "</td>";
+                    html += "<td style='display:none;'>" + IsRefDocRate + "</td>";
+                    html += "<td style='display:none;'>" + RefDoctorAmt + "</td>";
+                    html += "<td style='display:none;'>" + PreDoctorAmt + "</td>";
+                    html += "<td style='display:none;'>" + HospitalRate + "</td>";
+                    html += "</tr>";
+                    $tr = $('#tblOrder tr[data-id="' + TestId + '"]');
+                    $("#tblOrder tbody").append(html);
+                    html = "";
+                }
+            }
+            var priceCells = document.getElementsByClassName("priceCell"); //returns a list with all the elements that have class 'priceCell'
+            var Subtotal = 0;
+            //loop over the cells array and add to total price
+            for (var i = 0; i < priceCells.length; i++) {
+                var thisPrice = parseFloat(priceCells[i].innerHTML); //get inner text of this cell in number format
+                Subtotal = Subtotal + thisPrice;
+            };
+            Subtotal = Subtotal.toFixed(2);
+            $("#txtSubTotal").val(Subtotal);
+            $("#lbltotalvalue").text(Subtotal);
+            if (TotalDiscountAmt != "0" && TotalDiscountAmt != "") {
+                var CalculationType = $("#ddlDiscountType").val();
+                var Amount = $("#txtSubTotal").val();
+                var PrecentageValue = $("#txtRateValue").val();
+                if (CalculationType === "PER") {
+                    var PrecResult = percentage(PrecentageValue, Amount);
+                    $("#txtDiscountAmt").val(PrecResult);
+                    var NetAmount = Amount - PrecResult;
+                    var NetValue = 0;
+                    var RoundOff = 0;
+                    if (GroupId > 0) {
+                        NetValue = NetAmount;
+                    }
+                    else {
+                        NetValue = Math.round(NetAmount).toFixed(2);
+                        RoundOff = NetAmount - NetValue;
+                        RoundOff = Math.abs(RoundOff);
+                        RoundOff = RoundOff.toFixed(2);
+                    }
+                    $('#txtRoundOff').val(RoundOff);
+                    $("#txtNetTotal").val(NetValue);
+                }
+                else {
+                    var PrecResult = Amount - PrecentageValue;
+                    $("#txtDiscountAmt").val(PrecentageValue);
+                    var NetValue = 0;
+                    var RoundOff = 0;
+                    if (GroupId > 0) {
+                        NetValue = PrecResult;
+                    }
+                    else {
+                        NetValue = Math.round(PrecResult).toFixed(2);
+                        RoundOff = PrecResult - NetValue;
+                        RoundOff = Math.abs(RoundOff);
+                        RoundOff = RoundOff.toFixed(2);
+                    }
+                    $('#txtRoundOff').val(RoundOff);
+                    $("#txtNetTotal").val(NetValue);
+                }
+            }
+            else {
+                var DicountCell = document.getElementsByClassName("DiscountCelll");
+                var discountTotal = 0;
+                var thisPrice = 0;
+                for (var i = 0; i < DicountCell.length; i++) {
+                    thisPrice = parseFloat(DicountCell[i].innerHTML); //get inner text of this cell in number format
+                    discountTotal = discountTotal + thisPrice;
+                };
+                discountTotal = discountTotal.toFixed(2);
+                $("#txtDiscountAmt").val(discountTotal);
+                var NetTotal = Subtotal - discountTotal;
+                var NetValue = 0;
+                var RoundOff = 0;
+                if (GroupId > 0) {
+                    NetValue = NetTotal;
+                }
+                else {
+                    NetValue = Math.round(NetTotal).toFixed(2);
+                    RoundOff = NetTotal - NetValue;
+                    RoundOff = Math.abs(RoundOff);
+                    RoundOff = RoundOff.toFixed(2);
+                }
+                $('#txtRoundOff').val(RoundOff);
+                $("#txtNetTotal").val(NetValue);
+            }
+            document.getElementById('txtServiceName').value = '';
+            document.getElementById('txtServiceName').focus();
+        }
+        return false;
+    }
+    function percentage(percent, total) {
+        return ((percent / 100) * total).toFixed(2)
+    }
+    function DiscountCalculate(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var CalculationType = row.cells[8].getElementsByTagName("select")[0].value;
+        var Amount = row.cells[7].innerHTML.replace(/ +/g, "");
+        var PrecentageValue = row.cells[8].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        $("#txtCurrentDue").val(0);
+        Calculation(CalculationType, Amount, PrecentageValue, row);
+        document.getElementById('txtServiceName').text = "";
+        document.getElementById('txtServiceName').value = "";
+        document.getElementById('txtServiceName').focus();
+        var Gridtable = document.getElementById("tblOrder");
+        var GridRowCount = Gridtable.rows.length;
+        if (GridRowCount > 0) {
+            for (var i = 2; i < GridRowCount; i++) {
+                var DiscountAmt = Gridtable.rows[i].cells[8].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+                if (DiscountAmt == 0 || DiscountAmt == null || DiscountAmt == '' || DiscountAmt == "0") {
+                    document.getElementById("txtDiscountAmt").disabled = false;
+                    document.getElementById("txtRateValue").disabled = false;
+                    document.getElementById("ddlDiscountType").disabled = false;
+                }
+                else {
+                    document.getElementById("txtDiscountAmt").disabled = true;
+                    document.getElementById("txtRateValue").disabled = true;
+                    document.getElementById("ddlDiscountType").disabled = true;
+                    return;
+                }
+            }
+        }
+    }
+    function Calculation(DiscountType, Amount, PrecentageValue, row) {
+        var CurrentDue = 0;
+        if (CurrentDue == "" || CurrentDue == '' || CurrentDue == null)
+            CurrentDue = 0;
+        else
+            CurrentDue = parseFloat(CurrentDue);
+        var GroupId = $("#hidCompanyID").val();
+        if (GroupId == "") {
+            GroupId = 0;
+        }
+        else {
+            GroupId = parseInt(GroupId);
+        }
+        if (DiscountType === "PER") {
+            if (Amount.length > 0 && PrecentageValue.length > 0) {
+                if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                    if (parseFloat(PrecentageValue) <= 100) {
+                        var PrecResult = percentage(PrecentageValue, Amount);
+                        row.cells[9].innerHTML = PrecResult;
+                        var NetAmount = (Amount - PrecResult);
+                        NetAmount = Math.round((NetAmount + Number.EPSILON) * 100) / 100;
+                        row.cells[10].innerHTML = NetAmount;
+                    }
+                    else {
+                        alert('Discount % shall not be more than 100% Or the total value of the Service');
+                    }
+                }
+            }
+            else {
+                row.cells[9].innerHTML = 0;
+                row.cells[10].innerHTML = Amount;
+            }
+        }
+        else {
+            if (Amount.length > 0 && PrecentageValue.length > 0) {
+                if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                    if (parseFloat(PrecentageValue) <= parseFloat(Amount)) {
+                        var PrecResult = Amount - PrecentageValue;
+                        row.cells[9].innerHTML = PrecentageValue;
+                        var NetAmount = (Amount - PrecentageValue);
+                        NetAmount = Math.round((NetAmount + Number.EPSILON) * 100) / 100;
+                        row.cells[10].innerHTML = NetAmount;
+                    }
+                    else {
+                        alert('Discount % shall not be more than 100% Or the total value of the Service');
+                    }
+                }
+            }
+            else {
+                row.cells[9].innerHTML = 0;
+                Amount = Math.round((Amount + Number.EPSILON) * 100) / 100;
+                row.cells[10].innerHTML = Amount;
+            }
+        }
+        var priceCells = document.getElementsByClassName("priceCell"); //returns a list with all the elements that have class 'priceCell'
+        var Subtotal = 0;
+        //loop over the cells array and add to total price
+        for (var i = 0; i < priceCells.length; i++) {
+            var thisPrice = parseFloat(priceCells[i].innerHTML); //get inner text of this cell in number format
+            Subtotal = Subtotal + thisPrice;
+        };
+        Subtotal = Math.round((Subtotal + Number.EPSILON) * 100) / 100;
+        //Subtotal = Subtotal.toFixed(2);
+        $("#txtSubTotal").val(Subtotal);
+        $("#lbltotalvalue").val(Subtotal);
+        var TotalDiscountAmt = $("#txtRateValue").val();
+        if (TotalDiscountAmt != "0" && TotalDiscountAmt != "") {
+            var CalculationType = $("#ddlDiscountType").val();
+            var Amount = $("#txtSubTotal").val();
+            var PrecentageValue = $("#txtRateValue").val();
+            if (CalculationType === "PER") {
+                var PrecResult = percentage(PrecentageValue, Amount);
+                $("#txtDiscountAmt").val(PrecResult);
+                var NetAmount = (Amount - PrecResult);
+                var NetValue = 0;
+                var RoundOff = 0;
+                if (GroupId > 0) {
+                    NetValue = Math.round((NetAmount + Number.EPSILON) * 100) / 100;
+                }
+                else {
+                    NetValue = Math.round(NetAmount + Number.EPSILON);
+                    RoundOff = NetAmount - NetValue;
+                    RoundOff = Math.abs(RoundOff);
+                    RoundOff = Math.round((RoundOff + Number.EPSILON) * 100) / 100;
+                }
+                $("#txtRoundOff").val(RoundOff);
+                $("#txtNetTotal").val(NetValue);
+            }
+            else {
+                var PrecResult = (Amount - PrecentageValue);
+                $("#txtDiscountAmt").val(PrecentageValue);
+                var NetValue = 0;
+                var RoundOff = 0;
+                if (GroupId > 0) {
+                    NetValue = Math.round((PrecResult + Number.EPSILON) * 100) / 100;
+                }
+                else {
+                    NetValue = Math.round(PrecResult + Number.EPSILON);
+                    RoundOff = PrecResult - NetValue;
+                    RoundOff = Math.abs(RoundOff);
+                    RoundOff = Math.round((RoundOff + Number.EPSILON) * 100) / 100;
+                }
+                $("#txtRoundOff").val(RoundOff);
+                $("#txtNetTotal").val(NetValue);
+            }
+        }
+        else {
+            var DicountCell = document.getElementsByClassName("DiscountCelll");
+            var discountTotal = 0;
+            for (var i = 0; i < DicountCell.length; i++) {
+                var thisPrice = parseFloat(DicountCell[i].innerHTML); //get inner text of this cell in number format
+                discountTotal = discountTotal + thisPrice;
+            };
+            discountTotal = Math.round((discountTotal + Number.EPSILON) * 100) / 100;
+            $("#txtDiscountAmt").val(discountTotal);
+            var NetTotal = (Subtotal - discountTotal);
+            var NetValue = 0;
+            var RoundOff = 0;
+            if (GroupId > 0) {
+                NetValue = Math.round((NetTotal + Number.EPSILON) * 100) / 100;
+            }
+            else {
+                NetValue = Math.round(NetTotal + Number.EPSILON);
+                RoundOff = NetTotal - NetValue;
+                RoundOff = Math.abs(RoundOff);
+                RoundOff = Math.round((RoundOff + Number.EPSILON) * 100) / 100;
+            }
+            $("#txtRoundOff").val(RoundOff);
+            $("#txtNetTotal").val(NetValue);
+        }
+    }
+    function QtyChange(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var Qty = row.cells[5].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        var Rate = row.cells[6].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        if (isNumeric(Qty) && isNumeric(Rate)) {
+            var ToatalAmt = Qty * Rate;
+            ToatalAmt = Math.round((ToatalAmt + Number.EPSILON) * 100) / 100;
+            row.cells[7].innerHTML = ToatalAmt;
+        }
+        var CalculationType = row.cells[8].getElementsByTagName("select")[0].value;
+        var Amount = row.cells[7].innerHTML.replace(/ +/g, "");
+        var PrecentageValue = row.cells[8].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        Calculation(CalculationType, Amount, PrecentageValue, row);
+        TotalCalculation();
+    }
+    function RateChange(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var Qty = row.cells[5].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        var Rate = row.cells[6].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        if (isNumeric(Qty) && isNumeric(Rate)) {
+            var ToatalAmt = Qty * Rate;
+            ToatalAmt = Math.round((ToatalAmt + Number.EPSILON) * 100) / 100;
+            row.cells[7].innerHTML = ToatalAmt;
+        }
+        var CalculationType = row.cells[8].getElementsByTagName("select")[0].value;
+        var Amount = row.cells[7].innerHTML.replace(/ +/g, "");
+        var PrecentageValue = row.cells[8].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        $("#txtCurrentDue").val(0);
+        Calculation(CalculationType, Amount, PrecentageValue, row);
+        TotalCalculation();
+    }
+    function DeleteOrdersRow(SelectedRow) {
+        var myrow = SelectedRow.parentNode.parentNode;
+        var rowIndex = myrow.rowIndex;
+        var GroupId = $("#hidCompanyID").val();
+        if (GroupId == "") {
+            GroupId = 0;
+        }
+        else {
+            GroupId = parseInt(GroupId);
+        }
+        document.getElementById("tblOrder").deleteRow(myrow.rowIndex);
+        var rowCount = document.getElementById("tblOrder").tBodies.length;
+        if (rowCount > 0) {
+            var priceCells = document.getElementsByClassName("priceCell"); //returns a list with all the elements that have class 'priceCell'
+            var Subtotal = 0;
+            //loop over the cells array and add to total price
+            for (var i = 0; i < priceCells.length; i++) {
+                var thisPrice = parseFloat(priceCells[i].innerHTML); //get inner text of this cell in number format
+                Subtotal = Subtotal + thisPrice;
+            };
+            Subtotal = Math.round((Subtotal + Number.EPSILON) * 100) / 100;
+            $("#txtSubTotal").val(Subtotal);
+            $("#lbltotalvalue").text(Subtotal);
+            var DicountCell = document.getElementsByClassName("DiscountCelll");
+            var discountTotal = 0;
+            for (var i = 0; i < DicountCell.length; i++) {
+                var thisPrice = parseFloat(DicountCell[i].innerHTML); //get inner text of this cell in number format
+                discountTotal = discountTotal + thisPrice;
+            };
+            discountTotal = Math.round((discountTotal + Number.EPSILON) * 100) / 100;
+            $("#txtDiscountAmt").val(discountTotal);
+            var NetTotal = Subtotal - discountTotal;
+            var NetValue = 0;
+            var RoundOff = 0;
+            if (GroupId > 0) {
+                NetValue = Math.round((NetTotal + Number.EPSILON) * 100) / 100;
+            }
+            else {
+                NetValue = Math.round(NetTotal + Number.EPSILON);
+                RoundOff = NetTotal - NetValue;
+                RoundOff = Math.abs(RoundOff);
+                RoundOff = Math.round((RoundOff + Number.EPSILON) * 100) / 100;
+            }
+            $('#txtRoundOff').val(RoundOff);
+            $("#txtNetTotal").val(NetValue);
+        }
+        else {
+            $("#txtSubTotal").val('0.00');
+            $("#lbltotalvalue").val('0.00');
+            $("#txtDiscountAmt").val('0.00');
+            $("#txtNetTotal").val('0.00');
+        }
+        TotalDiscountCalculation();
+        return false;
+    }
+    function TotalCalculationChange(ControlValue) {
+        var RECIEVEDAMT = 0;
+        var Currentpendingamount = 0;
+        var RECIEVEDAMT = 0;
+        var OP_Current_Refund = 0;
+        var OP_Old_Refund = parseFloat($("#lblRefundAmount").text());
+        var OP_Old_Due = parseFloat($("#lblCurrentAmount").text());
+        var PENDINGTOPAY = 0;
+        var Currentpendingamount = 0;
+        var OP_Current_Refund = 0;
+        var CashReceivedAmt = 0;
+        var DebitCardAmt = 0;
+        var CreditCardAmt = 0;
+        var ThroughBankAmt = 0;
+        var ChequeAmt = 0;
+        if ($("#txtCashAmt").val().length > 0)
+            CashReceivedAmt = $("#txtCashAmt").val();
+        if ($("#txtDebitCardAmt").val().length > 0)
+            DebitCardAmt = $("#txtDebitCardAmt").val();
+        if ($("#txtCreditCardAmt").val().length > 0)
+            CreditCardAmt = $("#txtCreditCardAmt").val();
+        if ($("#txtBankAmt").val().length > 0)
+            ThroughBankAmt = $("#txtBankAmt").val();
+        if ($("#txtChequeAmt").val().length > 0)
+            ChequeAmt = $("#txtChequeAmt").val();
+        var Ord_nettotal = $("#txtNetTotal").val();
+        var RECIEVEDAMT = parseFloat(CashReceivedAmt) + parseFloat(DebitCardAmt) + parseFloat(ThroughBankAmt) + parseFloat(ChequeAmt) + parseFloat(CreditCardAmt);
+        if (RECIEVEDAMT > Ord_nettotal) {
+            var id = $(ControlValue).attr("id");
+            document.getElementById(id).value = 0.00;
+            alert('Recieved Amount  shall not be more than Net Total Payable');
+        }
+        else {
+            Currentpendingamount = Ord_nettotal - RECIEVEDAMT;
+            Currentpendingamount = parseFloat(Currentpendingamount);
+            Currentpendingamount = Math.round((Currentpendingamount + Number.EPSILON) * 100) / 100;
+            $("#txtCurrentDue").val(Currentpendingamount);
+            $("#lblRefundAmount").text(0);
+            OP_Old_Due = '' + OP_Old_Due;
+        }
+    }
+    function TotalCalculation() {
+        var RECIEVEDAMT = 0;
+        var Currentpendingamount = 0;
+        var RECIEVEDAMT = 0;
+        var OP_Current_Refund = 0;
+        var OP_Old_Refund = parseFloat($("#lblRefundAmount").text());
+        var OP_Old_Due = parseFloat($("#lblCurrentAmount").text());
+        var PENDINGTOPAY = 0;
+        var Currentpendingamount = 0;
+        var OP_Current_Refund = 0;
+        var CashReceivedAmt = 0;
+        var DebitCardAmt = 0;
+        var CreditCardAmt = 0;
+        var ThroughBankAmt = 0;
+        var ChequeAmt = 0;
+        if ($("#txtCashAmt").val().length > 0)
+            CashReceivedAmt = $("#txtCashAmt").val();
+        if ($("#txtDebitCardAmt").val().length > 0)
+            DebitCardAmt = $("#txtDebitCardAmt").val();
+        if ($("#txtCreditCardAmt").val().length > 0)
+            CreditCardAmt = $("#txtCreditCardAmt").val();
+        if ($("#txtBankAmt").val().length > 0)
+            ThroughBankAmt = $("#txtBankAmt").val();
+        if ($("#txtChequeAmt").val().length > 0)
+            ChequeAmt = $("#txtChequeAmt").val();
+        var Ord_nettotal = $("#txtNetTotal").val();
+        var RECIEVEDAMT = parseFloat(CashReceivedAmt) + parseFloat(DebitCardAmt) + parseFloat(ThroughBankAmt) + parseFloat(ChequeAmt) + parseFloat(CreditCardAmt);
+        if (RECIEVEDAMT > Ord_nettotal) {
+            alert('Recieved Amount  shall not be more than Net Total Payable');
+        }
+        else {
+            Currentpendingamount = Ord_nettotal - RECIEVEDAMT;
+            Currentpendingamount = parseFloat(Currentpendingamount);
+            Currentpendingamount = Math.round((Currentpendingamount + Number.EPSILON) * 100) / 100;
+            $("#txtCurrentDue").val(Currentpendingamount);
+            $("#lblRefundAmount").text(0);
+            OP_Old_Due = '' + OP_Old_Due;
+        }
+    }
+    function TotalDiscountCalculation() {
+        var CurrentDue = 0;
+        if (CurrentDue == "" || CurrentDue == '' || CurrentDue == null)
+            CurrentDue = 0;
+        else
+            CurrentDue = parseFloat(CurrentDue);
+        var GroupId = $("#hidCompanyID").val();
+        if (GroupId == "") {
+            GroupId = 0;
+        }
+        else {
+            GroupId = parseInt(GroupId);
+        }
+        var CalculationType = $("#ddlDiscountType").val();
+        var Amount = $("#txtSubTotal").val();
+        var PrecentageValue = $("#txtRateValue").val();
+        if (CalculationType === "PER") {
+            if (Amount.length > 0 && PrecentageValue.length > 0) {
+                if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                    if (parseFloat(PrecentageValue) <= 100) {
+                        var PrecResult = percentage(PrecentageValue, Amount);
+                        $("#txtDiscountAmt").val(PrecResult);
+                        var NetAmount = (Amount - PrecResult);
+                        var NetValue = 0;
+                        var RoundOff = 0;
+                        if (GroupId > 0) {
+                            NetValue = Math.round((NetAmount + Number.EPSILON) * 100) / 100;
+                        }
+                        else {
+                            NetValue = Math.round(NetAmount + Number.EPSILON);
+                            RoundOff = NetAmount - NetValue;
+                            RoundOff = Math.abs(RoundOff);
+                            RoundOff = Math.round((RoundOff + Number.EPSILON) * 100) / 100;
+                        }
+                        $("#txtRoundOff").val(RoundOff);
+                        $("#txtNetTotal").val(NetValue);
+                    }
+                    else {
+                        alert('Discount % shall not be more than 100% Or the total value of the Service');
+                    }
+                }
+            }
+            else {
+                var SubTot = $("#txtSubTotal").val();
+                var DueTot = 0;
+                if (SubTot.length > 0 && DueTot.length > 0) {
+                    var NetTotal = parseFloat(SubTot) + parseFloat(DueTot);
+                    var DiscountAmt = parseFloat($("#txtDiscountAmt").val());
+                    var Value = NetTotal - DiscountAmt;
+                    var NetValue = 0;
+                    var RoundOff = 0;
+                    if (GroupId > 0) {
+                        NetValue = Math.round((Value + Number.EPSILON) * 100) / 100;
+                    }
+                    else {
+                        NetValue = Math.round(Value + Number.EPSILON);
+                        RoundOff = Value - NetValue;
+                        RoundOff = Math.abs(RoundOff);
+                        RoundOff = Math.round((RoundOff + Number.EPSILON) * 100) / 100;
+                    }
+                    $("#txtRoundOff").val(RoundOff);
+                    $("#txtNetTotal").val(NetValue);
+                }
+                else {
+                    if (SubTot == "" || SubTot == null || SubTot == '')
+                        SubTot = 0;
+                    if (DueTot == "" || DueTot == null || DueTot == '')
+                        DueTot = 0;
+                    var NetTotal = parseFloat(SubTot) + parseFloat(DueTot);
+                    var DiscountAmt = parseFloat($("#txtDiscountAmt").val());
+                    var Value = NetTotal - DiscountAmt;
+                    var NetValue = 0;
+                    var RoundOff = 0;
+                    if (GroupId > 0) {
+                        NetValue = Math.round((Value + Number.EPSILON) * 100) / 100;
+                    }
+                    else {
+                        NetValue = Math.round(Value + Number.EPSILON);
+                        RoundOff = Value - NetValue;
+                        RoundOff = Math.abs(RoundOff);
+                        RoundOff = Math.round((RoundOff + Number.EPSILON) * 100) / 100;
+                    }
+                    $("#txtRoundOff").val(RoundOff);
+                    $("#txtNetTotal").val(NetValue);
+                }
+            }
+        }
+        else {
+            if (Amount.length > 0 && PrecentageValue.length > 0) {
+                if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                    if (parseFloat(PrecentageValue) <= parseFloat(Amount)) {
+                        var PrecResult = (Amount - PrecentageValue);
+                        $("#txtDiscountAmt").val(PrecentageValue);
+                        var NetValue = 0;
+                        var RoundOff = 0;
+                        if (GroupId > 0) {
+                            NetValue = Math.round((PrecResult + Number.EPSILON) * 100) / 100;
+                        }
+                        else {
+                            NetValue = Math.round(PrecResult + Number.EPSILON);
+                            RoundOff = PrecResult - NetValue;
+                            RoundOff = Math.abs(RoundOff);
+                            RoundOff = Math.round((RoundOff + Number.EPSILON) * 100) / 100;
+                        }
+                        $("#txtRoundOff").val(RoundOff);
+                        $("#txtNetTotal").val(NetValue);
+                    }
+                    else {
+                        alert('Discount % shall not be more than 100% Or the total value of the Service');
+                    }
+                }
+            }
+            else {
+                var SubTot = $("#txtSubTotal").val();
+                var DueTot = 0;
+                if (SubTot.length > 0 && DueTot.length > 0) {
+                    var NetTotal = parseFloat(SubTot) + parseFloat(DueTot);
+                    var DiscountAmt = parseFloat($("#txtDiscountAmt").val());
+                    var Value = NetTotal - DiscountAmt;
+                    var NetValue = 0;
+                    var RoundOff = 0;
+                    if (GroupId > 0) {
+                        NetValue = Math.round((Value + Number.EPSILON) * 100) / 100;
+                    }
+                    else {
+                        NetValue = Math.round(Value + Number.EPSILON);
+                        RoundOff = Value - NetValue;
+                        RoundOff = Math.abs(RoundOff);
+                        RoundOff = Math.round((RoundOff + Number.EPSILON) * 100) / 100;
+                    }
+                    $("#txtRoundOff").val(RoundOff);
+                    $("#txtNetTotal").val(NetValue);
+                }
+                else {
+                    if (SubTot == "" || SubTot == null || SubTot == '')
+                        SubTot = 0;
+                    if (DueTot == "" || DueTot == null || DueTot == '')
+                        DueTot = 0;
+                    var NetTotal = parseFloat(SubTot) + parseFloat(DueTot);
+                    var DiscountAmt = parseFloat($("#txtDiscountAmt").val());
+                    var Value = NetTotal - DiscountAmt;
+                    var NetValue = 0;
+                    var RoundOff = 0;
+                    if (GroupId > 0) {
+                        NetValue = Math.round((Value + Number.EPSILON) * 100) / 100;
+                    }
+                    else {
+                        NetValue = Math.round(Value + Number.EPSILON);
+                        RoundOff = Value - NetValue;
+                        RoundOff = Math.abs(RoundOff);
+                        RoundOff = Math.round((RoundOff + Number.EPSILON) * 100) / 100;
+                    }
+                    $("#txtRoundOff").val(RoundOff);
+                    $("#txtNetTotal").val(NetValue);
+                }
+            }
+        }
+        var Gridtable = document.getElementById("tblOrder");
+        var GridRowCount = Gridtable.rows.length;
+        if (GridRowCount > 0) {
+            for (var i = 2; i < GridRowCount; i++) {
+                if (PrecentageValue != "" && PrecentageValue != "0") {
+                    Gridtable.rows[i].cells[8].getElementsByTagName("select")[0].disabled = true;
+                    Gridtable.rows[i].cells[8].getElementsByTagName("input")[0].disabled = true;
+                }
+                else {
+                    Gridtable.rows[i].cells[8].getElementsByTagName("select")[0].disabled = false;
+                    Gridtable.rows[i].cells[8].getElementsByTagName("input")[0].disabled = false;
+                }
+            }
+        }
+    }
+    function SearchGroupMasterForMapping() {
+        try {
+            var SearchText = $("#txtSearchCompany").val();
+            var GroupTypeId = 1;
+            if (SearchText != "") {
+                $("#txtSearchCompany").autocomplete({
+                    source: function (request, response) {
+                        $.ajax({
+                            url: rootUrl + "/api/GroupApi/GetAllGroupMasterBySearch",
+                            type: "GET",
+                            data: {
+                                Search: request.term,
+                                GroupTypeId: GroupTypeId
+                            },
+                            dataType: "json",
+                            success: function (data) {
+                                response($.map(data, function (el) {
+                                    return {
+                                        label: el.GroupName,
+                                        value: el.GroupId,
+                                        lable1: el.GroupCreditLimit,
+                                        lable2: el.GroupEmailId,
+                                        lable3: el.GroupReversedCreditLimit
+                                    };
+                                }));
+                            }
+                        });
+                    },
+                    focus: function (event, ui) {
+                        event.preventDefault();
+                    },
+                    select: function (event, ui) {
+                        $("#txtSearchCompany").val(ui.item.label);
+                        $("#hideGroupEmailId").val(ui.item.lable2);
+                        $("#hidGroupLimit").val(ui.item.lable1);
+                        $("#hidCompanyID").val(ui.item.value);
+                        $("#lblCompanyName").text(ui.item.label);
+
+                        var CreditLimtAmt = parseFloat(ui.item.lable1);
+                        var CompanyId = parseFloat(ui.item.value);
+                        var CreditLimtAmt = parseFloat(ui.item.lable1);
+                        var RevisedCreditLimtAmt = parseFloat(ui.item.lable3);
+                        if (RevisedCreditLimtAmt >= CreditLimtAmt) {
+                            $("#hidGroupLimit").val(RevisedCreditLimtAmt);
+                            GetGroupCompanyLimitDetails(CompanyId, RevisedCreditLimtAmt);
+                        }
+                        else {
+                            $("#hidGroupLimit").val(CreditLimtAmt);
+                            GetGroupCompanyLimitDetails(CompanyId, CreditLimtAmt);
+                        }
+                        BindDraftPatient();
+                        return false;
+                    },
+                    minLength: 0
+                });
+            }
+            else {
+                $("#hidCompanyID").val(0);
+                $("#lblCompanyName").text("");
+                $("#tblSelectedPatient tbody").empty();
+                $("#tblAllPatientList tbody").empty();
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function SearchPatient() {
+        try {
+            var SearchText = $("#txtSearchPatient").val();
+            var GroupId = $("#hidCompanyID").val();
+            if (GroupId == "") {
+                GroupId = 0;
+                alert("Please Choose Any Company");
+                $("#txtSearchPatient").val("");
+                return false;
+            }
+            else
+                GroupId = parseFloat(GroupId);
+            if (SearchText != "" && GroupId > 0) {
+                $("#txtSearchPatient").autocomplete({
+                    source: function (request, response) {
+                        $.ajax({
+                            url: rootUrl + "/api/Patient/GetPatientByCompanyId",
+                            type: "GET",
+                            data: {
+                                Search: SearchText,
+                                GroupId: GroupId
+                            },
+                            dataType: "json",
+                            success: function (data) {
+                                response($.map(data, function (el) {
+                                    return {
+                                        label: el.PatientConsolidated,
+                                        value: el.PatSeqID,
+                                        patientId: el.PatientID,
+                                        name: el.PatientName,
+                                        gender: el.Gender,
+                                        ageYear: el.AgeYear,
+                                        age: el.Age,
+                                        mobileno: el.MobileNumber,
+                                        staffId: el.StaffID,
+                                        department: el.StaffDepartment
+                                    };
+                                }));
+                            }
+                        });
+                    },
+                    focus: function (event, ui) {
+                        event.preventDefault();
+                    },
+                    select: function (event, ui) {
+                        var PatSeqID = ui.item.value;
+                        var PatientID = ui.item.patientId;
+                        var PatientName = ui.item.name;
+                        var Gender = ui.item.gender;
+                        var Age = ui.item.age;
+                        var AgeYear = ui.item.ageYear;
+                        var MobileNo = ui.item.mobileno;
+                        var StaffID = ui.item.staffId;
+                        var StaffDepartment = ui.item.department;
+                        var Patient = new Object();
+                        Patient.PatSeqID = parseFloat(PatSeqID);
+                        Patient.PatientID = PatientID;
+                        Patient.Title = "0";
+                        Patient.PatientName = PatientName;
+                        Patient.Gender = Gender;
+                        Patient.AgeYear = parseInt(AgeYear);
+                        Patient.Age = Age;
+                        Patient.MobileNumber = MobileNo;
+                        Patient.StaffID = StaffID;
+                        Patient.StaffDepartment = StaffDepartment;
+                        Patient.PatientType = "Old";
+                        SavePatientAsDraft(Patient);
+                        $("#txtSearchPatient").val("");
+                        return false;
+                    },
+                    minLength: 0
+                });
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function SavePatientAsDraft(GroupReg) {
+        try {
+            var GroupId = $("#hidCompanyID").val();
+            if (GroupId != "") {
+                GroupId = parseFloat(GroupId);
+                GroupReg.CompanyID = GroupId;
+                GroupReg.AgeYear = parseInt(GroupReg.AgeYear);
+                $.ajax({
+                    url: "/api/Patient/GroupPatientDraft",
+                    type: 'post',
+                    contentType: "application/json; charset=utf-8",
+                    data: JSON.stringify(GroupReg),
+                    dataType: "json",
+                    beforeSend: function () { $("#loading").css("display", "block"); },
+                    success: function (data) {
+                        if (data > 0) {
+                            GroupReg.DraftID = data;
+                            BindPatientListTable(GroupReg);
+                        }
+                    },
+                    complete: function () { $("#loading").css("display", "none"); }
+                });
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function BindPatientListTable(patient) {
+        try {
+            var html = "";
+            var table = document.getElementById("tblSelectedPatient");
+            var Sno = table.tBodies[0].childElementCount;
+            Sno += 1;
+            var $tr = $('#tblSelectedPatient tr[data-id="' + patient.PatSeqID + '"]');
+            if ($tr.length === 0 || patient.PatSeqID == 0) {
+                var GenderImageUrl = '';
+                if (patient.Gender == 'Male')
+                    GenderImageUrl = "/images/MALE.png";
+                else if (patient.Gender == 'Female')
+                    GenderImageUrl = "/images/FEMALE.png";
+                else if (patient.Gender == 'Transgender')
+                    GenderImageUrl = "/images/OTHERS.png";
+                html += "<tr data-id=\"" + patient.PatSeqID + "\">";
+                html += "<td style='display:none;'>" + patient.PatSeqID + "</td>"; //0
+                html += "<td>" + Sno + "</td>"; //1
+                html += "<td style='display:none;'>" + patient.Title + "</td>";//2
+                html += "<td>" + patient.PatientID + "</td>";//3
+                html += "<td>" + patient.PatientName + "</td>";//4
+                //html += "<td style='display:none;'>" + patient.Gender + "</td>";
+                html += "<td id='genderCell' Data-Gender='" + patient.Gender + "'> <img src='" + GenderImageUrl + "' alt = 'Gender Image' class='deleteicon' title='" + patient.Gender + "'> </td>";//5
+                html += "<td>" + patient.AgeYear + "</td>";//6
+                html += "<td>" + patient.MobileNumber + "</td>";//7
+                html += "<td>" + patient.StaffID + "</td>"; //8
+                html += "<td>" + patient.StaffDepartment + "</td>"; //9
+                html += "<td style='text-align:center;' ><img src='/images/Delete-32.png' onclick='DeletePatient(this);' class='deleteicon' title='Delete' /></td>"; //10
+                html += "<td style='display:none;'  >" + patient.PatientType + "</td>"; //11
+                html += "<td style='display:none;'  >" + patient.DraftID + "</td>"; //12
+                html += "</tr>";
+            }
+            else {
+                alert("Patient Already Exists");
+            }
+            $("#tblSelectedPatient tbody").append(html);
+        }
+        catch (e) { console.log(e); }
+    }
+    function AddNewPatientToList() {
+        try {
+            var GroupId = $("#hidCompanyID").val();
+            if (GroupId == "") {
+                GroupId = 0;
+                alert("Please Choose Any Company");
+                return false;
+            }
+            else
+                GroupId = parseFloat(GroupId);
+            var Title = $("#drpTitle").val();
+            var PatientName = $("#txtPatientName").val();
+            var Gender = $("#txtGender").val();
+            var AgeYear = $("#txtAgeYear").val();
+            var StaffID = $("#txtStaffID").val();
+            var StaffDepartment = $("#txtStaffDepartment").val();
+            var MobileNo = $("#txtMobileNo").val();
+            if (Title == "" || PatientName == "" || Gender == "" || AgeYear == "" || StaffDepartment == "" || MobileNo == "") {
+                alert("Please Enter All Mandatory Fields");
+                return false;
+            }
+            else {
+                var Patient = new Object();
+                Patient.PatSeqID = 0;
+                Patient.Title = Title;
+                Patient.PatientID = "New";
+                Patient.PatientName = PatientName;
+                Patient.Gender = Gender;
+                Patient.AgeYear = AgeYear;
+                Patient.Age = AgeYear;
+                Patient.MobileNumber = parseFloat(MobileNo);
+                Patient.StaffID = StaffID;
+                Patient.StaffDepartment = StaffDepartment;
+                Patient.PatientType = "New";
+                SavePatientAsDraft(Patient);
+                ClearAddPatient();
+                $("#modal-AddNewPatient").modal('hide');
+            }
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function ClearAddPatient() {
+        try {
+            $("#txtPatientName").val('');
+            $("#txtAgeYear").val('');
+            $("#txtStaffID").val('');
+            $("#txtStaffDepartment").val('');
+            $("#txtMobileNo").val('');
+        }
+        catch (e) { console.log(e); }
+    }
+    function GetGroupCompanyLimitDetails(CompanyId, CreditLimtAmt) {
+        try {
+            if (CompanyId != "") {
+                CompanyId = parseFloat(CompanyId);
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetCompanyBillValueByCompanyId/?CompanyId=" + CompanyId,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: false,
+                    success: function (response) {
+                        if (response.CreaditLimit > 0) {
+                            var data = parseFloat(response.CreaditLimit);
+                            var Per = ((data / CreditLimtAmt) * 100).toFixed(2);
+                            Per = parseFloat(Per);
+                            var CreditLimit = "true";
+                            if (Per >= 100 && CreditLimit == "true") {
+                                if (response.Status === "No") {
+                                    $("#lblCreditLimitAuth").text("You dont have access to send OTP");
+                                    $("#btnOtpYes").hide();
+                                    $("#modal-OTPGroupGeneration").modal();
+                                }
+                                else {
+                                    $("#lblCreditLimitAuth").text("");
+                                    $("#btnOtpYes").show();
+                                    $("#modal-OTPGroupGeneration").modal();
+                                }
+                            }
+                            else {
+                                document.getElementById("divGroupreverseclaim").hidden = true;
+                                document.getElementById("divEnterGroupOTP").hidden = true;
+                                document.getElementById("txtSearchPatient").disabled = false;
+                            }
+                            var Availability = CreditLimtAmt - data;
+                            $('#lblAvailability').text(Availability);
+                            $('#lblUsed').text(data);
+                            $('#lblCreditValue').text(CreditLimtAmt);
+                            $('#divCompany').prop("hidden", false);
+                            $('#txtGrpCreditValue').val(CreditLimtAmt);
+                        }
+                        else {
+                            $('#lblAvailability').text(0);
+                            $('#lblUsed').text(0);
+                            $('#lblCreditValue').text(0);
+                            $('#divCompany').prop("hidden", true);
+                        }
+                    }
+                });
+            }
+            else {
+                $('#txtGrpCreditValue').val(0);
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function GetPatientByID() {
+        var PatientID = document.getElementById('txtPatientID').ej2_instances[0].value;
+        $.ajax({
+            url: rootUrl + "/api/IPAdmissionApi/ChekPatientAdmitornot/?PatientId=" + PatientID,
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    var bedId = response[0].HIS_M_BEDDESC;
+                    document.getElementById('txtPatientID').ej2_instances[0].value = "";
+                    alert("Patient Is In IP Bed No:" + bedId);
+                }
+                else {
+                    document.getElementById('txtPatientID').ej2_instances[0].value = PatientID;
+                    GetPatientDetailesById(PatientID);
+                    OnChkCompanyPatientChange();
+                    document.getElementById('Emrdialog').ej2_instances[0].hide();
+                }
+            }
+        });
+    }
+    function onCreate() {
+        document.getElementById("txtPatientID").addEventListener("click", openPopup);
+    }
+    function actionComplete(e) {
+        if (this.suggestionCount) {
+            e.result = e.result.slice(0, this.suggestionCount)
+        }
+    }
+    function filtering(args) {
+        var dataSource;
+        new ej.data.DataManager({ url: "/api/Patient/GetPatientIDList/", adaptor: new ej.data.WebApiAdaptor }).executeQuery(new ej.data.Query().where('PatientID', 'Contains', args.text, true)).then((e) => {
+            dataSource = e.result;
+            var dropdown_query = new ej.data.Query();
+            if (args.text !== '') {
+                dropdown_query = dropdown_query.where('PatientID', 'Contains', args.text, true);
+                args.updateData(dataSource, dropdown_query);
+            } else {
+                args.updateData(dataSource);
+            }
+        });
+    }
+    function onfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('DoctorName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.Doctor)), query);
+    }
+    function onDoctorSelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('Doctor').ej2_instances[0].inputElement.value = '';
+            });
+        }
+    }
+    function OnConsultingDoctorClose(args) {
+        this.focusOut();
+    }
+    function OnFocusDoctor(args) {
+        this.showPopup();
+    }
+    function SearchPatientByCompany() {
+        try {
+            var SearchText = $("#txtSearchPatient").val();
+            var GroupId = parseFloat($("#hidCompanyID").val());
+            if (GroupId > 0) {
+                $.ajax({
+                    url: rootUrl + "/api/Patient/GetPatientByCompanyId",
+                    type: "GET",
+                    data: {
+                        Search: SearchText,
+                        GroupId: GroupId
+                    },
+                    dataType: "json",
+                    success: function (response) {
+                        var html = "";
+                        $("#tblAllPatientList tbody").empty();
+                        if (response.length > 0) {
+                            for (var i = 0; i < response.length; i++) {
+                                var RowNumber = response[i].RowNumber;
+                                var PatSeqID = response[i].PatSeqID;
+                                var PatientID = response[i].PatientID;
+                                var PatientName = response[i].PatientName;
+                                var Age = response[i].Age;
+                                var Gender = response[i].Gender;
+                                var MobileNumber = response[i].MobileNumber;
+                                var DoctorName = response[i].DoctorName;
+                                var RelationName = response[i].RelationName;
+                                var VisitID = response[i].VisitID;
+                                html += "<tr>";
+                                html += "<td style='display:none;'>" + PatSeqID + "</td>"; //0
+                                html += "<td>" + RowNumber + "</td>"; //1
+                                html += "<td>" + PatientID + "</td>"; //2
+                                html += "<td>" + PatientName + "</td>"; //3
+                                html += "<td>" + Age + "</td>"; //4
+                                html += "<td>" + Gender + "</td>"; //5
+                                html += "<td>" + MobileNumber + "</td>"; //6
+                                html += "<td style='display:none;'>" + RelationName + "</td>"; //7
+                                html += "<td><input type='checkbox'  onclick='SelectPatientToList(this);' style='height:20px;width:20px;vertical-align:middle;'  /></td>"; //8
+                                html += "</tr>";
+                            }
+                            $("#tblAllPatientList tbody").append(html);
+                        }
+                    }
+                });
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    //#region OldPatientBind
+    function BindPatientList() {
+        try {
+            var table = document.getElementById("tblSelectedPatient");
+            var Sno = table.tBodies[0].childElementCount;
+            Sno += 1;
+            var $tr = $('#tblSelectedPatient tr[data-id="' + PatSeqID + '"]');
+            if ($tr.length === 0 || PatSeqID == 0) {
+                html += "<tr data-id=\"" + PatSeqID + "\">";
+                html += "<td style='display:none;'>" + PatSeqID + "</td>";
+                html += "<td>" + Sno + "</td>";
+                html += "<td>" + PatientID + "</td>";
+                html += "<td>" + PatientName + "</td>";
+                html += "<td>" + StaffID + "</td>";
+                html += "<td>" + StaffDepartment + "</td>";
+                html += "<td style='text-align:center;' ><img src='/images/Delete-32.png' onclick='DeletePatient(this);' class='deleteicon' title='Delete' /></td>";
+                html += "</tr>";
+                $("#tblSelectedPatient tbody").append(html);
+            }
+            else {
+                alert("Patient Already Exists");
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function SelectPatientToList(Selectedrow) {
+        try {
+            var IsChecked = Selectedrow.checked;
+            var row = Selectedrow.parentNode.parentNode;
+            var PatSeqID = row.cells[0].innerHTML;
+            var PatientID = row.cells[2].innerHTML;
+            var PatientName = row.cells[3].innerHTML;
+            var html = "";
+            var table = document.getElementById("tblSelectedPatient");
+            var Sno = table.tBodies[0].childElementCount;
+            Sno += 1;
+            if (IsChecked) {
+                var $tr = $('#tblSelectedPatient tr[data-id="' + PatSeqID + '"]');
+                if ($tr.length === 0) {
+                    html += "<tr data-id=\"" + PatSeqID + "\">";
+                    html += "<td style='display:none;'>" + PatSeqID + "</td>";
+                    html += "<td>" + Sno + "</td>";
+                    html += "<td>" + PatientID + "</td>";
+                    html += "<td>" + PatientName + "</td>";
+                    html += "<td style='text-align:center;' ><img src='/images/Delete-32.png' onclick='DeletePatient(this);' class='deleteicon' title='Delete' /></td>";
+                    html += "</tr>";
+                    $("#tblSelectedPatient tbody").append(html);
+                }
+                else {
+                    alert("Patient Already Exists");
+                }
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    //#endregion
+    function DeletePatient(selectedrow) {
+        var myrow = selectedrow.parentNode.parentNode;
+        var rowIndex = myrow.rowIndex;
+        var DraftSeqID = myrow.cells[12].innerHTML;
+        UpdateCompanyDraftPatient(DraftSeqID);
+        document.getElementById("tblSelectedPatient").deleteRow(myrow.rowIndex);
+        var table = document.getElementById("tblSelectedPatient");
+        var rowCount = table.rows.length;
+        var i = myrow.rowIndex;
+        regroup(i, rowCount, "tblSelectedPatient");
+    }
+    function UpdateCompanyDraftPatient(DraftSeqID) {
+        try {
+            if (DraftSeqID != "") {
+                DraftSeqID = parseFloat(DraftSeqID);
+                $.ajax({
+                    url: "/api/Patient/UpdateGroupPatientDraft",
+                    type: 'GET',
+                    data: {
+                        DraftSeqID: DraftSeqID
+                    },
+                    dataType: "json",
+                    beforeSend: function () { $("#loading").css("display", "block"); },
+                    success: function (data) { },
+                    complete: function () { $("#loading").css("display", "none"); }
+                });
+            }
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function regroup(i, rc, ti) {
+        for (j = (i + 1); j < rc; j++) {
+            if (j > 0) {
+                document.getElementById(ti).rows[j].cells[1].innerHTML = j;
+            }
+        }
+    }
+    function ShowOrder() {
+        var AvailabilityAmt = 0;
+        if ($("#lblAvailability").text() !== "")
+            var AvailabilityAmt = parseFloat($("#lblAvailability").text());
+        try {
+            if (AvailabilityAmt < 0) {
+                var OTP = $("#Grouppartitioned").val();
+                if (OTP == "" || OTP == null) {
+                    alert("Please Enter the OTP");
+                    return false;
+                }
+                return false;
+            }
+            $("#divSearchService").prop('hidden', false);
+            $("#divPlaceOrder").prop('hidden', false);
+            $("#divSaveAll").prop('hidden', false);
+        }
+        catch (e) { console.log(e); }
+    }
+    var loading = false;
+
+    function groupordersave() {
+        if (loading) {
+            return false;
+        }
+        loading = true;
+        try {
+            SaveGroupOrder();
+        } catch (error) {
+            console.error("Error Saving Order:", error);
+        } finally {
+            loading = false;
+        }
+        return false;
+    }
+
+    function SaveGroupOrder() {
+        try {
+            var txt = "Required to fill the following field(s)";
+            var GroupID = $("#hidCompanyID").val();
+            if (GroupID == "")
+                GroupID = 0;
+            else
+                GroupID = parseInt(GroupID);
+            var GroupName = $("#lblCompanyName").text();
+            var tblPatient = document.getElementById("tblSelectedPatient");
+            var rowtblPatient = tblPatient.rows.length;
+            var tblOrder = document.getElementById("tblOrder");
+            var rowtblOrder = tblOrder.rows.length;
+            var PatientDetails = new Array();
+            var OrderDetails = new Array();
+            var Doctorobj = document.getElementById("Doctor").ej2_instances[0].value;
+            var Doctortext = document.getElementById("Doctor").ej2_instances[0].text;
+
+            var genderCell = document.getElementById('genderCell');
+            var gender = genderCell ? genderCell.getAttribute('data-gender') : null;
+
+            // console.log(gender);
+
+            if (Doctorobj == Doctortext) {
+                Doctorobj = 0;
+                document.getElementById("Doctor").ej2_instances[0].value = "";
+                alert("Please Choose Doctor");
+                return false;
+            }
+            if (GroupID > 0) {
+                if (rowtblPatient > 1) {
+                    for (k = 1; k < rowtblPatient; k++) {
+                        var rowPatient = tblPatient.rows[k];
+                        var objDetails = new Object();
+                        var PatientID = rowPatient.cells[3].innerHTML;
+                        if (PatientID == "New")
+                            PatientID = "";
+                        objDetails.PatSeqID = parseFloat(rowPatient.cells[0].innerHTML);
+                        objDetails.Title = parseInt(rowPatient.cells[2].innerHTML);
+                        objDetails.PatientID = PatientID;
+                        objDetails.FirstName = rowPatient.cells[4].innerHTML;
+                        objDetails.SecondName = "";
+                        objDetails.Gender = gender;
+                        objDetails.BirthDate = "";
+                        objDetails.AgeYear = parseInt(rowPatient.cells[6].innerHTML);
+                        objDetails.DoctorID = Doctorobj;
+                        objDetails.MobileNumber = parseFloat(rowPatient.cells[7].innerHTML);
+                        objDetails.GroupId = GroupID;
+                        objDetails.GroupName = GroupName;
+                        objDetails.StaffID = rowPatient.cells[8].innerHTML;
+                        objDetails.StaffDepartment = rowPatient.cells[9].innerHTML;
+                        PatientDetails.push(objDetails);
+                    }
+                }
+                else {
+                    alert('Please Select Atleast One Patient To Save');
+                    return false;
+                }
+                if (rowtblOrder > 2) {
+                    var Ord_Grandtotal = parseFloat($("#txtSubTotal").val());
+                    var Ord_Granddiscount = parseFloat($("#txtDiscountAmt").val());
+                    var Ord_GranddistypeID = 0;
+                    var CalculationType = $("#ddlDiscountType").val();
+                    if (CalculationType === "PER")
+                        Ord_GranddistypeID = 0;
+                    else
+                        Ord_GranddistypeID = 1;
+                    var Ord_nettotal = parseFloat($("#txtNetTotal").val());
+                    var PENDINGTOPAY = 0;
+                    var Currentpendingamount = 0;
+                    for (k = 2; k < rowtblOrder; k++) {
+                        var rowOrder = tblOrder.rows[k];
+                        var objDetails = new Object();
+                        if (isNumeric(rowOrder.cells[1].innerHTML)) {
+                            objDetails.TestID = parseFloat(rowOrder.cells[1].innerHTML);
+                            objDetails.SNo = 0;
+                            objDetails.OrderlistID = 0;
+                            objDetails.OrderId = 0;
+                            objDetails.DoctorID = Doctorobj;
+                            objDetails.DepartmentID = 0;
+                            objDetails.IsOrderListActive = true;
+                            objDetails.CreatedDt = "";
+                            objDetails.CreatedBy = 0;
+                            objDetails.ModifiedDt = "";
+                            objDetails.ModifiedBy = 0;
+                            objDetails.ISStat = false;
+                            objDetails.HospitalID = 0;
+                            objDetails.PackageID = 0;
+                            objDetails.IsOrderListActive = true;
+                            objDetails.ServiceName = rowOrder.cells[12].innerHTML;
+                            var checkbox = rowOrder.cells[4].getElementsByTagName("input");
+                            if ($(checkbox).is(':checked'))
+                                objDetails.ISStat = true;
+                            objDetails.Ordqty = parseFloat(rowOrder.cells[5].getElementsByTagName("input")[0].value);
+                            objDetails.Ordprice = parseFloat(rowOrder.cells[6].getElementsByTagName("input")[0].value);
+                            objDetails.Orddiscount = parseFloat(rowOrder.cells[9].innerHTML);
+                            objDetails.Ordtotal = parseFloat(rowOrder.cells[7].innerHTML);
+                            objDetails.RefferalDoctorAmt = 0;
+                            objDetails.PerformingDoctorAmt = 0;
+                            objDetails.PerformingDoctorID = 0;
+                            objDetails.RefferalDoctorID = 0;
+                            OrderDetails.push(objDetails);
+                        }
+                    }
+                    if (OrderDetails.length > 0 && PatientDetails.length > 0) {
+                        var GroupOrder = {
+                            OrderPatID: "",
+                            OrderType: 0,
+                            OrderDocCode: Doctorobj,
+                            IsOrderActive: true,
+                            Ord_Grandtotal: Ord_Grandtotal,
+                            Ord_Granddiscount: Ord_Granddiscount,
+                            Ord_GranddistypeID: Ord_GranddistypeID,
+                            Ord_nettotal: Ord_nettotal,
+                            Finyear: "",
+                            PENDINGTOPAY: PENDINGTOPAY,
+                            Currentpendingamount: Currentpendingamount,
+                            OrderDetails: OrderDetails,
+                            GroupId: GroupID
+                        };
+                        var sendJsonData = {
+                            patientView: PatientDetails,
+                            patientTestOrder: GroupOrder
+                        }
+                        $.ajax({
+                            url: "/api/OrderApi/RegisterCompanyGroupPatient",
+                            type: 'post',
+                            contentType: "application/json",
+                            data: JSON.stringify(sendJsonData),
+                            dataType: "json",
+                            beforeSend: function () { $("#loading").css("display", "block"); },
+                            success: function (data) {
+                                if(data.validation === true){
+                                    alert("Please make a order for this patient after 30 Sec");
+                                }
+                                else{
+                                    if (data.OrderPrintHtml != null && data.OrderPrintHtml != '') {
+                                        sessionStorage.setItem("PrintDetails", data.OrderPrintHtml);
+                                        openRequestedPopup();
+                                        window.location.href = "/GroupReg/GroupRegistration";
+                                    }
+                                    else {
+                                        alert("Patient cannot be registered again today with this doctor.");
+                                    }
+                                }
+                                
+                            },
+                            complete: function () { $("#loading").css("display", "none"); }
+                            , error: function () {
+                                loading = false;
+                            }
+                        });
+                    }
+                }
+                else {
+                    alert('Please Create One Service To Save');
+                }
+            }
+            else {
+                alert("Please Select Company");
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function openRequestedPopup() {
+        var url = '@Url.Action("Print", "Home")';
+        window.open(url, '_blank');
+        sessionStorage.setItem("PrintDetails", "");
+    }
+    function ShowPayment() {
+        var Gridtable = document.getElementById("tblOrder");
+        var GridRowCount = Gridtable.rows.length;
+        var GroupID = $("#hidCompanyID").val();
+        if (GroupID == "")
+            GroupID = 0;
+        else
+            GroupID = parseInt(GroupID);
+        if (GridRowCount > 2) {
+            if (GroupID > 0) {
+                $("#divGroupPayment").prop('hidden', false);
+                $("#divCreditPayment").prop('hidden', true);
+                $("#divPayments").hide();
+            }
+        }
+        else
+            alert('Please Create One service to save');
+    }
+    function ClearAll() {
+        $("#txtSubTotal").val('0.00');
+        $("#lbltotalvalue").val('0.00');
+        $("#txtRateValue").val('');
+        $("#txtDiscountAmt").val('0.00');
+        $("#txtRoundOff").val('0.00');
+        $("#txtCurrentDue").val('0.00');
+        $("#txtCurrentRefund").val('0.00');
+        $("#txtNetTotal").val('0.00');
+        $("#tblOrder tbody").empty();
+        $("#divGroupPayment").prop('hidden', true);
+    }
+    function OpenAddNewPatient() {
+        try {
+            var GroupId = $("#hidCompanyID").val();
+            if (GroupId == "") {
+                GroupId = 0;
+                alert("Please Choose Any Company");
+                return false;
+            }
+            else
+                GroupId = parseFloat(GroupId);
+            $('#modal-AddNewPatient').modal({
+                backdrop: 'static',
+                keyboard: false
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+    function GenarateGroupOtpforClaim(Type) {
+        var EmailId = $('#hideGroupEmailId').val();
+        var CompanyId = parseFloat($('#hidCompanyID').val());
+        const newOtp = Math.floor(1000 + Math.random() * 9000);
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/GroupApi/GenerateOtpforCompanyClaim",
+            contentType: "application/json; charset=utf-8",
+            data: {
+                EmailId: EmailId,
+                OTP: newOtp,
+                CompanyId: CompanyId,
+                Type: Type
+            },
+            dataType: "json",
+            async: false,
+            success: function (response) {
+                if (response > 0) {
+                    $("#divEnterGroupOTP").prop('hidden', false);
+                    $("#txtSearchPatient").prop('disabled', true);
+                }
+            }
+        });
+    }
+    function OnGroupSubmitOTP() {
+        try {
+            var OTP = $("#Grouppartitioned").val();
+            var CompanyId = $('#hidCompanyID').val();
+            if (CompanyId != "") {
+                CompanyId = parseFloat($('#hidCompanyID').val());
+                if (CompanyId > 0) {
+                    $.ajax({
+                        type: "GET",
+                        url: rootUrl + "/api/GroupApi/SubmitCompanyOTP",
+                        contentType: "application/json; charset=utf-8",
+                        data: {
+                            OTP: OTP,
+                            CompanyID: CompanyId
+                        },
+                        dataType: "json",
+                        async: false,
+                        success: function (response) {
+                            if (response) {
+                                $('#divGroupreverseclaim').prop("hidden", false);
+                                $('#divEnterGroupOTP').prop("hidden", true);
+                                alert("Validate Successfull");
+                            }
+                            else {
+                                alert("Invalid Otp");
+                                $("#btnResendOTP").prop('hidden', false);
+                            }
+                        }
+                    });
+                }
+            }
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function CancelOtpforClaim() {
+        $('#txtSearchCompany').val('');
+        $('#hidCompanyID').val('');
+        $('#partitioned').val('');
+        $('#txtReversedAmt').val('');
+        $('#divCompany').prop("hidden", true);
+        $('#divCompany').prop("hidden", true);
+        $('#divEnterOTP').prop("hidden", true);
+        $('#divreverseclaim').prop("hidden", true);
+    }
+    function OnGroupSumbitClaimAmt() {
+        var ReversedAmt = $('#txtGrpReversedAmt').val();
+        var CompanyId = $('#hidCompanyID').val();
+        if ($('#hidCompanyID').val() != "") {
+            CompanyId = parseFloat($('#hidCompanyID').val());
+        }
+        else {
+            CompanyId = 0;
+        }
+        if (ReversedAmt != "") {
+            ReversedAmt = parseFloat($('#txtGrpReversedAmt').val());
+        }
+        else {
+            ReversedAmt = 0;
+        }
+        if (ReversedAmt == "") {
+            alert("Enter The Reversed Claim Amount");
+        }
+        else {
+            var sendJsonData = {
+                GroupId: CompanyId,
+                GroupReversedCreditLimit: ReversedAmt
+            }
+            $.ajax({
+                type: "POST",
+                url: rootUrl + "/api/GroupApi/UpdateReversedClaimGroupMaster",
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    if (response > 0) {
+                        alert("Saved Successfully");
+                        var GroupCreditLimit = $('#txtGrpCreditValue').text();
+                        if (GroupCreditLimit != "") {
+                            GroupCreditLimit = parseFloat($('#txtGrpCreditValue').text());
+                        }
+                        var GroupReversedCreditLimit = parseFloat($('#txtGrpReversedAmt').val());
+                        CompanyId = parseFloat($('#hidCompanyID').val());
+                        if (GroupReversedCreditLimit >= GroupCreditLimit) {
+                            GetGroupCompanyLimitDetails(CompanyId, GroupReversedCreditLimit);
+                        }
+                        else {
+                            GetGroupCompanyLimitDetails(CompanyId, GroupCreditLimit);
+                        }
+                    }
+                },
+                failure: function (response) {
+                    console.log("failure: " + response);
+                },
+                error: function (response) {
+                    console.log("error: " + response);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+</script>
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="fullwidth" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="panel panel-default DivBox">
+    <br />
+<div class="row col-12 shadow-lg p-3 mb-3 bg-white rounded">
+    <div class="col-3" id="divGroup">
+        <div class="form-group required">
+            <input id="txtSearchCompany" type="text" class="form-control field" style="height:30px;"
+                   placeholder="Choose Company" onkeyup="return SearchGroupMasterForMapping();" />
+            <div class="help-block with-errors"></div>
+            <input type="hidden" id="hidCompanyID" />
+            <label id="lblCompanyName" hidden></label>
+            <input type="hidden" id="hidGroupLimit" />
+            <input type="hidden" id="hideGroupEmailId" />
+            <input type="hidden" id="txtGrpCreditValue" />
+        </div>
+    </div>
+    <div class="col-3">
+        <ejs-combobox id="Doctor" allowFiltering="true" filtering="onfiltering" cssClass="field"
+                      focus="OnFocusDoctor" select="onDoctorSelect" close="OnConsultingDoctorClose"
+                      dataSource="@ViewBag.Doctor" placeholder="Consulting Doctor" popupHeight="230px"
+                      required>
+            <e-combobox-fields text="DoctorName" value="DoctorSeqID"></e-combobox-fields>
+        </ejs-combobox>
+    </div>
+    <div class="form-group col-3">
+        <input type="text" id="txtSearchPatient" class="form-control field" style="height:30px;"
+               placeholder="Search Patient" onkeyup="return SearchPatient();" />
+    </div>
+    <div class="col-2">
+        <button class="btn btn-outline-primary" onclick="OpenAddNewPatient();">Add New Patient</button>
+    </div>
+</div>
+<div class="row align-items-center justify-content-around">
+    <div class=" row col-3 shadow-lg p-2 mb-3 bg-white rounded" id="divCompany" hidden>
+        <div class="col-12 p-4">
+            <div class="d-flex">
+                <label class="mr-2"> Credit Limit:</label>
+
+                <label id="lblCreditValue"></label>
+            </div>
+            <div class="d-flex">
+                <label class="mr-2">utilized:</label>
+                <label id="lblUsed"></label>
+            </div>
+            <div class="d-flex">
+                <label class="mr-2">Credit Avialable:</label>
+                <label id="lblAvailability"></label>
+            </div>
+        </div>
+    </div>
+    <div class=" row  col-4 shadow-lg p-3 mb-3 bg-white rounded " id="divEnterGroupOTP" hidden>
+        <div class="col-8">
+            <label>Enter OTP</label>
+            <br />
+            <input id="Grouppartitioned" class="form-control field" style="text-align:center; flex: 1;" type="text" maxlength="4" onkeypress="return onlyNumberKey(event);" /><br />
+            <button class="btn btn-outline-primary" value="SUBMIT" onclick="OnGroupSubmitOTP();">Submit</button>
+            <button id="btnResendOTP" class="btn btn-outline-primary" value="RESEND" onclick="GenarateGroupOtpforClaim('Resend');" hidden>Resend</button>
+        </div>
+    </div>
+    <div class=" row  col-3 shadow-lg p-3 mb-3 bg-white rounded" hidden id="divGroupreverseclaim">
+        <div class="col-8">
+            <label>Reversed Claim Amount</label>
+            <input class="form-control" id="txtGrpReversedAmt" type="text" onkeypress="return onlyNumberKey(event);" />
+            <button class="btn btn-outline-primary" onclick="OnGroupSumbitClaimAmt();">Submit</button>
+        </div>
+    </div>
+</div>
+<br />
+<div class="row" hidden>
+    <div class="col-7">
+        <div class="table  table-responsive">
+            <table id="tblAllPatientList">
+                <thead>
+                    <tr>
+                        <td>S.No</td>
+                        <td>UHID</td>
+                        <td>Name</td>
+                        <td>Age</td>
+                        <td>Gender</td>
+                        <td>Mobile</td>
+                        <td style="display:none;">Relation Name</td>
+                        <td>Select</td>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<div class="row  shadow-lg p-3 mb-4 bg-white rounded table-responsive">
+    <div class="col-12">
+        <div class="table table-wrap">
+            <table id="tblSelectedPatient">
+                <thead>
+                    <tr>
+                        <th>S.No</th>
+                        <th>UHID</th>
+                        <th>Name</th>
+                        <th>Gender</th>
+                        <th>Age</th>
+                        <th>Mobile</th>
+                        <th>Staff ID</th>
+                        <th>Department</th>
+                        <th style="text-align:center;">Delete</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<br />
+<div class="row">
+    <div class="col-12">
+        <button class="btn btn-outline-primary" onclick="ShowOrder();">Place Order</button>
+    </div>
+</div>
+<br />
+<div class="row shadow-lg p-3 mb-4 bg-body rounded" id="divSearchService" hidden>
+    <div class="col-3">
+        <div class="form-group">
+            <input type="text" class="form-control inputEmr field" id="txtServiceName" placeholder="Search Service Name" autocomplete="off" onkeypress="SearchPreferredName();" />
+            <input type="hidden" class="form-control inputEmr field" id="txtService" placeholder="Search Service Name" autocomplete="off" />
+        </div>
+    </div>
+    <div class="col-2">
+        <label id="lblReferralName"></label>
+        <label id="lblGroupName"></label><br />
+        <label id="lblGroupType" hidden></label>
+    </div>
+</div>
+<div class="row shadow-lg p-3 mb-4 bg-white rounded table-responsive" id="divPlaceOrder" hidden>
+    <div class="col-12">
+        <table class="table table-wrap" id="tblOrder">
+            <thead>
+                <tr>
+                    <th class="service" rowspan="2">Service Name</th>
+                    <th class="service" rowspan="2">Ref-Doc</th>
+                    <th class="service" rowspan="2">Pre-Doc</th>
+                    <th class="service1" rowspan="2">Priority</th>
+                    <th class="service1" rowspan="2">Quantity</th>
+                    <th class="service1" rowspan="2">Rate</th>
+                    <th class="service1" rowspan="2">Amount</th>
+                    <th class="sub-discount" colspan="2">Discount</th>
+                    <th class="service1" rowspan="2">Net Amount</th>
+                    <th id="DeleteButton" class="service1" rowspan="2">Delete</th>
+                </tr>
+                <tr>
+                    <th>Rate</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody class="tbltbodyOrder"></tbody>
+        </table>
+    </div>
+</div>
+<div class="row" id="divPayment" hidden>
+    <div class="col-12">
+        <div class="row">
+            <div class="col-4">
+                <table class="noborders topics">
+                    <tr class="form-group">
+                        <td><label>Total:</label></td>
+                        <td><input id="txtSubTotal" onkeypress='return isNumberKey(event)' disabled class="input form-control-sm total" type="text" /></td>
+                    </tr>
+                    <tr class="form-group" id="trDiscount">
+                        <td><label>Discount:</label></td>
+                        <td>
+                            <Select class="input form-control-sm d-block discount" id="ddlDiscountType" onchange="TotalDiscountCalculation();">
+                                <option Value='PER'>PER</option>
+                                <option Value='LS'>LS</option>
+                            </Select>
+                        </td>
+                        <td> <input class="input form-control-sm d-block calculation" id="txtRateValue" type="text" onkeypress='return isNumberKey(event)' onchange="TotalDiscountCalculation();"></td>
+                        <td><input id="txtDiscountAmt" disabled onkeypress='return isNumberKey(event)' class="input form-control-sm discountamt" type="text" /></td>
+                    </tr>
+                    <tr class="form-group" id="trRoundoff">
+                        <td><label style="width:130px">Round Off:</label></td>
+                        <td><input id="txtRoundOff" onkeypress='return isNumberKey(event)' disabled class="input form-control-sm roundoff" type="text" /></td>
+                    </tr>
+                    <tr id="DueRow">
+                        <td><label style="width:130px">Pending To Pay:</label></td>
+                        <td>
+                            <input id="txtCurrentDue" value="" class="input form-control-sm roundoff"
+                                   onkeypress='return isNumberKey(event)' disabled onchange="DueChange();"
+                                   type="text" />
+                        </td>
+                    </tr>
+                    <tr class="form-group" hidden>
+                        <td><label style="width:130px">Net Total Payable:</label></td>
+                        <td><input id="txtNetTotal" onkeypress='return isNumberKey(event)' disabled class="input form-control-sm roundoff" type="text" /></td>
+                    </tr>
+                    <tr id="RefundRow">
+                        <td>Refund Collected:</td>
+                        <td>
+                            <input id="txtCurrentRefund" value="0.00" class="input form-control-sm refund"
+                                   onkeypress='return isNumberKey(event)' onchange="RefundChange();"
+                                   type="text" />
+                        </td>
+                    </tr>
+                </table>
+                <div class="save">
+                    <button class="btn btn-outline-primary" id="btnSaveCollect" onclick="ShowPayment();">
+                        Save & Verify
+                        Collect
+                    </button>
+                </div>
+            </div>
+            <div class="col-3">
+                <div class="row" id="divPayments">
+                    <div class="col-12">
+                        <table class="noborders topics">
+                            <tr>
+                                <td></td>
+                                <td colspan="2">
+                                    <button onclick="SavePatientOrder(true);" class="btns btn-outline-primary">Submit</button>
+                                    <button class="btns btn-outline-primary" onclick="ClearAll();">Cancel</button>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                <div class="row" id="divCreditPayment" hidden>
+                    <div class="col-12">
+                        <div class="row">
+                            <p>Will Be Credited To The Respective Referral</p>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <button onclick="SavePatientOrder(true);" class="btns btn-outline-primary">Submit</button>
+                                <button class="btns btn-outline-primary" onclick="ClearAll();">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row" id="divGroupPayment" hidden>
+                    <div class="col-12">
+                        <div class="row">
+                            <p>Will Be Credited To The <span id="spanGroupName"></span></p>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <button onclick="SavePatientOrder(true);" class="btns btn-outline-primary">Submit</button>
+                                <button class="btns btn-outline-primary" onclick="ClearAll();">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="divSaveAll" class="totalamt" hidden>
+    <div class="d-flex">
+        <label>Total: </label>
+        <span id="lbltotalvalue" class="mr-2"></span>
+    </div>
+        <button class="btn btn-outline-primary" onclick="groupordersave();">Save</button>
+</div>
+</div>
+             
+<!--------card close---->
+<div class="modal fade" id="modal-AddNewPatient">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header" style="height:50px;">
+                <h4 class="modal-title">Add New Patient</h4>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-5">
+                        <div class="row">
+                            <div class="col-4">
+                                <label>
+                                    Title
+                                </label><span class="require">*</span>
+                                <select id="drpTitle" class="form-control field"
+                                        onchange="GenderMapping();">
+                                </select>
+                            </div>
+                            <div class="col-8">
+                                <label>
+                                    Patient Name
+                                </label><span class="require">*</span>
+                                <input type="text" id="txtPatientName" class="form-control field"
+                                       placeholder="Patient Name" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="row">
+                            <div class="col-8">
+                                <label>
+                                    Gender
+                                </label><span class="require">*</span>
+                                <select id="txtGender" class="form-control field"
+                                        required>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <label>
+                                    Age
+                                </label><span class="require">*</span>
+                                <input type="text" id="txtAgeYear" class="form-control field" placeholder="Year"
+                                       onkeypress="return isNumberKey(event)" required />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <label>
+                            Mobile
+                        </label><span class="require">*</span>
+                        <input type="text" class="form-control field" id="txtMobileNo" placeholder="Mobile"
+                               onkeypress="return isNumberKey(event);" maxlength="10" />
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-3">
+                        <label>
+                            Staff ID
+                        </label>
+                        <input type="text" id="txtStaffID" class="form-control field"
+                               placeholder="Staff ID" />
+                    </div>
+                    <div class="col-3">
+                        <label>
+                            Department
+                        </label><span class="require">*</span>
+                        <input type="text" id="txtStaffDepartment" class="form-control field"
+                               placeholder="Staff Department" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-primary" onclick="AddNewPatientToList();">Add</button>
+                <button type="button" class="btn btn-outline-primary" data-dismiss="modal">Cancel</button>
+            </div>
+        </div>
+        <!-- /.modal-content -->
+    </div>
+    <!-- /.modal-dialog -->
+</div>
+<div class="modal fade" id="modal-OTPGroupGeneration" data-backdrop="static" data-keyboard="false">
+    <div class="modal-dialog ">
+        <div class="modal-content">
+            <div class="modal-header" style="height: 50px;">
+                <h4 class="modal-title">Info</h4>
+            </div>
+            <div class="modal-body">
+                <h6>The Credit limit for the company is exceeded. Request for OTP </h6>
+                <label id="lblCreditLimitAuth"></label>
+            </div>
+            <div class="modal-footer ">
+                <button type="button" id="btnOtpYes" class="btn btn-outline-primary" data-dismiss="modal" onclick="GenarateGroupOtpforClaim();">Yes</button>
+                <button type="button" class="btn btn-outline-primary" data-dismiss="modal" onclick="CancelOtpforClaim();">No</button>
+            </div>
+        </div>
+    </div>
+</div>

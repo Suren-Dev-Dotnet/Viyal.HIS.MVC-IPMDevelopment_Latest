@@ -1,0 +1,225 @@
+﻿@{
+    ViewData["Title"] = "IPDischarge";
+}
+<style type="text/css">
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+    .table thead th {
+        vertical-align: top;
+        text-align: left;
+    }
+    td {
+        color: #787979;
+        text-align: left;
+        vertical-align: middle !important;
+    }
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+    .form-group.required .control-label:after {
+        content: "*";
+        color: red;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    img {
+        width: 32px;
+    }
+    .table-wrap {
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    .form-control:hover {
+        transform: scale(1);
+        filter: brightness(1.1);
+        box-shadow: 0 0 10px #007bff;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+    
+</style>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        GetDischageAdmissionDeatils();
+    });
+    function GetDischageAdmissionDeatils() {
+        var searchText = $("#txtDischargeSearch").val();
+        $.ajax({
+            url: rootUrl + "/api/IPDischargeApi/GetDischageAdmissionDeatils?searchText=" + searchText,
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                $("#tblDischarge tbody").empty();
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var HIS_PatientID = response[PCHeader].HIS_PatientID;
+                        var PatientName = response[PCHeader].PatientName;
+                        var RelationName = response[PCHeader].RelationName;
+                        var AdmitDate = response[PCHeader].AdmitDate;
+                        var HIS_AdmitBedID = response[PCHeader].HIS_AdmitBedID;
+                        var HIS_M_BEDDESC = response[PCHeader].HIS_M_BEDDESC;
+                        var DoctorName = response[PCHeader].DoctorName;
+                        var HIS_Pat_AdmissionID = response[PCHeader].HIS_Pat_AdmissionID;
+                        var Gender = response[PCHeader].Gender;
+                        var MobileNumber = response[PCHeader].MobileNumber;
+                        var His_Clinicaldischarge = response[PCHeader].His_Clinicaldischarge;
+                        var His_Clinicaldischargedttm = response[PCHeader].His_Clinicaldischargedttm;
+                        var His_PhysicalDischarge = response[PCHeader].His_PhysicalDischarge;
+                        var His_PhysicalDischargedttm = response[PCHeader].His_PhysicalDischargedttm;
+                        var PatientAddress = response[PCHeader].PatientAddress;
+                        var Age = response[PCHeader].Age;
+                        var AdmissionID = response[PCHeader].AdmissionID;
+                        if (His_Clinicaldischarge == true)
+                            html += "<tr  style='color:#498dcb;' onclick='SelectedIPDischarge(this)'>";
+                        else
+                            html += "<tr  onclick='SelectedIPDischarge(this)'>";
+                        html += "<td>" + Sno + "</td>";//0
+                        html += "<td>" + AdmissionID + "</td>";//1
+                        html += "<td>" + HIS_PatientID + "</td>";//2
+                        html += "<td>" + PatientName + "</td>";//3
+                        html += "<td>" + RelationName + "</td>";//4
+                        html += "<td>" + AdmitDate + "</td>";//5
+                        html += "<td>" + DoctorName + "</td>";//6
+                        html += "<td style='display:none;'>" + Gender + "</td>";//7
+                        html += "<td style='display:none;'>" + MobileNumber + "</td>";//8
+                        html += "<td style='display:none;'>" + His_Clinicaldischarge + "</td>";//9
+                        if (His_Clinicaldischarge == false)
+                            html += "<td></td>";
+                        else if (His_PhysicalDischarge == true)
+                            html += "<td>Physically Discharged</td>";//10
+                        else
+                            html += "<td style='color:#498dcb;' >Clinically Discharged</td>";//10
+                        html += "<td style='display:none;'>" + His_Clinicaldischargedttm + "</td>";//11
+                        html += "<td style='display:none;'>" + His_PhysicalDischarge + "</td>";//12
+                        html += "<td style='display:none;'>" + His_PhysicalDischargedttm + "</td>";//13
+                        html += "<td style='display:none;'>" + HIS_AdmitBedID + "</td>";//14
+                        html += "<td style='display:none;'>" + HIS_M_BEDDESC + "</td>";//15
+                        if (response[PCHeader].HIS_Insuranceactive == 1) {
+                            html += "<td ><img src='/images/INSURANCE132.png' title='Insurance'></td>";//16
+                        }
+                        else if (response[PCHeader].HIS_IsCompany == 1) {
+                            html += "<td ><img src='/images/COMPANY32.png' title='Company' ></td>";//16
+                        }
+                        else {
+                            html += "<td ><img src='/images/SELF32(1).png'  title='Self'></td>";//16
+                        }
+                        html += "<td style='display:none;'>" + PatientAddress + "</td>";//17
+                        html += "<td style='display:none;'>" + Age + "</td>";//18
+                        html += "<td style='display:none;'>" + HIS_Pat_AdmissionID + "</td>";//19
+                        html += "</tr>";
+                    }
+                    $("#tblDischarge tbody").append(html);
+                }
+            }
+        });
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+    function SelectedIPDischarge(SelectedRow) {
+        sessionStorage.setItem("PatientID", SelectedRow.cells[2].innerHTML);
+        sessionStorage.setItem("PatientName", SelectedRow.cells[3].innerHTML);
+        sessionStorage.setItem("RelationName", SelectedRow.cells[4].innerHTML);
+        sessionStorage.setItem("AdmissionID", SelectedRow.cells[19].innerHTML);
+        sessionStorage.setItem("AdmitDate", SelectedRow.cells[5].innerHTML);
+        sessionStorage.setItem("DoctorName", SelectedRow.cells[6].innerHTML);
+        sessionStorage.setItem("Gender", SelectedRow.cells[7].innerHTML);
+        sessionStorage.setItem("MobileNumber", SelectedRow.cells[8].innerHTML);
+        sessionStorage.setItem("ClinicalDischarge", SelectedRow.cells[9].innerHTML);
+        sessionStorage.setItem("ClinicalDischargeTime", SelectedRow.cells[11].innerHTML);
+        sessionStorage.setItem("PhysicalDischarge", SelectedRow.cells[12].innerHTML);
+        sessionStorage.setItem("PhysicalDischargeTime", SelectedRow.cells[13].innerHTML);
+        sessionStorage.setItem("BedName", SelectedRow.cells[15].innerHTML);
+        sessionStorage.setItem("PatientAddress", SelectedRow.cells[17].innerHTML);
+        sessionStorage.setItem("Age", SelectedRow.cells[18].innerHTML);
+        sessionStorage.setItem("NewAdmissionID", SelectedRow.cells[1].innerHTML);
+        openDischargeCreation();
+    }
+    function openDischargeCreation() {
+        var url = '@Url.Action("IPDisCreation", "IPDisCreation")';
+        window.location.href = url;
+        win.focus();
+    }
+</script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="card ">
+        <div class="card-header card-style">
+            <h3 class="card-title">IP Discharge</h3>
+            <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+        </div>
+        <div class="card-body">
+            <div class=" shadow-lg p-3 mb-4 bg-body rounded">
+                <div class=" align-items-center col-3">
+                    <input type="text" id="txtDischargeSearch" class="form-control mr-2" placeholder="Search" onkeyup="GetDischageAdmissionDeatils()" />
+                </div>
+                <br>
+                <div class="table-responsive  table-wrap ">
+                    <table id="tblDischarge" class="table table-hover ">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Admit ID</th>
+                                <th>UHID</th>
+                                <th>Patient Name</th>
+                                <th>Relation Name</th>
+                                <th>Admit Date</th>
+                                <th>Doctor</th>
+                                <th>Status</th>
+                                <th>Type</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

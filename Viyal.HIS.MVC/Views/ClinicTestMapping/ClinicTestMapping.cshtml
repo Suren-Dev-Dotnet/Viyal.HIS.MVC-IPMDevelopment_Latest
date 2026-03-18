@@ -1,0 +1,745 @@
+﻿@{
+    ViewData["Title"] = "Clinic TestMapping";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<style>
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 19px;
+    }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 10px;
+            left: 2px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+
+    .select2-container:focus-visible {
+        outline: none !important;
+        outline-color: initial;
+        outline-style: none;
+        outline-width: initial;
+    }
+
+    body,
+    text {
+        font-size: 15px;
+        font-weight: 400;
+    }
+
+    .form-group.required .control-label:after {
+        content: "*";
+        color: red;
+    }
+    /*.switchs input {
+                opacity: 0;
+                width: 0;
+                height: 0;
+            }*/
+
+    /* The slider */
+    /*.slider {
+                position: absolute;
+                cursor: pointer;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: #ccc;
+                -webkit-transition: .4s;
+                transition: .4s;
+            }
+
+                .slider:before {
+                    position: absolute;
+                    content: "";
+                    height: 23px;
+                    width: 20px;
+                    left: 4px;
+                    bottom: 4px;
+                    background-color: white;
+                    -webkit-transition: .4s;
+                    transition: .4s;
+                }
+
+            input:checked + .slider {
+                background-color: #2196F3;
+            }
+
+            input:focus + .slider {
+                box-shadow: 0 0 1px #2196F3;
+            }
+
+            input:checked + .slider:before {
+                -webkit-transform: translateX(26px);
+                -ms-transform: translateX(26px);
+                transform: translateX(26px);
+            }*/
+    .switchs {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 19px;
+    }
+
+        .switchs input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 10px;
+            left: 2px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+
+    .btn {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        transition: box-shadow 0.28s;
+    }
+
+    .btn-primary {
+        color: #fff;
+        background-color: #337ab7;
+        border-color: #337ab7;
+        box-shadow: none;
+        border-width: 0 !important;
+        overflow: hidden;
+        position: relative;
+        user-select: none;
+        padding: 9px 14px 8px 14px;
+    }
+
+    .select2-container {
+        height: 35px !important;
+        width: 0%;
+    }
+
+    label {
+        font-size: 16px;
+        font-family: serif;
+        color: black;
+    }
+
+    .head {
+        border: 1px solid #dddddd;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        color: gray;
+        font-size: 14px;
+        background-color: #7e8ae33b;
+    }
+
+    th {
+        border: 1px solid #dddd;
+        /*text-align: center;*/
+        padding: 8px;
+        font-size: 15px;
+        color: black;
+    }
+
+    td {
+        /*border: 1px solid;*/
+        text-align: left;
+        padding: 8px;
+    }
+
+    .head1 {
+        border: 1px solid #00bcd4;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        /*color: black;*/
+        font-size: 14px;
+        cursor: pointer;
+        /*color:#00ff21;*/
+    }
+
+    .table-wrap {
+        max-height: 480px;
+        overflow-y: auto;
+    }
+</style>
+<style type="text/css">
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+</style>
+<script type="text/javascript">
+    $(document).ready(function () {
+        ClinicBind();
+    });
+    function ClinicBind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/OrderApi/GetClinicByHospitalID",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpOrderClinic").empty();
+                    $.each(data, function (key, value) {
+                        $("#drpOrderClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+                    });
+                    GetTestMappingByGroupID();
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+    function GetTestMappingByGroupID() {
+        var ClinicID = $("#drpOrderClinic").val();
+        if (ClinicID != "") {
+            ClinicID = parseInt(ClinicID);
+
+            $.ajax({
+                url: rootUrl + "/api/GroupApi/GetTestMappingByClinicID",
+                type: "GET",
+                data: {
+                    ClinicID: ClinicID
+                },
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    var html = "";
+                    var Sno = 0;
+                    $("#tblServiceMapping tbody").empty();
+                    if (response.length > 0) {
+                        for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                            Sno = PCHeader + 1;
+                            var TestId = response[PCHeader].TestId;
+                            var TestName = response[PCHeader].TestName;
+                            var TestAliasNames = response[PCHeader].TestAliasNames;
+                            var OPRate = response[PCHeader].OPRate;
+                            var IPRate = response[PCHeader].IPRate;
+                            var GroupOPRate = response[PCHeader].GroupOPRate;
+                            if (GroupOPRate == 0)
+                                GroupOPRate = "";
+                            var GroupIPRate = response[PCHeader].GroupIPRate;
+                            if (GroupIPRate == 0)
+                                GroupIPRate = "";
+                            var TestDisallow = response[PCHeader].TestDisallow;
+
+                            if (TestDisallow) {
+                                html += "<tr class='head1' style='color:red;'>";
+                            } else {
+                                html += "<tr class='head1'>";
+                            }
+                            if (GroupOPRate !== "" || GroupIPRate !== "" || TestDisallow == true) {
+                                //if (TestDisallow) {
+                                //    html += "<td><input onclick='RemoveTest(this)' type='checkbox' class='case'  id='Check' style='text-align: center;' disabled checked /></td>";//0
+                                //}
+                                //else {
+                                html += "<td style='display:none;'><input  type='checkbox' class='case'   style='text-align: center;' checked /></td>";//0
+                                //}
+                            }
+                            else {
+                                //if (TestDisallow) {
+                                //    html += "<td><input onclick='RemoveTest(this)' type='checkbox' class='case'  id='Check' style='text-align: center;' disabled /></td>";
+                                //}
+                                //else {
+                                html += "<td style='display:none;'><input  type='checkbox' class='case'  style='text-align: center;' /></td>";
+                                //}
+                            }
+                            html += "<td>" + Sno + "</td>";//1
+                            html += "<td style='display:none;'>" + TestId + "</td>";//2
+                            html += "<td>" + TestName + "</td>";//3
+                            //html += "<td><input  value='" + OPRate + "'  style='height:28px;width:100%;' type=\"Text\" onkeypress='return isNumberAndDecimal(this,event)' onchange='OnTestOPRateChange(this);'></td>";//6
+                            html += "<td>" + OPRate + "</td>";//4
+                            html += "<td>" + IPRate + "</td>";//5
+                            if (TestDisallow) {
+                                html += "<td><input  value='" + GroupOPRate + "'  style='height:28px;width:100%;' type=\"Text\" onkeypress='return isNumberAndDecimal(this,event)' onchange='SelectedTestMaster(this,this.type);' disabled ></td>";//6
+                                html += "<td><input  value='" + GroupIPRate + "'  style='height:28px;width:100%;' type=\"Text\" onkeypress='return isNumberAndDecimal(this,event)' onchange='SelectedTestMaster(this,this.type);' disabled ></td>";//7
+                            }
+                            else {
+                            html += "<td><input  value='" + GroupOPRate + "'  style='height:28px;width:100%;' type=\"Text\" onkeypress='return isNumberAndDecimal(this,event)' onchange='SelectedTestMaster(this,this.type);'></td>";6
+                            html += "<td><input  value='" + GroupIPRate + "'  style='height:28px;width:100%;' type=\"Text\" onkeypress='return isNumberAndDecimal(this,event)' onchange='SelectedTestMaster(this,this.type);'></td>";7
+                            }
+                            //if (GroupTypeName == "Insurance") {
+                            //$("#thDisallow").prop('hidden', false);
+                            html += "<td>";
+                            html += "<label class='switch' style='margin-top:6px;'>";
+                            if (TestDisallow)
+                                html += "<input type='checkbox' onchange='SelectedTestMaster(this,this.type);' class='case' style='height:20px;' checked />";
+                            else
+                                html += "<input type='checkbox' onchange='SelectedTestMaster(this,this.type);' class='case' style='height:20px;' />";
+                            html += "<span class='slider'></span></label>";
+                            html += "</td>"; //8
+                            //}
+                            //else if (GroupTypeName == "Company") {
+                            //$("#thDisallow").prop('hidden', true);
+                            //html += "<td style='display:none;' ><input type='checkbox' onclick='' class='case' style='height:20px;' /></td>"; //8
+                            //}
+                            html += "</tr>";
+                        }
+                        $("#tblServiceMapping tbody").append(html);
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+
+        }
+    }
+    function CopyAllTestByClinicID(){
+        var ClinicID = $("#drpOrderClinic").val();
+        if (ClinicID != "") {
+            ClinicID = parseInt(ClinicID);
+
+            $.ajax({
+                url: rootUrl + "/api/GroupApi/CopyAllTestByClinicID",
+                type: "GET",
+                data: {
+                    ClinicID: ClinicID
+                },
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    if (response.length > 0) {
+                       var Result=parseInt(response);
+                        if (Result>0){
+                            GetTestMappingByGroupID();
+                            alert("Save Success");
+                        }
+                        
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+
+        }
+    }
+    function SelectedTestMaster(selectedrow, inputType){
+        var row = "";
+        if (inputType == "checkbox")
+            row = selectedrow.parentNode.parentNode.parentNode;
+        else
+            row = selectedrow.parentNode.parentNode;
+
+        var TestID = parseFloat(row.cells[2].innerHTML);
+        var OPRate = row.cells[6].getElementsByTagName("input")[0].value;
+        if (OPRate == "")
+            OPRate = 0;
+        var IPRate = row.cells[7].getElementsByTagName("input")[0].value;
+        if (IPRate == "")
+            IPRate = 0;
+        var Disallow = row.cells[8].getElementsByTagName("input")[0].checked;
+
+        var ClinicID = $("#drpOrderClinic").val();
+        if (ClinicID != "") 
+            ClinicID = parseInt(ClinicID);
+
+        var sendJsonData = {
+            ClinicID: ClinicID,
+            TestId: TestID,
+            GroupOPRate: parseFloat(OPRate),
+            GroupIPRate: parseFloat(IPRate),
+            TestDisallow: Disallow,
+            IsActive: true
+        };
+        $.ajax({
+            url: "/api/GroupApi/CreateNewClinicMapping",
+            type: 'POST',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(sendJsonData),
+            dataType: "json",
+            success: function (response) {
+                GetTestMappingByGroupID();
+            }
+        });
+    }
+    function SearchServices() {
+        var input = document.getElementById("txtActiveTestSearch");
+        var filter = input.value.toUpperCase();
+        var rows = document.querySelector("#tblServiceMapping tbody").rows;
+
+        for (var i = 0; i < rows.length; i++) {
+            var firstCol = rows[i].cells[3].textContent.toUpperCase();
+            var secondCol = rows[i].cells[5].textContent.toUpperCase();
+            if (firstCol.indexOf(filter) > -1 || secondCol.indexOf(filter) > -1) {
+                rows[i].style.display = "";
+            } else {
+                rows[i].style.display = "none";
+            }
+        }
+    }
+    function OpenCopyFromPopup() {
+        CopyFromClinicBind();
+    }
+    function CopyFromClinicBind() {
+        var ClinicID = $("#drpOrderClinic").val();
+        if (ClinicID != "") {
+            ClinicID = parseInt(ClinicID);
+        }
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/OrderApi/GetClinicByHospitalID",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpCopyMappingFrom").empty();
+                    $.each(data, function (key, value) {
+                        var BindClinicId = parseInt(value.ClinicID);
+                            if (ClinicID != BindClinicId)
+                                $("#drpCopyMappingFrom").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+                    });
+                    $("#modal-CopyMapping").modal({
+                        backdrop: 'static',
+                        keyboard: false
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+    function CopyAllTestFromClinic() {
+        var ClinicID = $("#drpOrderClinic").val();
+        var FromClinic = parseInt($("#drpCopyMappingFrom").val());
+        if (ClinicID != "") {
+            ClinicID = parseInt(ClinicID);
+            $.ajax({
+                url: rootUrl + "/api/GroupApi/CopyAllTestFromClinic",
+                type: "GET",
+                data: {
+                    ClinicID: ClinicID,
+                    FromClinicID:FromClinic
+                },
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    if (response.length > 0) {
+                        var Result = parseInt(response);
+                        if (Result > 0) {
+                            GetTestMappingByGroupID();
+                            alert("Save Success");
+                        }
+
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function onlyNumberKey(evt) {
+        var ASCIICode = (evt.which) ? evt.which : evt.keyCode
+        if (ASCIICode > 31 && (ASCIICode < 48 || ASCIICode > 57))
+            return false;
+        return true;
+    }
+    function isNumberAndDecimal(el, evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        var number = el.value.split('.');
+        if (charCode != 46 && charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32)) {
+            return false;
+        }
+
+        if (number.length > 1 && charCode == 46) {
+            return false;
+        }
+
+        return true;
+    }
+    function ApplyPercentageToAll() {
+        try {
+            if (PercentageApplyValidation()) {
+                var ClinicID = $("#drpOrderClinic").val();
+                if (ClinicID != "") {
+                    ClinicID = parseInt(ClinicID);
+                }
+                var Operator = $("#drpOperators").val();
+                //var Operator = encodeURIComponent($("#drpOperators").val());
+                var Percentage = $("#txtApplyPercentage").val();
+                Percentage = parseFloat(Percentage);
+                var OPIP = $("#drpOPIP").val();
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/GroupApi/ClinicApplyPercentageToAll",
+                    contentType: "application/json; charset=utf-8",
+                    data: {
+                        ClinicID: ClinicID,
+                        Operator: Operator,
+                        Percentage: Percentage,
+                        OPIP: OPIP
+                    },
+                    dataType: "json",
+                    //async: true,
+                    success: function (response) {
+                        if (response) {
+                            GetTestMappingByGroupID();
+                            alert("Save Success");
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function PercentageApplyValidation() {
+        try {
+            var errors = "";
+            
+            var ApplyPercentage = $("#txtApplyPercentage").val();
+            if (ApplyPercentage == "") {
+                errors += "\n - Please Enter Valid Percentage";
+                if (errors.length = 0)
+                    $("#txtApplyPercentage").focus();
+            }
+            if (errors.length > 0) {
+                //$("#lblWarningMsg").html(errors);
+                //$("#modal-WarningMsg").modal();
+                alert(errors);
+                return false;
+            }
+            return true;
+        }
+        catch (e) { console.log(e); }
+    }
+</script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<dvi class="content-wrapper">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card card-primary" style="margin-left: 76px;">
+                    <div class="card-header" style="margin-top:15px;">
+                        <h3 class="card-title">Clinic Test Mapping</h3>
+                        <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+                    </div>
+                    <div class="card-body">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <div class="row">
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style="font-family: serif; font-size: 14px;">Clinic</label>
+                                    <select id="drpOrderClinic" class="form-control" onchange="GetTestMappingByGroupID();"></select>
+                                </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <label style="font-family: serif; font-size: 14px;">Search Services</label>
+                                    <div>
+                                        <input id="txtActiveTestSearch" type="text" onkeyup="SearchServices();" class="form-control"
+                                               placeholder="Search Services" autocomplete="off" />
+                                    </div>
+                                </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <input type="button" value="Copy From Hospital" class="btn btn-primary" style="margin-top:32px;"
+                                           onclick="CopyAllTestByClinicID();" />
+                                </div>
+                                <div class="col-xs-1 col-sm-1 col-md-1">
+                                    <img src="~/images/CopyData.png" title="Copy From Clinic"
+                                         onclick="OpenCopyFromPopup();" style="height:35px;width:35px;margin-top:28px;" />
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style="font-family: serif; font-size: 14px;">Apply % To All</label>
+                                    <div class="row">
+                                        <div class="col-xs-3 col-sm-3 col-md-3">
+                                            <select id="drpOperators" class="form-control">
+                                                <option value="+">+</option>
+                                                <option value="-">-</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-xs-4 col-sm-4 col-md-4">
+                                            <input id="txtApplyPercentage" type="text" onkeypress="return onlyNumberKey(event);" onchange="CheckMaximumPercentage(this);" class="form-control" />
+                                        </div>
+                                        <div class="col-xs-1 col-sm-1 col-md-1">
+                                            <label style="font-family: serif; font-size: 14px;margin-top:8px;">%</label>
+                                        </div>
+                                        <div class="col-xs-4 col-sm-4 col-md-4">
+                                            <select id="drpOPIP" class="form-control">
+                                                <option value="All">All</option>
+                                                <option value="OP">OP</option>
+                                                <option value="IP">IP</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-xs-1 col-sm-1 col-md-1">
+                                    <input type="button" value="Apply" class="btn btn-primary" style="margin-top:32px;"
+                                           onclick="ApplyPercentageToAll();" />
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <div class="row table-wrap">
+                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                            <table id="tblServiceMapping" width="100%">
+                                                <thead>
+                                                    <tr class="head">
+                                                        @*<th>
+                                                        <input type="checkbox" id="chktblSelectAll" onclick="SelectAllServices(this);" />
+                                                        </th>*@
+                                                        <th style="display:none;"></th>
+                                                        <th>S.No</th>
+                                                        <th>Service Name</th>
+                                                        <th>OP Rate</th>
+                                                        <th>IP Rate</th>
+                                                        <th>Clinic OP Rate</th>
+                                                        <th>Clinic IP Rate</th>
+                                                        <th id="thDisallow">Disallow</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody></tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal fade" id="modal-CopyMapping">
+                        <div class="modal-dialog ">
+                            <div class="modal-content">
+                                <div class="modal-header" style="height: 50px;">
+                                    <h4 class="modal-title">Copy To</h4>
+                                </div>
+                                <div class="modal-body">
+                                    <label style="font-family: serif; font-size: 14px;">Clinic</label>
+                                    <select id="drpCopyMappingFrom" class="form-control"></select>
+                                    <label id="lblCopyMappingError" hidden style="color:red;font-family: serif; font-size: 14px;"></label>
+                                </div>
+                                <div class="modal-footer justify-content-between">
+                                    <button type="button" class="btn btn-primary" style="margin-left: 145px;" onclick="CopyAllTestFromClinic();">Copy</button>
+                                    <button type="button" class="btn btn-primary" style="margin-right: 160px;" data-dismiss="modal">Cancel</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</dvi>

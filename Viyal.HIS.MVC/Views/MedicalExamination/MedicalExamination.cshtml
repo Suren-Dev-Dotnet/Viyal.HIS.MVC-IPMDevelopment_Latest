@@ -1,0 +1,879 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+
+<style>
+    .container-fluid {
+        background-color: white;
+    }
+
+    body,
+    text {
+        font-family: "Inter", sans-serif;
+    }
+
+    .container-flex {
+        display: flex;
+        gap: 30px 30px; /* row-gap column gap */
+        padding: 0.5rem;
+    }
+
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+
+    label {
+        display: inline-block;
+        margin-bottom: 0px;
+    }
+
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+
+    td {
+        color: #787979;
+    }
+
+    img {
+        width: 32px;
+    }
+
+    .field {
+        border-radius: 8px;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .field:hover {
+            transform: scale(1); /* Enlarge the image slightly on hover */
+            filter: brightness(1.1); /* Brighten the image on hover */
+            box-shadow: 0 0 10px #007bff; /* Apply a blue border when clicked */
+        }
+
+    .cardpatientdetails {
+        background-color: #c7e5f6;
+    }
+
+    .table thead th {
+        vertical-align: top;
+        color: black;
+    }
+</style>
+<script type="text/javascript">
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        var PatientID = sessionStorage.getItem("PatientID");
+        /* GetMedicalExamintionByPatientID(PatientID);*/
+        $("#lblPatientID").text(PatientID);
+        $("#lblPatientName").text(sessionStorage.getItem("FirstName"));
+        var gender = sessionStorage.getItem("Gender")
+        var GenderImageUrl = '';
+        if (gender == 'Male')
+            GenderImageUrl = "/images/MALE.png";
+        else if (gender == 'Female')
+            GenderImageUrl = "/images/FEMALE.png";
+        else if (gender == 'Transgender')
+            GenderImageUrl = "/images/OTHERS.png";
+        $("#lblGender").html("<img src='" + GenderImageUrl + "' alt='Gender Image' class='img' title='" + gender + "' />");
+        $("#lblGender1").text(sessionStorage.getItem("Gender"));
+        $("#lblMobileNo").text(sessionStorage.getItem("MobileNumber"));
+        var date = new Date();
+
+        var day = date.getDate(),
+            month = date.getMonth() + 1,
+            year = date.getFullYear(),
+            hour = date.getHours(),
+            min = date.getMinutes();
+
+        month = (month < 10 ? "0" : "") + month;
+        day = (day < 10 ? "0" : "") + day;
+        hour = (hour < 10 ? "0" : "") + hour;
+        min = (min < 10 ? "0" : "") + min;
+
+        var today = year + "-" + month + "-" + day,
+            displayTime = hour + ":" + min;
+
+
+        document.getElementById("txtTime").value = displayTime;
+        $("#btnUpdate").hide();
+        MedicalExaminationdateFunction();
+    });
+    function MedicalExaminationdateFunction() {
+        var objDate = new Date();
+        var Presentyear = objDate.getFullYear();
+        $("#txtDate").datepicker({
+
+            changeMonth: true,
+            changeYear: true,
+            dateFormat: "dd/mm/yy",
+            minDate: 0
+        });
+        $("#txtDate").datepicker('setDate', new Date());
+
+    }
+    function SaveMedicalExamination() {
+        var sendJsonData = {
+            Mental_illness: $("#txtMentalIllness").val(),
+            Epliepsy: $("#txtEpilepsy").val(),
+            Chronic_Asthma: $("#txtChronicAsthma").val(),
+            Diabetes_Mellitus: $("#txtDiabetesMellitus").val(),
+            Hypertension: $("#txtHyperTension").val(),
+            Tuberculosis: $("#txtTuberculosis").val(),
+            Heart_Disease: $("#txtHeartDisease").val(),
+            Malaria: $("#txtMalaria ").val(),
+            Operations: $("#txtOperations").val(),
+            smoking: $("#txtSmoking").val(),
+            alcohol: $("#txtAlcohol").val(),
+            tobacco: $("#txtTobacco").val(),
+            skin: $("#txtSkin").val(),
+            chronic_illness: $("#txtChronicIllness").val(),
+            Distant_Verson_R: $("#txtDistantVisionR").val(),
+            Distant_Verson_L: $("#txtDistantVisionL").val(),
+            Color_Verson_R: $("#txtColorVisionR").val(),
+            Color_Verson_L: $("#txtColorVisionL").val(),
+            Tremors: $("#txtTremors").val(),
+            Reflex: $("#txtReflex").val(),
+            CVS: $("#txtCVS").val(),
+            Respiratory_System: $("#txtRespiratorySystem").val(),
+            Per_Abdomen: $("#txtPerAbdomen").val(),
+            CNS: $("#txtCNS").val(),
+            Pulse: $("#txtPulse").val(),
+            Pallor: $("#txtPallor").val(),
+            BP: $("#txtBP").val(),
+            Icterus: $("#txtIcterus").val(),
+            Height: $("#txtHeight").val(),
+            Oedema: $("#txtOedema").val(),
+            Weight: $("#txtWeight").val(),
+            Other_Reports: "",
+            XRay_Chest_PA_View: $("#txtXRAY").val(),
+            Multichannel_ECG_Rpt: $("#txtECG").val(),
+            PFT: $("#txtPFT").val(),
+            Upper: $("#txtUpper").val(),
+            Lower: $("#txtLower").val(),
+            Ear_R: $("#txtEarR").val(),
+            Ear_L: $("#txtEarL").val(),
+            Throat: $("#txtThroat").val(),
+            Teeth: $("#txtTeeth").val(),
+            // Blood_Grouping: $("#ddlBloodGrouping").val(),
+            // Hb: $("#txtHb").val(),
+            // HBSAG_Chord: $("#txtHBSAG").val(),
+            // VRDL: $("#txtVRDL").val(),
+            // HIV_I_II: $("#txtHIV").val(),
+            Lab_Investigation: $("#txtLabTest").val(),
+            Audiometry_Report: $("#txtAudiometry").val(),
+            opinion: $("#txtOpinion").val(),
+            patient_id: $("#lblPatientID").text(),
+            visit_id: "",
+            head_neck: $("#txtHeadNeck").val(),
+            dateonly: $("#txtDate").val(),
+            timeonly: $("#txtTime").val(),
+        };
+        $.ajax({
+            url: "/MedicalExamination/SaveNewMedicalExamination",
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(sendJsonData),
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                sessionStorage.setItem("PrintDetails", data);
+                openRequestedPopup();
+            },
+            complete: function () { $("#loading").css("display", "none"); },
+            error: function () {
+                loading = false;
+            }
+        });
+    }
+    function OpenExamination() {
+        $.ajax({
+            url: "/MedicalExamination/GetAllExaminationByHospitalID",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            data: {
+                PatientID: sessionStorage.getItem("PatientID")
+            },
+            success: function (response) {
+                              
+                var PatientID = $("#lblPatientID").text();
+               var PatientName = $("#lblPatientName").text();
+               var Gender = $("#lblGender1").text();
+                var GenderImageUrl = '';
+                if (Gender == 'Male')
+                    GenderImageUrl = "/images/MALE.png";
+                else if (Gender == 'Female')
+                    GenderImageUrl = "/images/FEMALE.png";
+                else if (Gender == 'Transgender')
+                    GenderImageUrl = "/images/OTHERS.png";
+                $('#PatientID').html(PatientID);
+                $('#PatientName').html(PatientName);
+                $('#Gender').html("<img src='" + GenderImageUrl + "' alt='Gender Image' class='img' title='" + Gender + "' />");
+                var html = "";
+                var Sno = 0;
+                $("#tblMedicalExamination tbody").empty();
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var EMR_SeqID = response[PCHeader].EMR_SeqID;
+                        var patient_id = response[PCHeader].patient_id;
+                        var PatName = "";
+                        var dateonly = response[PCHeader].dateonly;
+                        var Gender = "";
+
+
+                        html += "<tr>";
+                        html += "<td style='display:none;'>" + EMR_SeqID + "</td>";//0
+                        html += "<td>" + Sno + "</td>";//1
+                        html += "<td style='display:none;'>" + patient_id + "</td>";//2
+                        html += "<td style='display:none;'>" + PatName + "</td>";//3
+                        html += "<td>" + dateonly + "</td>";//4
+                        html += "<td style='display:none;'>" + Gender + "</td>";//5
+                        html += "<td><button type='button' class='btn btn-outline-primary' onclick='return SelectedPatientExamination(this)'>Select</button> ";//6
+                        html += "<td><button type='button' class='btn btn-outline-primary' onclick='return PrintMedicalExamination(this)'>Print</button> ";//7
+                        html += "</tr>";
+                    }
+                    $("#tblMedicalExamination tbody").append(html);
+                    $('#ModalAdd').modal({
+                        backdrop: 'static',
+                        keyboard: false
+                    })
+                    $('#ModalAdd').modal('show');
+                    //$('#modal-ChangeCompany').modal('show');
+                    // $("#ModalAdd").dialog(
+                    //     {
+                    //         title: "Previous Examination",
+                    //         width: 1240,
+                    //         height: 424,
+                    //         modal: true,
+                    //         buttons: {
+                    //             "Cancel": function () {
+                    //                 $("#ModalAdd").dialog("close");
+                    //             }
+                    //         }
+                    //     });
+                }
+            }
+        });
+    }
+    function SelectedPatientExamination(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var SeqID = parseFloat(row.cells[0].innerHTML);
+        var PatientID = row.cells[2].innerHTML;
+        SeqID = parseFloat(SeqID);
+        $("#hidMediSeqID").val(SeqID);
+        GetMedicalExaminationBySeqID(SeqID);
+        $("#btnUpdate").show();
+        $("#ModalAdd").modal('hide');
+    }
+    function GetMedicalExaminationBySeqID(SeqID) {
+        $.ajax({
+            url: "/MedicalExamination/GetMedicalExaminationBySeqID",
+            type: "GET",
+            dataType: "json",
+            data: {
+                SeqID: SeqID
+            },
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                var html = "";
+                if (response.length > 0) {
+                    for (var i = 0; i < response.length; i++) {
+                        $("#txtMentalIllness").val(response[i].Mental_illness);
+                        $("#txtEpilepsy").val(response[i].Epliepsy);
+                        $("#txtChronicAsthma").val(response[i].Chronic_Asthma);
+                        $("#txtDiabetesMellitus").val(response[i].Diabetes_Mellitus);
+                        $("#txtHyperTension").val(response[i].Hypertension);
+                        $("#txtTuberculosis").val(response[i].Tuberculosis);//ticket no 501
+                        //$("#txtDiabetesMellitus").val(response[i].Tuberculosis);
+                        $("#txtHeartDisease").val(response[i].Heart_Disease);
+                        $("#txtMalaria").val(response[i].Malaria);
+                        $("#txtOperations").val(response[i].Operations);
+                        $("#txtSmoking").val(response[i].smoking);
+                        $("#txtAlcohol").val(response[i].alcohol);
+                        $("#txtTobacco").val(response[i].tobacco);
+                        $("#txtSkin").val(response[i].skin);
+                        $("#txtChronicIllness").val(response[i].chronic_illness);
+                        $("#txtDistantVisionR").val(response[i].Distant_Verson_R);
+                        $("#txtDistantVisionL").val(response[i].Distant_Verson_L);
+                        $("#txtColorVisionR").val(response[i].Color_Verson_R);
+                        $("#txtColorVisionL").val(response[i].Color_Verson_L);
+                        $("#txtTremors").val(response[i].Tremors);
+                        $("#txtReflex").val(response[i].Reflex);
+                        $("#txtCVS").val(response[i].CVS);
+                        $("#txtRespiratorySystem").val(response[i].Respiratory_System);
+                        $("#txtPerAbdomen").val(response[i].txtPerAbdomen);
+                        $("#txtCNS").val(response[i].CNS);
+                        $("#txtPulse").val(response[i].Pulse);
+                        $("#txtPallor").val(response[i].Pallor);
+                        $("#txtBP").val(response[i].BP);
+                        $("#txtIcterus").val(response[i].Icterus);
+                        $("#txtHeight").val(response[i].Height);
+                        $("#txtOedema").val(response[i].Oedema);
+                        $("#txtWeight").val(response[i].Weight);
+                        $("#txtXRAY").val(response[i].XRay_Chest_PA_View);
+                        $("#txtECG").val(response[i].Multichannel_ECG_Rpt);
+                        $("#txtPFT").val(response[i].PFT);
+                        $("#txtUpper").val(response[i].Upper);
+                        $("#txtLower").val(response[i].Lower);
+                        $("#txtEarR").val(response[i].Ear_R);
+                        $("#txtEarL").val(response[i].Ear_L);
+                        $("#txtThroat").val(response[i].Throat);
+                        $("#txtTeeth").val(response[i].Teeth);
+                        $("#ddlBloodGrouping").val(response[i].Blood_Grouping);
+                        $("#txtHb").val(response[i].Hb);
+                        $("#txtHBSAG").val(response[i].HBSAG_Chord);
+                        $("#txtVRDL").val(response[i].VRDL);
+                        $("#txtHIV").val(response[i].HIV_I_II);
+                        $("#txtLabTest").val(response[i].Lab_Investigation);
+                        $("#txtAudiometry").val(response[i].Audiometry_Report);
+                        $("#txtOpinion").val(response[i].opinion);
+                        $("#txtHeadNeck").val(response[i].head_neck);
+                        $("#txtDate").val(response[i].dateonly);
+                        $("#txtTime").val(response[i].timeonly);
+                    }
+                }
+                else {
+                }
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function PrintMedicalExamination(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var SeqID = parseFloat(row.cells[0].innerHTML);
+        var PatientID = row.cells[2].innerHTML;
+        $.ajax({
+            url: "/MedicalExamination/PrintDetailsMedicalExamination",
+            type: "GET",
+            dataType: "json",
+            data: {
+                SeqID: SeqID,
+                PatientID: PatientID
+            },
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                sessionStorage.setItem("PrintDetails", response);
+                openRequestedPopup();
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function openRequestedPopup() {
+        var url = '@Url.Action("Print", "Home")';
+        window.open(url, '_blank');
+        sessionStorage.setItem("PrintDetails", "");
+    }
+    function UpdateMedicalExamination() {
+        var SeqID = $("#hidMediSeqID").val();
+        if (SeqID !== "" && SeqID !== null)
+            SeqID = parseFloat($("#hidMediSeqID").val());
+        var sendJsonData = {
+            EMR_SeqID: SeqID,
+            Mental_illness: $("#txtMentalIllness").val(),
+            Epliepsy: $("#txtEpilepsy").val(),
+            Chronic_Asthma: $("#txtChronicAsthma").val(),
+            Diabetes_Mellitus: $("#txtDiabetesMellitus").val(),
+            Hypertension: $("#txtHyperTension").val(),
+            Tuberculosis: $("#txtTuberculosis").val(),
+            Heart_Disease: $("#txtHeartDisease").val(),
+            Malaria: $("#txtMalaria ").val(),
+            Operations: $("#txtOperations").val(),
+            smoking: $("#txtSmoking").val(),
+            alcohol: $("#txtAlcohol").val(),
+            tobacco: $("#txtTobacco").val(),
+            skin: $("#txtSkin").val(),
+            chronic_illness: $("#txtChronicIllness").val(),
+            Distant_Verson_R: $("#txtDistantVisionR").val(),
+            Distant_Verson_L: $("#txtDistantVisionL").val(),
+            Color_Verson_R: $("#txtColorVisionR").val(),
+            Color_Verson_L: $("#txtColorVisionL").val(),
+            Tremors: $("#txtTremors").val(),
+            Reflex: $("#txtReflex").val(),
+            CVS: $("#txtCVS").val(),
+            Respiratory_System: $("#txtRespiratorySystem").val(),
+            Per_Abdomen: $("#txtPerAbdomen").val(),
+            CNS: $("#txtCNS").val(),
+            Pulse: $("#txtPulse").val(),
+            Pallor: $("#txtPallor").val(),
+            BP: $("#txtBP").val(),
+            Icterus: $("#txtIcterus").val(),
+            Height: $("#txtHeight").val(),
+            Oedema: $("#txtOedema").val(),
+            Weight: $("#txtWeight").val(),
+            Other_Reports: "",
+            XRay_Chest_PA_View: $("#txtXRAY").val(),
+            Multichannel_ECG_Rpt: $("#txtECG").val(),
+            PFT: $("#txtPFT").val(),
+            Upper: $("#txtUpper").val(),
+            Lower: $("#txtLower").val(),
+            Ear_R: $("#txtEarR").val(),
+            Ear_L: $("#txtEarL").val(),
+            Throat: $("#txtThroat").val(),
+            Teeth: $("#txtTeeth").val(),
+            Blood_Grouping: $("#ddlBloodGrouping").val(),
+            Hb: $("#txtHb").val(),
+            HBSAG_Chord: $("#txtHBSAG").val(),
+            VRDL: $("#txtVRDL").val(),
+            HIV_I_II: $("#txtHIV").val(),
+            Lab_Investigation: $("#txtLabTest").val(),
+            Audiometry_Report: $("#txtAudiometry").val(),
+            opinion: $("#txtOpinion").val(),
+            patient_id: $("#lblPatientID").text(),
+            visit_id: "",
+            head_neck: $("#txtHeadNeck").val(),
+            dateonly: $("#txtDate").val(),
+            timeonly: $("#txtTime").val(),
+        };
+        $.ajax({
+            url: "/MedicalExamination/UpdateMedicalExamination",
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(sendJsonData),
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                sessionStorage.setItem("PrintDetails", data);
+                openRequestedPopup();
+            },
+            complete: function () { $("#loading").css("display", "none"); },
+            error: function () {
+                loading = false;
+            }
+        });
+    }
+</script>
+
+
+
+<div class="content-wrapper">
+    <div class="container-fluid">
+
+
+        <div class="card">
+            <div class="card-header card-style">
+
+
+                <h3 class="card-title">Medical Examination</h3>
+                <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+            </div>
+
+
+
+
+
+            <div class="card-body">
+                <div class="d-flex shadow-lg p-3 mb-4 bg-body rounded justify-content-between cardpatientdetails flex-wrap align-items-center">
+
+
+                    <div>
+                        <label>UHID:</label>
+                        <span id="lblPatientID" class="p-3"></span>
+                    </div>
+                    <div>
+                        <label>Name:</label>
+                        <span id="lblPatientName" class="p-3"></span>
+       
+                        <span id="lblGender" class="p-3"></span>
+                        <span id="lblGender1" hidden class="p-3"></span>
+                        <span id="lblGenderAge" class="p-3"></span>
+                    </div>
+                    <div>
+                        <label>Mobile:</label>
+
+                        <span id="lblMobileNo" class="p-3"></span>
+                    </div>
+
+                    <input type="hidden" id="hidMediSeqID" />
+
+
+                </div>
+                <div class="shadow-lg p-3 mb-4 bg-body rounded">
+
+
+                    <div class="container-flex row">
+                        <div class="d-flex" id="TEffD">
+                            <label>Date: </label>
+                            <input type="text" class="form-control field ml-2" id="txtDate" autocomplete="off" />
+
+                        </div>
+                        <div class="d-flex" id="TEffT">
+                            <label>Time: </label>
+                            <input type="time" class="form-control field ml-2" id="txtTime" autocomplete="off" />
+
+                        </div>
+                        <div>
+                            <button class="btn btn-outline-primary" id="btnPrevoiusExamination" data-bs-toggle="modal" data-bs-target="#ModalAdd" onclick="OpenExamination();">Previous Examination</button>
+                        </div>
+                    </div>
+                    <label>General Examination</label>
+                    <hr />
+                    <div class="container-flex row">
+                        <div>
+                            <span>Height (/Cms)</span>
+                           
+                                <input type="text" class="form-control field" id="txtHeight" autocomplete="off" />
+                            
+                        </div>
+                        <div>
+                            <span>Weight (/Kgs)</span>
+
+                            <input type="text" class="form-control field" id="txtWeight" autocomplete="off" />
+                           
+                        </div>
+                        <div>
+                            <span>BP (/mmHg)</span>
+
+                            <input type="text" class="form-control field" id="txtBP" autocomplete="off" />
+                           
+                        </div>
+                        <div>
+                            <span>Pulse (/Min)</span>
+
+                            <input type="text" class="form-control field" id="txtPulse" autocomplete="off" />
+                            
+                        </div>
+                    </div>
+                    <div class="container-flex row">
+                        <div>
+                            <span>Pallor</span>
+                            
+                                <input type="text" class="form-control field" id="txtPallor" autocomplete="off" />
+                           
+                        </div>
+                        <div>
+                            <span>Icterus</span>
+                           
+                                <input type="text" class="form-control field" id="txtIcterus" autocomplete="off" />
+                         
+                        </div>
+                        <div>
+                            <span>Oedema</span>
+                           
+                                <input type="text" class="form-control field" id="txtOedema" autocomplete="off" />
+                            
+                        </div>
+                    </div>
+                    <label>Medical History</label>
+                    <hr />
+                    <div class="container-flex row">
+                        <div>
+                            <span>Mental Condition</span>
+                           
+                                <input type="text" class="form-control field" id="txtMentalIllness" autocomplete="off" value="Nil" />
+                           
+                        </div>
+                        <div>
+                            <span>Epilepsy</span>
+
+                            <input type="text" class="form-control field" id="txtEpilepsy" value="Nil" autocomplete="off" />
+                           
+                        </div>
+                        <div>
+                            <span>Chronic Asthma</span>
+
+                            <input type="text" class="form-control field" id="txtChronicAsthma" autocomplete="off" Text="Nil" />
+                           
+                        </div>
+                        <div>
+                            <span>Diabetes Mellitus</span>
+                            
+                                <input type="text" class="form-control field" id="txtDiabetesMellitus" value="Nil" autocomplete="off" />
+                           
+                        </div>
+                   
+                        <div>
+                            <span>Hyper Tension</span>
+                            
+                                <input type="text" class="form-control field" id="txtHyperTension" value="Nil" autocomplete="off" />
+                            
+                        </div>
+                        <div>
+                            <span>Heart Disease</span>
+                           
+                                <input type="text" class="form-control field" id="txtHeartDisease" value="Nil" autocomplete="off" />
+                           
+                        </div>
+                        <div>
+                            <span>Tuberculosis</span>
+                           
+                                <input type="text" class="form-control field" id="txtTuberculosis" value="Nil" autocomplete="off" />
+                          
+                        </div>
+                        <div>
+                            <span>Malaria</span>
+                           
+                                <input type="text" class="form-control field" id="txtMalaria" value="Nil" autocomplete="off" />
+                           
+                        </div>
+                
+                        <div>
+                            <span>Skin</span>
+                           
+                                <input type="text" class="form-control field" id="txtSkin" value="Normal" autocomplete="off" />
+                           
+                        </div>
+                        <div>
+                            <span>Surgery</span>
+                           
+                                <input type="text" class="form-control field" value="Nil" id="txtOperations" autocomplete="off" />
+                           
+                        </div>
+                        <div>
+                            <span>Chronic Illness</span>
+                            
+                                <input type="text" class="form-control field" id="txtChronicIllness" autocomplete="off" />
+                           
+                        </div>
+                    </div>
+                    <label>Habits</label>
+                    <hr/>
+                    <div class="container-flex row">
+                        <div>
+                            <span>Smoking</span>
+                           
+                                <input type="text" class="form-control field" id="txtSmoking" autocomplete="off" value="No" />
+                            
+                        </div>
+                        <div>
+                            <span>Alcohol</span>
+                           
+                                <input type="text" class="form-control field" id="txtAlcohol" autocomplete="off" value="No" />
+                           
+                        </div>
+                        <div>
+                            <span>Tobacco</span>
+                            <div>
+                                <input type="text" class="form-control field" id="txtTobacco" value="No" autocomplete="off" />
+                            </div>
+                        </div>
+
+                    </div>
+                    <label>Clinical Examination</label>
+                    <hr />
+                    <div class="container-flex row">
+                        <div>
+                            <span>CVS </span>
+                          
+                                <input type="text" class="form-control field" value="S1S2+" id="txtCVS" autocomplete="off" />
+                           
+                        </div>
+                        <div>
+                            <span>Respiratory System </span>
+                           
+                                <input type="text" class="form-control field" value="NVBS" id="txtRespiratorySystem" autocomplete="off" />
+                         
+                        </div>
+                        <div>
+                            <span>Per Abdomen</span>
+                         
+                                <input type="text" class="form-control field" id="txtPerAbdomen" value="Soft" autocomplete="off" />
+                           
+                        </div>
+                        <div>
+                            <span>CNS</span>
+                           
+                                <input type="text" class="form-control field" value="NO FND" id="txtCNS" autocomplete="off" />
+                           
+                        </div>
+               
+                        <div>
+                            <span>Tremors </span>
+                            
+                                <input type="text" class="form-control field" id="txtTremors" autocomplete="off" />
+                         
+                        </div>
+                        <div>
+                            <span>Reflex</span>
+                          
+                                <input type="text" class="form-control field" id="txtReflex" autocomplete="off" />
+                          
+                        </div>
+                        <div>
+                            <span>Lower</span>
+                          
+                                <input type="text" class="form-control field" Text="Normal" id="txtLower" autocomplete="off" />
+                           
+                        </div>
+                        <div>
+                            <span>Upper</span>
+                            
+                                <input type="text" class="form-control" value="Normal" id="txtUpper" autocomplete="off" />
+                           
+                        </div>
+                    </div>
+                    <label>Eye Sight</label>
+                    <hr />
+                    <div class="container-flex row">
+                        <div>
+                            <span>Distant Vision (R) </span>
+                           
+                                <input type="text" class="form-control field" id="txtDistantVisionR" autocomplete="off" />
+                           
+                        </div>
+                        <div>
+                            <span>Distant vision (L)</span>
+                           
+                                <input type="text" class="form-control field" id="txtDistantVisionL" autocomplete="off" />
+                          
+                        </div>
+                        <div>
+                            <span>Color Vision (R) </span>
+                           
+                                <input type="text" class="form-control field" id="txtColorVisionR" value="Normal" autocomplete="off" />
+                         
+                        </div>
+                        <div>
+                            <span>Color Vision (L)</span>
+                         
+                                <input type="text" class="form-control field" id="txtColorVisionL" value="Normal" autocomplete="off" />
+                          
+                        </div>
+                    </div>
+                    <label>Head and Neck</label>
+                    <hr />
+                    <div class="container-flex row">
+                        <div style="display:none;">
+                            <span>Head And Neck</span>
+                         
+                                <input type="text" class="form-control field" id="txtHeadNeck" autocomplete="off" />
+                          
+                        </div>
+                        <div>
+                            <span>Left Ear</span>
+                          
+                                <input type="text" class="form-control field" value="Normal" id="txtEarL" autocomplete="off" />
+                          
+                        </div>
+                        <div>
+                            <span>Right Ear</span>
+                        
+                                <input type="text" class="form-control field" value="Normal" id="txtEarR" autocomplete="off" />
+                            
+                        </div>
+                        <div>
+                            <span>Throat</span>
+                           
+                                <input type="text" class="form-control field" id="txtThroat" value="Normal" autocomplete="off" />
+                          
+                        </div>
+                        <div>
+                            <span>Teeth</span>
+                           
+                                <input type="text" class="form-control field" id="txtTeeth" autocomplete="off" />
+                           
+                        </div>
+                    </div>
+                    <label>Investications</label>
+                    <hr />
+                    <div class="container-flex row">
+                        <div>
+                            <span>Lab Investigation</span>
+                           
+                                <input type="text" class="form-control field" id="txtLabTest" value="Normal" autocomplete="off" />
+                           
+                        </div>
+                        <div>
+                            <span>Audiometry Report</span>
+                          
+                                <input type="text" class="form-control field" value="Normal" id="txtAudiometry" autocomplete="off" />
+                         
+                        </div>
+                        <div>
+                            <span>XRAY Chest PA View</span>
+                            
+                                <input type="text" class="form-control field" id="txtXRAY" value="Normal" autocomplete="off" />
+                         
+                        </div>
+                        <div>
+                            <span>MultiChannel ECG Rpt</span>
+                            
+                                <input type="text" class="form-control field" id="txtECG" autocomplete="off" />
+                         
+                        </div>
+
+                    
+                        <div>
+                            <span>PFT</span>
+                         
+                                <input type="text" class="form-control field" id="txtPFT" autocomplete="off" />
+                           
+                        </div>
+
+                    </div>
+
+                    <div>
+
+                        <label>Opinion</label><br/>
+                            <div class="form-group">
+                            <textarea class="form-control" wrap="soft" rows="3" id="txtOpinion" autocomplete="off" value="Fit for Employment">Fit for Employment</textarea>
+                            </div>
+                        
+                    </div>
+
+                    <div class="container-flex form-group row">
+                        <div>
+                            <button class="btn btn-outline-primary" id="btnSaveAsNew" onclick="SaveMedicalExamination();">Save As New</button>
+                            <button class="btn btn-outline-primary" id="btnUpdate" onclick="UpdateMedicalExamination();">Update</button>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="modal fade" id="ModalAdd" style="display: none;">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4 class="modal-title">Patient Details </h4>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                        <div class="modal-body eventOthrsForm">
+                            <div class="shadow-lg p-3 mb-4 bg-body rounded cardpatientdetails container-flex">
+
+                             
+                            <div>
+                                <label>UHID:</label>
+                                    <span id="PatientID"></span>
+                            </div>
+                            <div>
+                                <label>Name:</label>
+                                    <span id="PatientName"></span>
+                                     <span id="Gender"></span>
+                            </div>
+                            </div>
+                            <div class="shadow-lg p-3 mb-4 bg-body rounded">
+                                        <div class="table-wrap table-responsive">
+                                            <table id="tblMedicalExamination" class="table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>S.No</th>
+                                                        <th>Date</th>
+                                                        <th>Select</th>
+                                                        <th>Print</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody></tbody>
+                                            </table>
+                                        </div>
+                            </div>
+                        </div>
+                            
+                    </div>
+                </div>
+            </div>
+
+
+        </div>
+    </div>
+</div>

@@ -1,0 +1,607 @@
+﻿<style type="text/css">
+    .container-fluid {
+        background-color: white;
+    }
+    body,
+    text {
+        font-family: "Inter", sans-serif;
+    }
+    .container-flex {
+        display: flex;
+        gap: 30px 30px; /* row-gap column gap */
+        padding: 0.5rem;
+    }
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+    label {
+        display: inline-block;
+        margin-bottom: 0px;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    /*Toggle Start*/
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 50px;
+        height: 24px;
+    }
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 18px;
+            left: 4px;
+            right: 4px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+    /* Rounded sliders */
+    .slider.round {
+        border-radius: 34px;
+    }
+        .slider.round:before {
+            border-radius: 50%;
+        }
+    /*Toggle End*/
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+    .table thead th {
+        vertical-align: top;
+        color: black;
+    }
+    td {
+        color: #787979;
+    }
+    img {
+        width: 32px;
+    }
+    .field {
+        border-radius: 8px;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        .field:hover {
+            transform: scale(1); /* Enlarge the image slightly on hover */
+            filter: brightness(1.1); /* Brighten the image on hover */
+            box-shadow: 0 0 10px #007bff; /* Apply a blue border when clicked */
+        }
+    .cardpatientdetails {
+        background-color: #c7e5f6;
+    }
+</style>
+<script type="text/javascript">
+    $(document).ready(function () {
+        $("#lblpatid").text(sessionStorage.getItem("PatientID"));
+        $("#lblpatname").text(sessionStorage.getItem("PatientName"));
+        $("#hidAdmitID").text(sessionStorage.getItem("AdmissionID"));
+        $("#lblAdmitID").text(sessionStorage.getItem("NewAdmissionID"));
+        $("#lblAdmitDate").text(sessionStorage.getItem("AdmitDate"));
+        $("#lblGender").text(sessionStorage.getItem("Gender"));
+        GetAdmissionDeatils();
+        $("#divPrimary").hide();
+        $("#divReleaseBed").hide();
+        $('#ddlReleaseBed').empty();
+        CheckExtraBed();
+    });
+    function IPBedDetailsView() {
+        $('#modal-PatientBedDetails').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+        IPBedDetails();
+    }
+    function IPBedDetails() {
+        var Gender = $('#lblGender').text();
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/IPAdmissionApi/GetBedMasterDetailsByGender?Gender=" + Gender,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    var html = "";
+                    $("#tblPatientBed tbody").empty();
+                    for (i = 0; i < response.length; i++) {
+                        if (response[i].HIS_M_NursCharge_Rate == null) {
+                            response[i].HIS_M_NursCharge_Rate = 0;
+                        }
+                        if (response[i].HIS_M_OtherSpecialCharge == null) {
+                            response[i].HIS_M_OtherSpecialCharge = 0;
+                        }
+                        html += "<tr style='cursor:pointer;' onclick='onrowselect(this);'><td>" + response[i].SNO + "</td>";
+                        html += "<td style='display:none'>" + response[i].HIS_M_BEDID + "</td>";
+                        html += "<td>" + response[i].HIS_M_BEDDESC + "</td>";
+                        html += "<td>" + response[i].HIS_M_BedCategoryName + "</td>";
+                        html += "<td>" + response[i].HIS_M_Category_Rate + "</td>";
+                        html += "<td style='display:none'>" + response[i].HIS_M_NursCharge_Rate + "</td>";
+                        html += "<td style='display:none'>" + response[i].HIS_M_OtherSpecialCharge + "</td>";
+                        html += "<td>" + response[i].HIS_M_BEDWardName + "</td>";
+                        html += "<td>" + response[i].Gender + "</td>";
+                        html += "</tr>";
+                    }
+                    $("#tblPatientBed tbody").append(html);
+                }
+            }
+        });
+    }
+    function onrowselect(SelectedRow) {
+        var bedName = SelectedRow.cells[2].innerHTML;
+        var bedId = SelectedRow.cells[1].innerHTML;
+        $('#txtBed').val(bedName);
+        $('#txtBedId').val(bedId);
+        $('#modal-PatientBedDetails').modal('toggle');
+    }
+    function GetAdmissionDeatils() {
+        var arg = parseInt(sessionStorage.getItem("AdmissionID"));
+        $.ajax({
+            url: rootUrl + "/api/BedmanagementApi/GetAdmissionDtlByID",
+            type: 'GET',
+            data: {
+                AdmitID: arg
+            },
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                    var CurrentBed = response[PCHeader].HIS_M_BEDCONCATALL;
+                    var CurrentBedID = response[PCHeader].HIS_CurrentBedID;
+                    var SecondryBed = response[PCHeader].HIS_Second_BedID;
+                    var TodayDate = response[PCHeader].TodayDate;
+                    var CurrentTime = response[PCHeader].CurrentTime;
+                    $("#lblCurrentBed").text(CurrentBed);
+                    $("#hidCurrentBed").val(CurrentBedID);
+                    if (SecondryBed !== "") {
+                        $("#chkReleaseBed").prop("disabled", false);
+                    }
+                    else {
+                        $("#chkReleaseBed").prop("disabled", true);
+                    }
+                    $("#txtTransferDate").datepicker({
+                        dateFormat: 'dd/mm/yy',
+                        minDate: '-1D',
+                        maxDate: '+0D',
+                        onClose: function (selectedDate) {
+                            if (selectedDate == "") {
+                                $("#txtTransferDate").datepicker("setDate", new Date());
+                                var date = $("#txtTransferDate").val();
+                                selectedDate = date;
+                                var minDate = "";
+                                $("#txtTransferDate").datepicker("option", "-1D", selectedDate);
+                            }
+                            else {
+                                $("#txtTransferDate").datepicker("option", "-1D", selectedDate);
+                            }
+                        }
+                    });
+                    $("#txtTransferDate").datepicker("setDate", new Date());
+                    $("#txtTransferTime").val(CurrentTime);
+                }
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function CheckExtraBed() {
+        var arg = parseInt(sessionStorage.getItem("AdmissionID"));
+        $.ajax({
+            url: rootUrl + "/api/BedmanagementApi/GetAllBedByAdmitIDCount",
+            type: "GET",
+            data: {
+                AdmitID: arg
+            },
+            dataType: "json",
+            success: function (response) {
+                $("#hidNoofBed").val(response);
+                sessionStorage.setItem("BedLength", response);
+            }
+        });
+    }
+    function SaveBedManagement() {
+        var Selection = "";
+        var SetAsPrimary = "";
+        var ReleaseBed = $("#ddlReleaseBed").val();
+        if ($("#chkExtraBed").is(':checked')) {
+            Selection = "ExtraBed";
+        }
+        else if ($("#chkTransBed").is(':checked')) {
+            Selection = "TransferBed";
+        }
+        else if ($("#chkReleaseBed").is(':checked')) {
+            Selection = "ReleaseBed";
+        }
+        if ($("#chkPrimary").is(':checked')) {
+            SetAsPrimary = "Yes";
+        }
+        else {
+            SetAsPrimary = "No";
+        }
+        var txt = "Required to fill the following field(s)";
+        var opt = 0;
+        if (Selection === '') {
+            txt += "\n - Please Select Type";
+            var opt = 1;
+        }
+        if ($("#chkReleaseBed").is(':checked')) {
+        }
+        else {
+            var BedID = $("#txtBedId").val();
+            if (BedID == '') {
+                txt += "\n - Please Select Bed";
+                var opt = 1;
+            }
+        }
+        if (opt == "1") {
+            alert(txt);
+            return false;
+        }
+        else {
+            var sendJsonData = {
+                Transdate: $("#txtTransferDate").val(),
+                TransTime: $("#txtTransferTime").val(),
+                PatattmitID: sessionStorage.getItem("AdmissionID"),
+                BedID: $("#txtBedId").val(),
+                OldBedID: $("#hidCurrentBed").val(),
+                SelectionType: Selection,
+                SetAsPrimary: SetAsPrimary,
+                ReleaseBedID: $("#ddlReleaseBed").val(),
+                Comments: $("#txtComments").val()
+            };
+            $.ajax({
+                url: "/api/BedmanagementApi/SaveBedManagement",
+                type: 'post',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (data) {
+                    GetAdmissionDeatils();
+                    ClearAll();
+                    alert(data);
+                },
+                complete: function () { $("#loading").css("display", "none"); },
+                error: function () {
+                    loading = false;
+                }
+            });
+        }
+    }
+    function onlyOne(checkbox) {
+        var checkboxes = document.getElementsByName('a')
+        checkboxes.forEach((item) => {
+            if (item !== checkbox) item.checked = false
+        })
+    }
+    function ClearAll() {
+        CheckExtraBed();
+        $("#chkExtraBed").prop("checked", false);
+        $("#chkTransBed").prop("checked", false);
+        $("#chkReleaseBed").prop("checked", false);
+        $("#txtBed").val('');
+        $("#txtBedId").val('');
+        $("#txtComments").val('');
+        $("#divPrimary").hide();
+        $("#divReleaseBed").hide();
+        $('#ddlReleaseBed').empty();
+    }
+    function OnTransferBedChange() {
+        $("#chkExtraBed").prop('checked', false);
+        $("#chkReleaseBed").prop('checked', false);
+        $("#divPrimary").hide();
+        $("#divReleaseBed").hide();
+        if ($("#chkTransBed").is(':checked')) {
+            $("#txtTransferDate").prop('disabled', false);
+            IPBedDetails();
+            $('#modal-PatientBedDetails').modal({
+                backdrop: 'static',
+                keyboard: false
+            });
+        }
+        else {
+            $("#txtTransferDate").prop('disabled', true);
+            $("#txtTransferDate").datepicker("setDate", new Date());
+            $('#modal-PatientBedDetails').modal('hide');
+            $("#txtBed").val("");
+        }
+    }
+    function ExtraBedChanges() {
+        var response = JSON.parse(sessionStorage.getItem("BedLength"));
+        var Length = parseInt(response);
+        $("#chkReleaseBed").prop('checked', false);
+        $("#chkTransBed").prop('checked', false);
+        $("#txtTransferDate").prop('disabled', true);
+        $("#txtTransferDate").datepicker("setDate", new Date());
+        $("#txtBed").val("");
+        $("#divReleaseBed").hide();
+        if ($("#chkExtraBed").is(':checked')) {
+            if (Length <= 1) {
+                $("#divPrimary").show();
+                IPBedDetails();
+                $('#modal-PatientBedDetails').modal({
+                    backdrop: 'static',
+                    keyboard: false
+                });
+            }
+            else {
+                $("#chkExtraBed").prop("checked", false);
+                alert('Extra Bed Already Added');
+            }
+        }
+        else {
+            $("#divPrimary").hide();
+            $('#modal-PatientBedDetails').modal('hide');
+            $("#txtBed").val("");
+        }
+    }
+    function OnReleaseBedChange() {
+        var response = sessionStorage.getItem("BedLength");
+        var Length = parseInt(response);
+        $("#chkExtraBed").prop('checked', false);
+        $("#chkTransBed").prop('checked', false);
+        $("#txtTransferDate").prop('disabled', true);
+        $("#txtTransferDate").datepicker("setDate", new Date());
+        $("#divPrimary").hide();
+        $("#txtBed").val("");
+        $('#modal-PatientBedDetails').modal('hide');
+        if ($("#chkReleaseBed").is(':checked')) {
+            if (Length > 1) {
+                GetAllBedByAdmitID();
+                $("#divReleaseBed").show();
+            }
+            else {
+                $("#chkReleaseBed").prop("checked", false);
+                alert('You Cannot Release Patient Bed');
+            }
+        }
+        else {
+            $("#divReleaseBed").hide();
+        }
+    }
+    function GetAllBedByAdmitID() {
+        var arg = parseInt(sessionStorage.getItem("AdmissionID"));
+        $.ajax({
+            url: rootUrl + "/api/BedmanagementApi/GetAllBedByAdmitID",
+            type: "GET",
+            data: {
+                AdmitID: arg
+            },
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#ddlReleaseBed').empty();
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var HIS_M_BEDID = response[PCHeader].HIS_M_BEDID;
+                        var HIS_M_BEDCONCATALL = response[PCHeader].HIS_M_BEDCONCATALL;
+                        $('#ddlReleaseBed')
+                            .append($("<option></option>").val(HIS_M_BEDID).text(HIS_M_BEDCONCATALL));
+                    }
+                }
+            }
+        });
+    }
+    function CancelPatientBedDetails() {
+        try {
+            $("#divPrimary").hide();
+            $("#chkTransBed").prop('checked', false);
+            $("#chkExtraBed").prop('checked', false);
+        } catch (e) {
+            console.log(e);
+        }
+    }
+</script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header card-style">
+                <h3 class="card-title">Transfer / Extra Bed</h3>
+                <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                
+                 
+
+
+                <div class="d-flex shadow-lg p-3 mb-4 bg-body rounded justify-content-between cardpatientdetails flex-wrap align-items-center">
+                    <div>
+                        <label>UHID:</label>
+                        <span id="lblpatid" class="p-3"></span>
+                    </div>
+                    <div>
+                        <label>Name:</label>
+                        <span id="lblpatname" class="p-3"></span>
+                    </div>
+                    <div>
+                        <label>Current Bed:</label>
+                        <span id="lblCurrentBed" class="p-3"></span>
+                        <input type="hidden" id="hidCurrentBed" />
+                    </div>
+                    <div>
+                        <label>Admit ID:</label>
+                        <span id="lblAdmitID" class="p-3"></span>
+                        <input type="hidden" id="hidAdmitID" />
+                    </div>
+                    <div>
+                        <label>Admit Date:</label>
+                        <span id="lblAdmitDate" class="p-3"></span>
+                        <label id="lblGender" hidden></label>
+                    </div>
+                </div>
+                <div class="shadow-lg p-3 mb-4 bg-body rounded">
+                <div class="container-flex row">
+                    <div>
+                        <img src="/images/TransferBed.png" />
+                        <span>Transfer Bed</span>
+                        <label class="switch">
+                            <input type="checkbox" id="chkTransBed" onclick="onlyOne(this)" onchange="OnTransferBedChange();">
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                    <div>
+                        <img src="/images/ExtraBed.png" />
+                        <span>Extra Bed</span>
+                        <label class="switch">
+                            <input type="checkbox" id="chkExtraBed" onclick="onlyOne(this)" onchange="ExtraBedChanges();">
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                    <div>
+                        <img src="/images/ReleaseBed.png" />
+                        <span>Release Bed</span>
+                        <label class="switch">
+                            <input type="checkbox" id="chkReleaseBed" onclick="onlyOne(this)" onchange="OnReleaseBedChange();">
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                    <div id="divReleaseBed">
+                        <div class="row">
+                            <span>Select Bed</span>
+                            <select id="ddlReleaseBed"></select>
+                        </div>
+                    </div>
+                </div>
+                <br />
+                <div class="container-flex row">
+                    <div id="TEffD">
+                        <label>Date</label>
+                        <div>
+                            <input type="text" class="form-control field" disabled id="txtTransferDate" autocomplete="off" />
+                        </div>
+                    </div>
+                    <div id="TEffT">
+                        <label>Time</label>
+                        <div>
+                            <input type="time" class="form-control field" id="txtTransferTime" />
+                        </div>
+                    </div>
+                    <div>
+                        <label>Select Bed</label>
+                        <div>
+                            <input type="text" id="txtBed" class="form-control field" placeholder="Select Bed" disabled
+                                   autocomplete="off" />
+                            <input type="hidden" id="txtBedId" />
+                        </div>
+                    </div>
+                    <div>
+                        <label></label>
+                        <div id="divPrimary">
+                            <label style="font-weight:400">Set Patient Bed</label>
+                            <label class="switch">
+                                <input type="checkbox" id="chkPrimary" />
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="container-flex row">
+                    <textarea class="field" id="txtComments" cols="79" placeholder="Comments"></textarea>
+                </div>
+                <div class="container-flex row">
+                    <button class="btn btn-outline-primary" id="btnEmrTestSave" onclick="SaveBedManagement(true);">Save</button>
+                    <button class="btn btn-outline-primary" onclick="ClearAll();">Cancel</button>
+                </div>
+                <div class="modal fade" id="modal-PatientBedDetails">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Vacant Bed</h4>
+                            </div>
+                            <div class="modal-body table-responsive table-wrap">
+                                <table id="tblPatientBed" class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th style="display: none">Bed ID</th>
+                                            <th>Bed</th>
+                                            <th>Category</th>
+                                            <th>Rate</th>
+                                            <th style="display:none">Nurse Rate</th>
+                                            <th style="display:none">Special Charge</th>
+                                            <th>Ward</th>
+                                            <th>Type</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                            <div class="modal-footer">
+                                <button data-dismiss="modal" class="btn btn-outline-primary" onclick="CancelPatientBedDetails();">Cancel</button>
+                            </div>
+                        </div>
+                        <!-- /.modal-content -->
+                    </div>
+                    <!-- /.modal-dialog -->
+                </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

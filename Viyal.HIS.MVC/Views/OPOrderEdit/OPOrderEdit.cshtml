@@ -1,0 +1,770 @@
+﻿
+
+<style>
+    label {
+        font-size: 15px;
+        font-weight: 400;
+        font-family: serif;
+    }
+
+    .table-wrap {
+        height: 250px;
+        overflow-y: auto;
+    }
+
+    .table1 {
+        height: 300px;
+        overflow-y: auto;
+    }
+
+    .table2 {
+        height: 240px;
+        overflow-y: auto;
+    }
+
+    th {
+        position: sticky;
+        top: 0;
+        background: white;
+    }
+
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 19px;
+        margin-left: 7px;
+    }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 10px;
+            left: 2px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+
+    .noborders td {
+        border-top: 0px solid #dee2e6 !important;
+        border: 0px solid #dddddd !important;
+    }
+
+    .topics tr {
+        line-height: 1.5;
+    }
+</style>
+<script type="text/javascript">
+    $(document).ready(function () {
+        var OrderNo = parseInt(sessionStorage.getItem("OrderNo"));
+        $("#lblPatientID").text(sessionStorage.getItem("PatID"));
+        $("#lblPatinetName").text(sessionStorage.getItem("PatName"));
+        $("#lblInvoiceNo").text(sessionStorage.getItem("BillNo"));
+        GetBillEditByID(OrderNo);
+        $("#hidOrderID").val(OrderNo);
+    });
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+
+            return false;
+
+        return true;
+    }
+    function percentage(percent, total) {
+        return ((percent / 100) * total).toFixed(2)
+    }
+    function isNumeric(n) {
+        return !isNaN(parseFloat(n)) && isFinite(n);
+    }
+    function DiscountCalculate(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var CalculationType = row.cells[8].getElementsByTagName("select")[0].value;
+        var Amount = row.cells[7].innerHTML.replace(/ +/g, "");
+        var PrecentageValue = row.cells[8].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        $("#txtCurrentDue").val(0);
+        Calculation(CalculationType, Amount, PrecentageValue, row);
+        document.getElementById('txtServiceName').text = "";
+        document.getElementById('txtServiceName').value = "";
+        document.getElementById('txtServiceName').focus();
+
+        var Gridtable = document.getElementById("tblOrder");
+        var GridRowCount = Gridtable.rows.length;
+
+        if (GridRowCount > 0) {
+            for (var i = 2; i < GridRowCount; i++) {
+                var DiscountAmt = Gridtable.rows[i].cells[8].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+                if (DiscountAmt == 0 || DiscountAmt == null || DiscountAmt == '' || DiscountAmt == "0") {
+                    document.getElementById("txtDiscountAmt").disabled = false;
+                    document.getElementById("txtRateValue").disabled = false;
+                    document.getElementById("ddlDiscountType").disabled = false;
+                }
+                else {
+                    document.getElementById("txtDiscountAmt").disabled = true;
+                    document.getElementById("txtRateValue").disabled = true;
+                    document.getElementById("ddlDiscountType").disabled = true;
+                    return;
+                }
+            }
+        }
+    }
+    function GetBillEditByID(BillNo) {
+        try {
+            $.ajax({
+                url: rootUrl + "/Order/GetOrderDtlsByEdit?OrderID=" + BillNo,
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: OnSuccessBillList
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function OnSuccessBillList(response) {
+        try {
+            $('#trDebitCardAmt').prop('hidden', true)
+        $('#trddlDiscountType').prop('hidden', true)
+        $('#trtxtRoundOff').prop('hidden', true)       
+        $('#trDueRow').prop('hidden', true)
+        $('#trRefundRow').prop('hidden', true)
+        $('#trDebitCardAmt').prop('hidden', true)
+        $('#trCreditCardAmt').prop('hidden', true)
+        $('#trtxtBankAmt').prop('hidden', true)
+        $('#trtxtChequeAmt').prop('hidden', true)
+
+            if (response.Header.length > 0) {
+                $("#txtSubTotal").val(response.Header[0].Ord_Grandtotal);
+                $("#txtDiscountAmt").val(response.Header[0].Ord_Granddiscount);
+                $("#txtRateValue").val(response.Header[0].Ord_Granddiscount);
+                $("#txtNetTotal").val(response.Header[0].Ord_nettotal);
+                $("#txtCurrentRefound").val(response.Header[0].OP_Current_Refund);
+                $("#txtCurrentDue").val(response.Header[0].Currentpendingamount);
+                $("#txtCashAmt").val(response.Header[0].CashReceivedAmt);
+                $("#txtDebitCardAmt").val(response.Header[0].DebitCardAmt);
+                $("#txtCreditCardAmt").val(response.Header[0].CreditCardAmt);
+                $("#txtBankAmt").val(response.Header[0].ThroughBankAmt);
+                $("#txtChequeAmt").val(response.Header[0].ChequeAmt);
+            }
+            var html = "";
+            var SNO = 0;
+            $("#tblFinalBillEdit tbody").empty();
+            if (response.Details.length > 0) {
+                for (a = 0; a < response.Details.length; a++) {
+                    SNO = a + 1;
+                    html += "<tr class='head1' style='cursor:pointer;'>";
+                    html += "<td>" + SNO + "</td>";
+                    html += "<td>" + response.Details[a].TestName + "</td>";
+                    html += "<td>" + response.Details[a].Ordqty + "</td>";
+                    html += "<td><input value=" + response.Details[a].Ordprice + " style='height:35px;width:100px;text-align: right;margin-top:5px;' type=\"Text\" onchange='ServiceAmtChanges(this)' onkeypress='return isNumberKey(event)'/></td>";
+                    html += "<td><input value=" + response.Details[a].Ordtotal + " style='height:35px;width:100px;text-align: right;margin-top:5px;' type=\"Text\" onchange='ServiceAmtChanges(this)' onkeypress='return isNumberKey(event)' disabled/></td>";
+                    html += "<td style='display:none;'>" + response.Details[a].OrderlistID + "</td>";
+                    html += "</tr>";
+                }
+            }
+            $("#tblFinalBillEdit tbody").append(html);
+
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function ServiceAmtChanges(SelectedRow) {
+        $('#trDebitCardAmt').prop('hidden', true)
+        $('#trddlDiscountType').prop('hidden', true)
+        $('#trtxtRoundOff').prop('hidden', true)       
+        $('#trDueRow').prop('hidden', true)
+        $('#trRefundRow').prop('hidden', true)
+        $('#trDebitCardAmt').prop('hidden', true)
+        $('#trCreditCardAmt').prop('hidden', true)
+        $('#trtxtBankAmt').prop('hidden', true)
+        $('#trtxtChequeAmt').prop('hidden', true)
+
+        var row = SelectedRow.parentNode.parentNode;
+        var CurrentQty = parseInt(row.cells[2].innerHTML);
+        var Rate = parseInt(row.cells[3].getElementsByTagName("input")[0].value);
+        var Amount = CurrentQty * Rate;
+        row.cells[4].getElementsByTagName("input")[0].value = Amount;
+        var AmountInfo = new Array();
+        var tblDrugSales = document.getElementById("tblFinalBillEdit");
+        var rowtblDrugSales = tblDrugSales.rows.length;
+        AmountInfo.length = 0;
+        for (M = 1; M < rowtblDrugSales; M++) {
+            var rowDrug = tblDrugSales.rows[M];
+            var ObjDeatils = new Object();
+            //var ServiceAmount = parseFloat(rowDrug.cells[4].getElementsByTagName("input")[0].value);
+            ObjDeatils.ServiceAmt = parseFloat(rowDrug.cells[4].getElementsByTagName("input")[0].value);
+            ObjDeatils.IsCompany = false;
+            ObjDeatils.IsInsurance = false;
+            AmountInfo.push(ObjDeatils);
+        }
+
+        var MinausAmount = parseFloat($("#txtDiscountAmt").val());
+
+        var CashReceivedAmt = 0;
+        var DebitCardAmt = 0;
+        var CreditCardAmt = 0;
+        var ThroughBankAmt = 0;
+        var ChequeAmt = 0;
+
+        if ($("#txtCashAmt").val().length > 0)
+            CashReceivedAmt = $("#txtCashAmt").val();
+        if ($("#txtDebitCardAmt").val().length > 0)
+            DebitCardAmt = $("#txtDebitCardAmt").val();
+        if ($("#txtCreditCardAmt").val().length > 0)
+            CreditCardAmt = $("#txtCreditCardAmt").val();
+        if ($("#txtBankAmt").val().length > 0)
+            ThroughBankAmt = $("#txtBankAmt").val();
+        if ($("#txtChequeAmt").val().length > 0)
+            ChequeAmt = $("#txtChequeAmt").val();
+
+        var RECIEVEDAMT = parseFloat(CashReceivedAmt) + parseFloat(DebitCardAmt) + parseFloat(ThroughBankAmt) + parseFloat(ChequeAmt) + parseFloat(CreditCardAmt);
+        var sendJsonData = {
+            ServiceAmt: AmountInfo,
+            MinusAmount: MinausAmount,
+            ReceviedAmt: RECIEVEDAMT,
+            BedAmount: 0
+        };
+        $.ajax({
+            url: "/api/IPFinalBillApi/FinalBillAmtCalcuation",
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(sendJsonData),
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                $("#txtSubTotal").val(data.BillAmt);               
+                $("#txtNetTotal").val(data.NetPay);
+                $("#txtCurrentRefound").val(data.RefundAmt);
+                $("#txtCurrentDue").val(data.DueAmt);
+                 $("#txtCashAmt").val(data.BillAmt);
+
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return false;
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+    function TotalDiscountCalculation() {
+        var CurrentDue = 0;
+        if (CurrentDue == "" || CurrentDue == '' || CurrentDue == null)
+            CurrentDue = 0;
+        else
+            CurrentDue = parseFloat(CurrentDue);
+        var CalculationType = $("#ddlDiscountType").val();
+        var Amount = $("#txtSubTotal").val();
+        var PrecentageValue = $("#txtRateValue").val();
+        if (CalculationType === "2") {
+            if (Amount.length > 0 && PrecentageValue.length > 0) {
+                if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                    if (parseFloat(PrecentageValue) <= 100) {
+                        var PrecResult = percentage(PrecentageValue, Amount);
+                        $("#txtDiscountAmt").val(PrecResult);
+                        var NetAmount = (Amount - PrecResult);
+                        var NetValue = Math.round(NetAmount.toFixed(2));
+                        var RoundOff = NetAmount - NetValue;
+                        RoundOff = Math.abs(RoundOff);
+                        $("#txtRoundOff").val(RoundOff.toFixed(2));
+                        $("#txtNetTotal").val(NetValue);
+                        $("#txtCurrentDue").val(NetValue);
+                    }
+                    else {
+                        alert('Discount % shall not be more than 100% Or the total value of the Service');
+                    }
+                }
+            }
+            else {
+                var SubTot = $("#txtSubTotal").val();
+                var DueTot = 0;
+                if (SubTot.length > 0 && DueTot.length > 0) {
+                    var NetTotal = parseFloat(SubTot) + parseFloat(DueTot);
+                    var DiscountAmt = parseFloat($("#txtDiscountAmt").val());
+                    var Value = NetTotal - DiscountAmt;
+                    var NetValue = Math.round(Value.toFixed(2));
+                    var RoundOff = Value - NetValue;
+                    RoundOff = Math.abs(RoundOff);
+                    $("#txtRoundOff").val(RoundOff.toFixed(2));
+                    $("#txtNetTotal").val(NetValue);
+                    $("#txtCurrentDue").val(NetValue);
+                }
+                else {
+                    if (SubTot == "" || SubTot == null || SubTot == '')
+                        SubTot = 0;
+                    if (DueTot == "" || DueTot == null || DueTot == '')
+                        DueTot = 0;
+                    var NetTotal = parseFloat(SubTot) + parseFloat(DueTot);
+                    var DiscountAmt = parseFloat($("#txtDiscountAmt").val());
+                    var Value = NetTotal - DiscountAmt;
+                    var NetValue = Math.round(Value.toFixed(2));
+                    var RoundOff = Value - NetValue;
+                    RoundOff = Math.abs(RoundOff);
+                    $("#txtRoundOff").val(RoundOff.toFixed(2));
+                    $("#txtNetTotal").val(NetValue);
+                    $("#txtCurrentDue").val(NetValue);
+                }
+            }
+        }
+        else {
+            if (Amount.length > 0 && PrecentageValue.length > 0) {
+                if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                    if (parseFloat(PrecentageValue) <= parseFloat(Amount)) {
+                        var PrecResult = (Amount - PrecentageValue);
+                        $("#txtDiscountAmt").val(PrecentageValue);
+                        var NetValue = Math.round(PrecResult.toFixed(2));
+                        var RoundOff = PrecResult - NetValue;
+                        RoundOff = Math.abs(RoundOff);
+                        $("#txtRoundOff").val(RoundOff.toFixed(2));
+                        $("#txtNetTotal").val(NetValue);
+                        $("#txtCurrentDue").val(NetValue);
+                    }
+                    else {
+                        alert('Discount % shall not be more than 100% Or the total value of the Service');
+                    }
+                }
+            }
+            else {
+                var SubTot = $("#txtSubTotal").val();
+                var DueTot = 0;
+                if (SubTot.length > 0 && DueTot.length > 0) {
+                    var NetTotal = parseFloat(SubTot) + parseFloat(DueTot);
+                    var DiscountAmt = parseFloat($("#txtDiscountAmt").val());
+                    var Value = NetTotal - DiscountAmt;
+                    var NetValue = Math.round(Value.toFixed(2));
+                    var RoundOff = Value - NetValue;
+                    RoundOff = Math.abs(RoundOff);
+                    $("#txtRoundOff").val(RoundOff.toFixed(2));
+                    $("#txtNetTotal").val(NetValue);
+                    $("#txtCurrentDue").val(NetValue);
+                }
+                else {
+                    if (SubTot == "" || SubTot == null || SubTot == '')
+                        SubTot = 0;
+                    if (DueTot == "" || DueTot == null || DueTot == '')
+                        DueTot = 0;
+                    var NetTotal = parseFloat(SubTot) + parseFloat(DueTot);
+                    var DiscountAmt = parseFloat($("#txtDiscountAmt").val());
+                    var Value = NetTotal - DiscountAmt;
+                    var NetValue = Math.round(Value.toFixed(2));
+                    var RoundOff = Value - NetValue;
+                    RoundOff = Math.abs(RoundOff);
+                    $("#txtRoundOff").val(RoundOff.toFixed(2));
+                    $("#txtNetTotal").val(NetValue);
+                    $("#txtCurrentDue").val(NetValue);
+                }
+            }
+        }
+
+        var CurrentNetTotal = parseFloat($("#txtNetTotal").val());
+        CurrentNetTotal = Math.round(CurrentNetTotal);
+        $("#txtNetTotal").val(CurrentNetTotal);
+        if ($("#txtCashAmt").val().length > 0)
+            CashReceivedAmt = $("#txtCashAmt").val();
+        if ($("#txtDebitCardAmt").val().length > 0)
+            DebitCardAmt = $("#txtDebitCardAmt").val();
+        if ($("#txtCreditCardAmt").val().length > 0)
+            CreditCardAmt = $("#txtCreditCardAmt").val();
+        if ($("#txtBankAmt").val().length > 0)
+            ThroughBankAmt = $("#txtBankAmt").val();
+        if ($("#txtChequeAmt").val().length > 0)
+            ChequeAmt = $("#txtChequeAmt").val();
+
+        var RECIEVEDAMT = parseFloat(CashReceivedAmt) + parseFloat(DebitCardAmt) + parseFloat(ThroughBankAmt) + parseFloat(ChequeAmt) + parseFloat(CreditCardAmt);
+        if (CurrentNetTotal == RECIEVEDAMT) {
+            $("#txtCurrentDue").val(0);
+            $("#txtCurrentRefound").val(0);
+        }
+        else {
+            if (CurrentNetTotal > RECIEVEDAMT) {
+                var DueAmt = CurrentNetTotal - RECIEVEDAMT;
+                $("#txtCurrentDue").val(DueAmt);
+            }
+            else {
+                var RefundAmt = RECIEVEDAMT - CurrentNetTotal;
+                $("#txtCurrentRefound").val(RefundAmt);
+            }
+        }
+    }
+    function SaveFunction() {
+        var ServiceInfo = new Array();
+        var tblDrugSales = document.getElementById("tblFinalBillEdit");
+        var rowtblDrugSales = tblDrugSales.rows.length;
+        ServiceInfo.length = 0;
+        for (M = 1; M < rowtblDrugSales; M++) {
+            var ObjDtls = new Object();
+            var rowDrug = tblDrugSales.rows[M];
+            ObjDtls.OrderlistID = parseInt(rowDrug.cells[5].innerHTML);
+            ObjDtls.Ordtotal = parseFloat(rowDrug.cells[4].getElementsByTagName("input")[0].value);
+            ObjDtls.Ordqty = parseInt(rowDrug.cells[2].innerHTML);
+            ObjDtls.Ordprice = parseFloat(rowDrug.cells[3].getElementsByTagName("input")[0].value);
+            ServiceInfo.push(ObjDtls);
+        }
+        var CashReceivedAmt = 0;
+        var DebitCardAmt = 0;
+        var CreditCardAmt = 0;
+        var ThroughBankAmt = 0;
+        var ChequeAmt = 0;
+        if ($("#txtCashAmt").val().length > 0)
+            CashReceivedAmt = parseFloat($("#txtCashAmt").val());
+        if ($("#txtDebitCardAmt").val().length > 0)
+            DebitCardAmt = parseFloat($("#txtDebitCardAmt").val());
+        if ($("#txtCreditCardAmt").val().length > 0)
+            CreditCardAmt = parseFloat($("#txtCreditCardAmt").val());
+        if ($("#txtBankAmt").val().length > 0)
+            ThroughBankAmt = parseFloat($("#txtBankAmt").val());
+        if ($("#txtChequeAmt").val().length > 0)
+            ChequeAmt = parseFloat($("#txtChequeAmt").val());
+
+        var RECIEVEDAMT = parseFloat(CashReceivedAmt) + parseFloat(DebitCardAmt) + parseFloat(ThroughBankAmt) + parseFloat(ChequeAmt) + parseFloat(CreditCardAmt);
+        var sendJsonData = {
+            Ord_Grandtotal: parseFloat($("#txtSubTotal").val()),
+            Ord_Granddiscount: parseFloat($("#txtDiscountAmt").val()),
+            Ord_nettotal: parseFloat($("#txtNetTotal").val()),
+            Currentpendingamount: parseFloat($("#txtCurrentDue").val()),
+            OP_Current_Refund: parseFloat($("#txtCurrentRefound").val()),
+            RECIEVEDAMT: RECIEVEDAMT,
+            OrderID: parseInt($("#hidOrderID").val()),
+            CashReceivedAmt: CashReceivedAmt,
+            CreditCardAmt: CreditCardAmt,
+            DebitCardAmt: DebitCardAmt,
+            ThroughBankAmt: ThroughBankAmt,
+            ChequeAmt: ChequeAmt,
+            OrderEditDtls: ServiceInfo
+        };
+        $.ajax({
+            url: "/Order/OrderEditSave",
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(sendJsonData),
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                alert(data);
+                RedirectIPFinalBillPage();
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return false;
+    }
+    function RedirectIPFinalBillPage() {
+        var url = '@Url.Action("ReprintMaster", "OrderReprint")';
+        window.location.href = url;
+        win.focus();
+         $('#trDebitCardAmt').prop('hidden', false)
+        $('#trddlDiscountType').prop('hidden', false)
+        $('#trtxtRoundOff').prop('hidden', false)       
+        $('#trDueRow').prop('hidden', false)
+        $('#trRefundRow').prop('hidden', false)
+        $('#trDebitCardAmt').prop('hidden', false)
+        $('#trCreditCardAmt').prop('hidden', false)
+        $('#trtxtBankAmt').prop('hidden', false)
+        $('#trtxtChequeAmt').prop('hidden', false)
+    }
+    function TotalCalculationChange(ControlValue) {
+        var RECIEVEDAMT = 0;
+
+        var Currentpendingamount = 0;
+        var RECIEVEDAMT = 0;
+        var OP_Current_Refund = 0;
+        var OP_Old_Refund = parseFloat($("#lblRefundAmount").text());
+        var OP_Old_Due = parseFloat($("#lblCurrentAmount").text());
+
+        var PENDINGTOPAY = 0;
+        var Currentpendingamount = 0;
+
+
+        var OP_Current_Refund = 0;
+
+        var CashReceivedAmt = 0;
+        var DebitCardAmt = 0;
+        var CreditCardAmt = 0;
+        var ThroughBankAmt = 0;
+        var ChequeAmt = 0;
+
+        if ($("#txtCashAmt").val().length > 0)
+            CashReceivedAmt = $("#txtCashAmt").val();
+        if ($("#txtDebitCardAmt").val().length > 0)
+            DebitCardAmt = $("#txtDebitCardAmt").val();
+        if ($("#txtCreditCardAmt").val().length > 0)
+            CreditCardAmt = $("#txtCreditCardAmt").val();
+        if ($("#txtBankAmt").val().length > 0)
+            ThroughBankAmt = $("#txtBankAmt").val();
+        if ($("#txtChequeAmt").val().length > 0)
+            ChequeAmt = $("#txtChequeAmt").val();
+
+        var Ord_nettotal = parseFloat($("#txtNetTotal").val());
+        var RECIEVEDAMT = parseFloat(CashReceivedAmt) + parseFloat(DebitCardAmt) + parseFloat(ThroughBankAmt) + parseFloat(ChequeAmt) + parseFloat(CreditCardAmt);
+        if (RECIEVEDAMT > Ord_nettotal) {
+            //OP_Current_Refund = RECIEVEDAMT - Ord_nettotal;
+            ////OP_Current_Refund = OP_Current_Refund.toFixed(2);
+            //OP_Current_Refund = parseFloat(OP_Current_Refund);
+            //if (OP_Old_Refund != 0) {
+            //    OP_Old_Refund = OP_Old_Refund + OP_Current_Refund;
+            //}
+            //else
+            //    OP_Old_Refund = OP_Current_Refund;
+            //OP_Old_Refund = OP_Old_Refund.toFixed(2);
+            //$("#txtCurrentRefund").val(OP_Old_Refund);
+            //$("#txtCurrentDue").val(0.00);
+            //$("#lblCurrentAmount").text(0);
+            //OP_Current_Refund = ''+OP_Current_Refund;
+            //$("#lblRefundAmount").text(OP_Old_Refund);
+            var id = $(ControlValue).attr("id");
+            document.getElementById(id).value = 0.00;
+            alert('Recieved Amount  shall not be more than Net Total Payable');
+        }
+        else {
+            Currentpendingamount = Ord_nettotal - RECIEVEDAMT;
+            //Currentpendingamount = Currentpendingamount.toFixed(2);
+            Currentpendingamount = parseFloat(Currentpendingamount);
+            Currentpendingamount = Math.round((Currentpendingamount + Number.EPSILON) * 100) / 100;
+            //if (OP_Old_Due != 0)
+            //    OP_Old_Due = OP_Old_Due + Currentpendingamount;
+            //else
+            //    OP_Old_Due = Currentpendingamount;
+            //OP_Old_Due = OP_Old_Due.toFixed(2);
+            $("#txtCurrentDue").val(Currentpendingamount);
+            //  $("#txtCurrentRefund").val(0.00);
+            $("#lblRefundAmount").text(0);
+            OP_Old_Due = '' + OP_Old_Due;
+            // $("#lblCurrentAmount").text(OP_Old_Due);
+        }
+        if (RECIEVEDAMT === Ord_nettotal) {
+            $("#txtCurrentDue").val(0);
+            $("#txtCurrentRefound").val(0);
+        }
+    }
+
+    function CancelClick(){
+        try{
+           window.location.href ="/OrderReprint/ReprintMaster";
+        }
+       catch (e){
+
+       }
+    }   
+
+    
+</script>
+<div class="content-wrapper">
+    <div class="content">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-xs-12 col-sm-12 col-md-12">
+                    <div class="panel panel-default DivBox">
+                        <div class="panel-heading" style="background-color: #4d90fe;color: white;margin-top: 5px;">
+                            <div class="row">
+                                <div class="col-md-2">
+                                    <h3 class="card-title" style="padding-top: 7px;padding-left: 5px;">Patient Order Edit</h3>
+                                </div>
+                                <div class="col-md-2">
+                                    <span style="padding-top: 7px;">UHID : </span><label id="lblPatientID" style="padding-top: 7px;"></label>
+                                </div>
+                                <div class="col-md-2">
+                                    <span style="padding-top: 7px;">NAME : </span><label id="lblPatinetName" style="padding-top: 7px;"></label>
+                                </div>
+                                <div class="col-md-3">
+                                    <span style="padding-top: 7px;">INVOICE NO : </span><label id="lblInvoiceNo" style="padding-top: 7px;"></label>
+                                </div>
+                                <div class="col-md-3">
+                                    <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;height:28px;margin-top:5px;margin-right:5px;" onclick="GotoLogin();" />
+                                </div>
+                                <input type="hidden" id="hidOrderID" />
+                            </div>
+                        </div>
+                        <br />
+                        <div class="panel-body" style="background-color:white;">
+                            <br />
+                            <div class="row">
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <br />
+                                    <div class="row">
+                                        <div class="col-xs-11 col-sm-11 col-md-11">
+                                            <div class="table-wrap">
+                                                <table id="tblFinalBillEdit" class=" table-striped table table-bordered  table-hover" style="font-size: 13px;font-family:sans-serif;cursor:pointer;">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>S.NO</th>
+                                                            <th>Service Name</th>
+                                                            <th>Qty</th>
+                                                            <th>Rate</th>
+                                                            <th>Amount</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody></tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <br />
+                            <div class="row">
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <div class="row">
+                                        <div class="col-xs-4 col-sm-4 col-md-4">
+                                            <table class="noborders topics">
+                                                <tr class="form-group">
+                                                    <td><label>Total:</label></td>
+                                                    <td><input id="txtSubTotal" onkeypress='return isNumberKey(event)' disabled class="input form-control-sm" style="border-color: #80808030;margin-bottom: 3px;width: 70px;text-align: right;margin-left: 60px;" type="text" /></td>
+                                                </tr>
+                                                <tr class="form-group" id="trddlDiscountType" hidden:"false">
+                                                    <td><label>Discount:</label></td>
+                                                    <td>
+                                                        <Select style='height:24px;width:56px;margin-left:-60px;margin-top:9px;padding:0px' class="input form-control-sm d-block" id="ddlDiscountType" onchange="TotalDiscountCalculation();">
+                                                            <option Value='LS'>LS</option>
+                                                            <option Value='PER'>PER</option>
+                                                        </Select>
+                                                    </td>
+                                                    <td> <input class="input form-control-sm d-block" id="txtRateValue" style='height:25px;width:56px;text-align: right;margin-left:-140px;margin-top:-12px;position:absolute' type="text" onkeypress='return isNumberKey(event)' onchange="TotalDiscountCalculation();"></td>
+                                                    <td><input id="txtDiscountAmt" disabled onkeypress='return isNumberKey(event)' class="input form-control-sm" style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-left: -86px;position:absolute;margin-top: -16px;" type="text" /></td>
+                                                </tr>
+                                                <tr class="form-group" id="trtxtRoundOff" hidden:"true">
+                                                    <td><label style="width:130px">Round Off:</label></td>
+                                                    <td><input id="txtRoundOff" onkeypress='return isNumberKey(event)' disabled class="input form-control-sm" style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-top: 0px;margin-left:60px" type="text" /></td>
+                                                </tr>
+                                                 <tr id="trDueRow" hidden:"false">
+                                                    <td><label style="width:130px">Pending To Pay:</label></td>
+                                                    <td>
+                                                        <input id="txtCurrentDue" value="" class="input form-control-sm"
+                                                               onkeypress='return isNumberKeyisNumberKey(event)' disabled onchange="DueChange();"
+                                                               style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-top: 0px;margin-left:60px" type="text" />
+                                                    </td>
+                                                </tr>
+                                                <tr id="trRefundRow" hidden:"false">
+                                                    <td><label style="font-weight:100;font-family:serif;">Refund Amount:</label></td>
+                                                    <td>
+                                                        <input id="txtCurrentRefound" value="" class="input form-control-sm"
+                                                               onkeypress='return isNumberKey(event)' disabled
+                                                               style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-top: 0px;margin-left:60px;color:red;" type="text" />
+                                                    </td>
+                                                </tr>
+                                                <tr class="form-group" hidden>
+                                                    <td><label style="width:130px">Net Total Payable:</label></td>
+                                                    <td><input id="txtNetTotal" onkeypress='return isNumberKey(event)' disabled class="input form-control-sm" style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-top: 0px;margin-left:60px" type="text" /></td>
+                                                </tr>
+                                            </table>
+                                        </div>
+                                        <div class="col-xs-3 col-sm-3 col-md-3">
+                                            <div class="row" id="divPayments">
+                                                <div>
+                                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                                        <table class="noborders topics">
+                                                            <tr id="trCashAmt" hidden:"false">
+                                                                <td><label class="lab">Cash:</label></td>
+                                                                <td><input id="txtCashAmt" class="input form-control-sm" onchange="TotalCalculationChange(this);" onkeypress='return isNumberKey(event)' style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-left:0px" type="text" /></td>
+                                                            </tr>
+                                                            <tr id="trDebitCardAmt" hidden:"false">
+                                                                <td><label class="lab">Debit Card:</label></td>
+                                                                <td><input id="txtDebitCardAmt" class="input form-control-sm" onchange="TotalCalculationChange(this);" onkeypress='return isNumberKey(event)' style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-left:0px" type="text" /></td>
+                                                                <td><input id="txtDebitCardNumber" maxlength="4" class="input form-control-sm" onkeypress='return isNumberKey(event)' style="border-color: #80808030;margin-bottom: 0px;width: 120px;margin-left: -7px;" placeholder="Last Four Digits" type="text" /></td>
+                                                            </tr>
+                                                            <tr id="trCreditCardAmt" hidden:"false">
+                                                                <td><label class="lab">Credit Card:</label></td>
+                                                                <td><input id="txtCreditCardAmt" class="input form-control-sm" onchange="TotalCalculationChange(this);" onkeypress='return isNumberKey(event)' style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-left:0px" type="text" /></td>
+                                                                <td><input id="txtCreditCardNum" maxlength="4" class="input form-control-sm" onkeypress='return isNumberKey(event)' style="border-color: #80808030;margin-bottom: 0px;width: 120px;margin-left: -7px;" placeholder="Last Four Digits" type="text" /></td>
+                                                            </tr>
+                                                            <tr id="trtxtBankAmt" hidden:"false">
+                                                                <td><label class="lab">Bank/UPI:</label></td>
+                                                                <td><input id="txtBankAmt" class="input form-control-sm" onchange="TotalCalculationChange(this);" onkeypress='return isNumberKey(event)' style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-left:0px" type="text" /></td>
+                                                                <td><input id="txtBankRefNum" class="input form-control-sm" onkeypress='return isNumberKey(event)' style="border-color: #80808030;margin-bottom: 0px;width: 120px;margin-left: -7px;" placeholder="Reference No" type="text" /></td>
+                                                            </tr>
+                                                            <tr id="trtxtChequeAmt" hidden:"false">
+                                                                <td><label class="lab">Cheque/Other Cards:</label></td>
+                                                                <td><input id="txtChequeAmt" class="input form-control-sm" onchange="TotalCalculationChange(this);" onkeypress='return isNumberKey(event)' style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-left:0px" type="text" /></td>
+                                                                <td><input id="txtChequeNumber" class="input form-control-sm" onkeypress='return isNumberKey(event)' style="border-color: #80808030;margin-bottom: 0px;width: 120px;margin-left: -7px;" placeholder="Cheque No" type="text" /></td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td></td>
+                                                                <td colspan="2">
+                                                                    <button onclick="SaveFunction();" class="btns btn-primary">SUBMIT</button>
+                                                                    <button onclick="CancelClick();" class="btns btn-primary">Cancel</button>
+                                                                </td>
+                                                            </tr>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row" id="divCreditPayment" hidden>
+                                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                                    <div class="row">
+                                                        <p>Will Be Credited To The Respective Referral</p>
+                                                    </div>
+                                                    <div class="row">
+                                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                                            <button onclick="SavePatientOrder(true);" class="btns btn-primary">SUBMIT</button>
+                                                            <button class="btns btn-primary" onclick="ClearAll();">CANCEL</button>
+                                                        </div>
+
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row" id="divGroupPayment" hidden>
+                                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                                    <div class="row">
+                                                        <p>Will Be Credited To The <span id="spanGroupName"></span></p>
+                                                    </div>
+                                                    <div class="row">
+                                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                                            <button onclick="SaveFunction();" class="btns btn-primary">SUBMIT</button>
+                                                        </div>
+
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-xs-3 col-sm-3 col-md-3">
+
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

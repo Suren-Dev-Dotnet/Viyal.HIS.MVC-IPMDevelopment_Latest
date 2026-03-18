@@ -1,0 +1,511 @@
+﻿<script src="~/js/Areas/DcPurchase/DcPurchase.js" asp-append-version="true"></script>
+
+<div class="content">
+    <div class="container-fluid">
+        <br />
+
+        <div class="panel panel-default DivBox">
+
+            <div class="shadow-lg p-3 mb-4 bg-white rounded">
+                <div class="row">
+                    <div class="col-2">
+                        <div>
+                            <label>Suppiler Name </label>  <span style="color:red">*</span>
+                            <select class="form-control" id="ddlDCSuplier" onchange="GetDCDeatilsForGst();">
+                                <option value="0">--Select--</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-2">
+                        <div class="form-group">
+                            <label>
+                                Ware house
+                            </label> <span style="color:red">*</span>
+                            <select class="form-control" id="ddlDCWherHouse"
+                                    onchange="GetDCPurchaseExpiryDays();">
+                                <option value="0">--Select--</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-2">
+                        <div class="form-group">
+                            <label>
+                                Supplier DC No
+                            </label> <span style="color:red">*</span>
+                            <input type="text" id="txtSupplierDCNo" class="form-control" autocomplete="off" />
+                        </div>
+                    </div>
+                    <div class="col-2">
+                        <div class="form-group">
+                            <label>
+                                DC Date
+                            </label> <span style="color:red">*</span>
+                            <input type="text" id="txtSupplierDCDate" class="form-control" autocomplete="off" />
+                        </div>
+                    </div>
+                    <div class="col-2" style="display:none;">
+                        <div class="form-group">
+                            <label>
+                                GST Type
+                            </label>
+                            <select class="form-control" id="ddlDcPurchaseGstType">
+                                <option value="GST purchase">GST purchase</option>
+                                <option value="IGST purchase">IGST purchase</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-2">
+                        <label></label>
+                        <div class="form-group">
+                            <button style="margin-left:7px;margin-top:7px;" class="btn btn-outline-primary"
+                                    onclick="OpenReprint();">
+                                Purchase List
+                            </button>
+                            <button style="display:none;" class="btn btn-outline-primary"
+                                    onclick="OpenDCList();">
+                                DC List
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="row" id="DivDcPurchaseEntry">
+                    <div class="col-2">
+                        <div class="form-group">
+                            <label>Brand Name </label> <span style="color:red">*</span>
+
+                            <input type="text" id="txtDCBrandSearch" class="form-control"
+                                   onkeyup="return SearchDrug();" autocomplete="off" />
+                            <input type="text" id="txtDCDrugCode" class="form-control"
+                                   style="display:none;" />
+                            <input type="hidden" id="hidDCSeqID" />
+                        </div>
+                    </div>
+                    <div class="col-1">
+                        <div class="form-group">
+                            <label>
+                                Batch
+                            </label> <span style="color:red">*</span>
+                            <input type="text" id="txtDCBatch" class="form-control"
+                                   autocomplete="off" />
+
+                        </div>
+                    </div>
+                    <div class="col-1">
+                        <div class="form-group">
+                            <label>
+                                Expiry Dt
+                            </label> <span style="color:red">*</span>
+                            <input type="text" id="txtDCExpiryDt" class="form-control" disabled />
+                        </div>
+                    </div>
+                    <div class="col-1">
+                        <label id="lblDCUom">UOM</label>
+                        <input type="text" id="txtDCStripNs" class="form-control" value="1" autocomplete="off"
+                               onkeypress='return isNumberAndDecimal(this,event)' onchange="DCPackQtyChange();" disabled />
+                    </div>
+                    <div class="col-1">
+                        <div class="form-group">
+                            <label>
+                                Qty
+                            </label> <span style="color:red">*</span>
+
+                            <input type="text" id="txtDCStripQty" class="form-control" autocomplete="off"
+                                   onkeypress='return isNumberKey(event)' onchange="FreeDCQtyChange();" />
+                        </div>
+                    </div>
+                    <div class="col-1">
+                        <div class="form-group">
+                            <label>
+                                Free
+                            </label>
+                            <input type="text" id="txtDCFree" class="form-control" autocomplete="off"
+                                   onkeypress='return isNumberKey(this,event)' onchange="FreeDCQtyChange();"
+                                   value="0" />
+                        </div>
+                    </div>
+                    <div class="col-1">
+                        <label>Total QTY</label>
+                        <div class="form-group">
+                            <input type="text" id="txtDCTotalQty" autocomplete="off"
+                                   onkeypress='return isNumberKey(this,event)' class="form-control" disabled />
+                        </div>
+                    </div>
+                    <div class="col-1">
+                        <div class="form-group">
+                            <label>
+                                Rate
+                            </label> <span style="color:red">*</span>
+                            <img src="~/images/INPROGRESS32.png" style="cursor:pointer; margin-top: 0px;width:23px;"
+                                 onclick="OpenPurchaseCost();" />
+                            <input type="text" id="txtDCstripRate" class="form-control" autocomplete="off"
+                                   onkeypress='return isNumberAndDecimal(this,event)'
+                                   onchange="return StripDCRateChange();" />
+                        </div>
+                    </div>
+                    <div class="col-1">
+                        <div class="form-group">
+                            <label>
+                                Disc %
+                            </label>
+                            <input type="text" id="txtDCDiscount" class="form-control" autocomplete="off"
+                                   onkeypress='return isNumberAndDecimal(this,event)'
+                                   onchange="NewDCDiscountChange();" />
+                        </div>
+                    </div>
+                    <div class="col-1">
+                        <div class="form-group">
+                            <label>
+                                GST %
+                            </label><span style="color:red">*</span>
+                            <input type="text" id="txtDCTax" class="form-control" autocomplete="off"
+                                   onchange="DcGSTChange();" />
+                        </div>
+                    </div>
+                    <div class="col-2">
+                        <div class="form-group">
+                            <label>
+                                MRP(Incl Tax)
+                            </label> <span style="color:red">*</span>
+                            <input type="text" id="txtDCStripMRP" class="form-control" autocomplete="off"
+                                   onkeypress='return isNumberAndDecimal(this,event)' onchange="MRPDCChange();" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row" id="DivDcPurAdd">
+                    <div class="col-11">
+                    </div>
+                    <div class="col-1">
+                        <label></label>
+                        <div class="form-group">
+                            <button style="margin-left:18px;" class="btn btn-outline-primary"
+                                    onclick="AddToDCTable();">
+                                Add
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row" style="display:none;">
+                <div class="col-1">
+                    <div class="form-group">
+                        <label>
+                            Tax
+                        </label>
+                        <input type="text" id="txtDCTaxAmt" class="form-control"
+                               onkeypress='return isNumberAndDecimal(this,event)' />
+                    </div>
+                </div>
+                <div class="col-1">
+                    <div class="form-group">
+                        <label>
+                            TotalAmt
+                        </label>
+                        <input type="text" id="txtDCTotalAmt" class="form-control"
+                               onkeypress='return isNumberAndDecimal(this,event)' />
+                    </div>
+                </div>
+                <div class="col-1">
+                    <div class="form-group">
+                        <label>
+                            Unit Rate
+                        </label>
+                        <input type="text" id="txtDCUnitRate" class="form-control"
+                               onkeypress='return isNumberAndDecimal(this,event)' />
+
+                    </div>
+                </div>
+
+                <div class="col-1">
+                    <div class="form-group">
+                        <label>
+                            Unit MRP
+                        </label>
+                        <input type="text" id="txtDCUnitMRP" class="form-control" />
+                    </div>
+                </div>
+            </div>
+            <div class="row shadow-lg p-3 mb-4 bg-white rounded">
+                <div class="col-12 table-responsive" id="DCDiv"
+                     style="font-size:13px;font-family:sans-serif;">
+
+
+                    <table class="table" id="tblDCDrugBind">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Brand Name</th>
+                                <th>Batch</th>
+                                <th>Expiry Date</th>
+                                <th>Quantity / UOM</th>
+                                <th>Free</th>
+                                <th>Rate / UOM</th>
+                                <th>MRP / UOM</th>
+                                <th>Amount</th>
+                                <th>GST%</th>
+                                <th>Tax</th>
+                                <th>Discount%</th>
+                                <th>Net Amount</th>
+                                <th>Delete</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+
+                    <div class="col-3" style="display:none;">
+                        <table class="table" id="tblDCInvoiceSummary">
+                            <thead>
+                                <tr>
+                                    <th>GST %</th>
+                                    <th>Amount</th>
+                                    <th>Tax</th>
+                                    <th>Total Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+
+                    </div>
+                </div>
+            </div>
+            <div class="row shadow-lg p-3 mb-4 bg-white rounded">
+                <div class="col-12" id="DCInvoiceTotal">
+                    <div class="row">
+                        <div class="col-1">
+                            <div class="form-group">
+                                <label>
+                                    Total
+                                </label>
+                                <input type="text" id="txtDCSummaryAmt" class="form-control" />
+                            </div>
+                        </div>
+                        <div class="col-1">
+                            <div class="form-group">
+                                <label>
+                                    Tax
+                                </label>
+                                <input type="text" id="txtDCSummaryTax" class="form-control" />
+                            </div>
+                        </div>
+                        <div class="col-2">
+                            <div class="form-group">
+                                <label>
+                                    Total amount
+                                </label>
+                                <input type="text" id="txtDCSummaryNetAmt" class="form-control" />
+
+                            </div>
+                        </div>
+                        <div class="col-1">
+                            <div class="form-group">
+                                <label>
+                                    Discount
+                                </label>
+                                <Select id="ddlDCDiscountType" class="form-control"
+                                        onchange="TotalDiscountCalculation();">
+                                    <option Value='PER'>PER</option>
+                                    <option Value='LS'>LS</option>
+                                </Select>
+                            </div>
+                        </div>
+                        <div class="col-1">
+                            <div class="form-group">
+                                <label>
+                                    Dis Value
+                                </label>
+                                <input type="text" id="txtDCRateValue" value="0" class="form-control"
+                                       onkeypress='return isNumberKey(event)'
+                                       onchange="TotalDiscountCalculation();" />
+                            </div>
+                        </div>
+                        <div class="col-1">
+                            <div class="form-group">
+                                <label>
+                                    Dis Amt
+                                </label>
+                                <input type="text" id="txtDCDiscountAmt" value="0" class="form-control"
+                                       onkeypress='return isNumberKey(event)' />
+                            </div>
+                        </div>
+                        <div class="col-2">
+                            <div class="form-group">
+                                <label>
+                                    Net Amount
+                                </label>
+                                <input type="text" id="txtDCNetTotal" class="form-control" />
+
+                            </div>
+                        </div>
+                        <div class="col-xs-3 col-sm-3 col-md-3">
+                            <label></label>
+                            <div class="form-group">
+                                <button style="margin-left:7px;margin-top:7px;" class="btn btn-outline-primary"
+                                        id="btnDcSave" type="submit">
+                                    DC Save
+                                </button>
+                                <button style="margin-left:7px;margin-top:7px;" class="btn btn-outline-primary"
+                                        onclick="ClearAll();">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="ModelDCList"
+                 style="display: none;">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="panel-body">
+                                <div class="row">
+                                </div>
+                                <div class="row">
+                                    <div class="col-12 table-responsive">
+                                        <table class="table"
+                                               id="tblDCInvoice">
+                                            <thead>
+                                                <tr>
+                                                    <th></th>
+                                                    <th>S.No</th>
+                                                    <th>Supplier Name</th>
+                                                    <th>DC Number</th>
+                                                    <th>DC Date</th>
+                                                    <th>Net Amount</th>
+                                                    <th style="text-align: center;">
+                                                        <input type="checkbox" class="checked" id="SelectAll" name="select-all"
+                                                               onclick="SelectAll();" />
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="ModelDCPurchaseOrderList"
+                 style="display: none;">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="panel-body">
+                                <div class="row">
+                                    <div class="col-12 table-responsive">
+                                        <table class="table"
+                                               id="tblDCPurchaseOrder">
+                                            <thead>
+                                                <tr>
+                                                    <th></th>
+                                                    <th>S.No</th>
+                                                    <th>Purchase Order Number</th>
+                                                    <th>Supplier Name</th>
+                                                    <th>Date</th>
+                                                    <th>Total Item</th>
+                                                    <th>Total Amount</th>
+                                                    <th>Status</th>
+                                                    <th>Select</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal fade" id="modal-DcPurchaseAddGst">
+
+                <div class="modal-dialog ">
+                    <div class="modal-content">
+                        <div class="modal-header" style="height: 50px;">
+                            <h4 class="modal-title">UPDATE GST!</h4>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                        <div class="modal-body ">
+                            <div class="row">
+                                <div class="col-12">
+                                    <h6>Please Enter the GST For </h6>
+                                    <h6 id="DclblDrugName"></h6>
+                                </div>
+                            </div>
+
+                        </div>
+                        <div class="row">
+                            <div class="col-2">
+                                <label style="margin-left: 20px; font-size: 19px;">GST:</label>
+                            </div>
+                            <div class="col-2">
+                                <input style="margin-top: -2px; width: 365px;" type="number" id="txtDcPopUpGst"
+                                       class="form-control" placeholder="Gst " />
+                                <input type="hidden" id="txtDcPopupDrugCode" />
+                            </div>
+
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-primary"
+                                    onclick="DcUpdateGSTChange();">
+                                Save
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" onclick="DcUpdateCancel();"
+                                    style="margin-right: 160px;" data-dismiss="modal">
+                                Cancel
+                            </button>
+
+
+                        </div>
+                    </div>
+                    <!-- /.modal-content -->
+                </div>
+                <!-- /.modal-dialog -->
+            </div>
+            <div id="ModalPreviousCost"
+                 style="display: none;">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="panel-body">
+
+                                <div class="table-responsive">
+                                    <table class="table"
+                                           id="tblPreviousCost">
+                                        <thead>
+                                            <tr>
+
+                                                <th>Supplier Name</th>
+                                                <th>DC No</th>
+                                                <th>DC Date</th>
+                                                <th>Batch</th>
+                                                <th>UOM</th>
+                                                <th>Rate</th>
+                                                <th>Discount</th>
+                                                <th>MRP</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

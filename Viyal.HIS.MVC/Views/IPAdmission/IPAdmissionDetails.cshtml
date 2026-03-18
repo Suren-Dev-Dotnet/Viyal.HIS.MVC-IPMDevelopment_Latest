@@ -1,0 +1,136 @@
+﻿@{
+    ViewData["Title"] = "IPAdmission";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<style type="text/css">
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB;
+        color: white;
+    }
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+    .nav-link.active {
+        color: #498dcb !important;
+    }
+    .hoverEffect {
+        -webkit-transition: color 2s;
+        transition: color .3s ease-in-out, box-shadow .3s ease-in-out;
+        color: #787979;
+        box-shadow: inset 0 0 0 0 #498dcb;
+    }
+        .hoverEffect:hover {
+            color: white !important;
+            box-shadow: inset 100px 100px 0 0 #498dcb;
+        }
+</style>
+<script src="~/js/Areas/Invoice/Invoice.js"></script>
+<script type="text/javascript">
+    $(document).keypress(function (event) {
+        var keycode = (event.keyCode ? event.keyCode : event.which);
+        if (keycode == '13') {
+            event.preventDefault();
+            return false;
+        }
+    });
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+</script>
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                @*<p id="loadingspinner">
+                Please Wait...
+                </p>*@
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="fullwidth" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header registration">
+                <h3 class="card-title">IP Admission</h3>
+                <img src="~/images/ShutdownWhite.png" class="shutdown" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <ul class="nav nav-underline nav-tabs" id="custom-tabs-one-tab" role="tablist">
+                    <li class="nav-item" id="liAdmission">
+                        <a class="nav-link active aLink hoverEffect" onclick="IPAdmission();" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabIPAdmission" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">IP Admission</a>
+                    </li>
+                    <li class="nav-item" id="liAdmissionEdit">
+                        <a class="nav-link aLink hoverEffect" onclick="IPAdmissionEdit();" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabIPAdmissionEdit" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">IPAdmission Edit</a>
+                    </li>
+                </ul>
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="tabIPAdmission">
+                        <div class="col-12">
+                            @await Html.PartialAsync("~/Views/IPAdmission/IPAdmission.cshtml")
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="tabIPAdmissionEdit">
+                        <div class="col-12">
+                            @await Html.PartialAsync("~/Views/IPAdmission/IPAdmissionEdit.cshtml")
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

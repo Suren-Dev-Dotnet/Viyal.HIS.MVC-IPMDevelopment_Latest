@@ -1,0 +1,341 @@
+﻿
+<script src="~/js/Areas/StockAdjustment/StockAdjustment.js"></script>
+
+<style>
+    .rate {
+        width:100px;
+    }
+
+    .batch {
+        width:120px;
+    }
+
+    .card-body {
+        padding:1.25rem 0.5rem;
+    }
+   
+    .cardPadding {
+        padding:2rem 0 !important;
+    }
+     .highlight-red {
+        background-color: none; /* Red background */
+        color: red; /* White text for contrast */
+        font-weight: normal; /* Optional: Make the text bold */
+    }
+
+    #approvalAdjustmentTableWrap {
+        margin-top: 40px; /* Push down by 50px (adjust as needed) */
+        display: block; /* Ensure it's visible */
+    }
+
+</style>
+<div class="content">
+    <div class="container-fluid">
+
+
+        <div class="card  shadow-lg p-2 mb-4 bg-body rounded mt-4">
+                   
+                    <div class="card-body cardPadding">
+                        <div class="row">
+                            <div class="col-3 mr-2">
+                                <input type="text" id="txtStockBrandSearch" placeholder="Brand Search" class="form-control" style="margin-left: 5px;" onkeyup="return SearchStadDrug();" />
+                            </div>
+                        
+                          @* <div>
+                                <div class="form-group mr-2" id="divloadmore">
+                                    <button class="btn btn-outline-primary" onclick="LoadMoreStock();">Load More...</button>
+                                    <input type="hidden" id="hidStockAdjustDrugID" />
+                            <input type="hidden" id="hidReferenceNo"/>
+                        </div>
+                   </div>   *@      
+                    <div>
+                        <div class="form-group mr-2">
+                            <button class="btn btn-outline-primary" onclick="OpenApprovalStockAdjustment();">Approval Screen</button>
+                        </div>
+   
+                     </div>
+                     <div>
+                        <div class="form-group mr-2" id="divloadhistory">
+                            <button class="btn btn-outline-primary" onclick="LoadMoreStockHistory();">History</button>
+                           
+                        </div>
+                     </div>
+
+                  
+                    <div style="align-items: center; display: flex; display: none;" id="lblRefNo">
+                        <h5 class="modal-title" style="margin: 0;font-weight: bold;">Request No:</h5>
+                        <h5 class="modal-title" id="lblRefNumber" style="margin: 0 0 0 8px;"></h5>
+                    </div>
+
+
+                    <div class="table-wrap mt-3" id="normalAdjustmentTableWrap">
+                                <table class="table"  id="tblStadDrugSales" >
+                                    <thead>
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>Warehouse</th>
+                                            <th>Item Name</th>
+                                            <th>Batch</th>
+                                            <th>Expiry Date</th>
+                                            <th>Stock</th>
+                                            <th>Rate</th>
+                                            <th>MRP</th>
+                                            <th>Comments</th>
+                                            <th style="display:none">Approver Comments</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                    <div class="col-12 table-responsive table-wrap" id="approvalAdjustmentTableWrap" style="display:none;">
+                        <table class="table" id="tblStadDrugSalesApproval">
+                            <thead>
+                                <tr>
+                                    <th><input type='checkbox' class='checked' id='selectall' name='selectall' onclick='SelectAllCheckBoxes(this)' /></th>
+                                    <th>S.No</th>
+                                    <th>Warehouse</th>
+                                    <th>Item Name</th>
+                                    <th>Batch</th>
+                                    <th>Before Expiry Date</th>
+                                    <th>After Expiry Date</th>
+                                    <th>Before Stock</th>
+                                    <th>After Stock</th>
+                                    <th>Before Rate</th>
+                                    <th>After Rate</th>
+                                    <th>Before MRP</th>
+                                    <th>After MRP</th>
+                                    <th>User Comments</th>
+                                    <th>Approver Comments</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+                <div class="d-flex justify-content-end mt-3">
+                    <button class="btn btn-outline-primary px-4 mr-3" id="btnsaveUser" type="button"  onclick="return SelectStockAdjustBind(false)" hidden>Save</button>
+                        <button class="btn btn-outline-primary px-4 mr-3" id="btnsaveandverify" type="button" onclick="return SelectStockAdjustBind(true)" hidden>Save & Approve</button>
+                        <button class="btn btn-outline-primary px-4" id="cancelforApproval" type="button" onclick=Cancel(); style="display:none;">Cancel</button>
+
+                </div>
+            </div>
+
+                <div class="modal fade" id="ModalStockAdjustment"    aria-hidden="true">
+                    <div class="modal-dialog modal-xl">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Stock Adjustment</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="table-wrap mt-3">
+                                    <table class="table " id="tblStockSelect">
+                                        <thead>
+                                            <tr>
+                                                <th>S.No</th>
+                                                <th>Warehouse</th>
+                                                <th>Item Name</th>
+                                                <th>Batch</th>
+                                                <th>Expiry Date</th>
+                                                <th>Stock</th>
+                                                <th>Rate</th>
+                                                <th>MRP</th>
+                                                <th>Status</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+
+
+                <div class="modal fade" id="Modal-SelectBatch">
+                    <div class="modal-dialog modal-xl">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Select Batch</h4>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body ">
+                                <div class="table-responsive table-wrap">
+                                    <table class="table table-hover" id="tblSelectBatchAdjustment">
+                                        <thead>
+                                            <tr>
+                                                <th>S.No</th>
+                                                <th>Warehouse</th>
+                                                <th>Item Name</th>
+                                                <th>Batch</th>
+                                                <th>Expiry Date</th>
+                                                <th>Stock</th>
+                                                <th>Rate</th>
+                                                <th>MRP </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+
+              
+
+
+         
+
+                <div class="modal fade" id="modal-StockAdjustmentVerifyBy">
+                    <div class="modal-dialog" style="max-width: 500px; min-height: 317px;">
+                        <!-- Adjust modal size -->
+                        <div class="modal-content">
+                            <div class="modal-header" style="height: 50px;">
+                                <span class="modal-title">User</span>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="CancelStockAdjustmentUserName();">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                    <div class="col-12 mb-3">
+                                        <div class="form-group">
+                                            <label for="txtStockAdjustmentUserName">Username</label> <!-- Added label -->
+                                            <select class="form-control" id="txtStockAdjustmentUserName" onchange="GetStockAdjustmentuserPassword();" style="width: 100%;" autocomplete="off">
+                                                <!-- Full width -->
+@*                                                <option value="">Select User</option> <!-- Example option -->
+*@                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 mb-3">
+                                        <div class="form-group">
+                                            <label for="txtStockAdjustmentPassword">Password</label> <!-- Added label -->
+                                            <input type="password" class="form-control" id="txtStockAdjustmentPassword" placeholder="Password" style="width: 100%;" autocomplete="new-password"> <!-- Full width -->
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <!-- Aligned buttons -->
+                                    <button id="mybutton" type="button" class="btn btn-outline-primary mt-2" onclick="SaveStockAdjustmentUserName();">
+                                        Save
+                                    </button>
+                                    <button class="btn btn-outline-secondary mt-2" data-dismiss="modal" onclick="CancelStockAdjustmentUserName();">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                 <div class="modal fade" id="modal-StockAdjustmentApproveVerifyBy">
+                    <div class="modal-dialog" style="max-width: 500px; min-height: 317px;">
+                        <!-- Adjust modal size -->
+                        <div class="modal-content">
+                            <div class="modal-header" style="height: 50px;">
+                                <span class="modal-title">User</span>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                    <div class="col-12 mb-3">
+                                        <div class="form-group">
+                                            <label for="txtStockAdjustmentUserNameApproval">Username</label> <!-- Added label -->
+                                            <select class="form-control" id="txtStockAdjustmentUserNameApproval" onchange="GetStockAdjustmentuserPasswordApproval();" style="width: 100%;">
+                                                <!-- Full width -->
+@*                                                <option value="">Select User</option> <!-- Example option -->
+*@                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 mb-3">
+                                        <div class="form-group">
+                                            <label for="txtStockAdjustmentPasswordApproval">Password</label> <!-- Added label -->
+                                            <input type="password" class="form-control" id="txtStockAdjustmentPasswordApproval" placeholder="Password" style="width: 100%;"> <!-- Full width -->
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <!-- Aligned buttons -->
+                                    <button id="mybutton" type="button" class="btn btn-outline-primary mt-2" onclick="SaveStockAdjustmentUserNameApproval();">
+                                        Save
+                                    </button>
+                                    <button class="btn btn-outline-secondary mt-2" data-dismiss="modal" onclick="CancelStockAdjustmentUserNameApproval();">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <div class="modal fade" id="ModalApproveStockAdjustment" aria-hidden="true">
+                <div class="modal-dialog modal-xl">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Approval</h5>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="table-wrap mt-3">
+                                <table class="table " id="tblApporveStockSelect">
+                                    <thead>
+                                        <tr>
+                                            <th>S.No</th>
+@*                                            <th>Warehouse</th>
+*@                                            <th>Request Id</th>
+                                            <th>UserName</th>
+                                            <th>Requested Date</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+       
+            </div>
+        </div>
+
+    </div>
+  </div>
+  <script>
+    function LoadMoreStockHistory() {
+        openStockAdjustmentHistoryEntry();
+    }
+
+    function openStockAdjustmentHistoryEntry() {
+        //var url = stockAdjustmentHistoryUrl;
+            sessionStorage.setItem('activeTab', 'stockAdjustment');
+
+        var url = '@Url.Action("StockAdjustmentHistory", "StockAdjustment")';
+
+        //var url = '@Url.Action("StockAdjustmentHistory", "StockAdjustment", new { area = "Pharmacy" })';
+
+        console.log(url);
+        window.location.href = url;
+        win.focus();
+    }
+  </script>
+

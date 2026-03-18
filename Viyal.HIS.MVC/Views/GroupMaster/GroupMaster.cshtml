@@ -1,0 +1,1568 @@
+﻿@{
+    ViewData["Title"] = "Group Master";
+    @using Newtonsoft.Json
+}
+<style>
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 19px;
+    }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 10px;
+            left: 2px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+
+    .select2-container:focus-visible {
+        outline: none !important;
+        outline-color: initial;
+        outline-style: none;
+        outline-width: initial;
+    }
+
+    body,
+    text {
+        font-size: 15px;
+        font-weight: 400;
+    }
+
+    .form-group.required .control-label:after {
+        content: "*";
+        color: red;
+    }
+    /*.switchs input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }*/
+
+    /* The slider */
+    /*.slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+            .slider:before {
+                position: absolute;
+                content: "";
+                height: 23px;
+                width: 20px;
+                left: 4px;
+                bottom: 4px;
+                background-color: white;
+                -webkit-transition: .4s;
+                transition: .4s;
+            }
+
+        input:checked + .slider {
+            background-color: #2196F3;
+        }
+
+        input:focus + .slider {
+            box-shadow: 0 0 1px #2196F3;
+        }
+
+        input:checked + .slider:before {
+            -webkit-transform: translateX(26px);
+            -ms-transform: translateX(26px);
+            transform: translateX(26px);
+        }*/
+    .switchs {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 19px;
+    }
+
+        .switchs input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 10px;
+            left: 2px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+
+    .btn {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        transition: box-shadow 0.28s;
+    }
+
+    .btn-primary {
+        color: #fff;
+        background-color: #337ab7;
+        border-color: #337ab7;
+        box-shadow: none;
+        border-width: 0 !important;
+        overflow: hidden;
+        position: relative;
+        user-select: none;
+        padding: 9px 14px 8px 14px;
+    }
+
+    .select2-container {
+        height: 35px !important;
+        width: 0%;
+    }
+
+    label {
+        font-size: 16px;
+        font-family: serif;
+        color: black;
+    }
+
+    .head {
+        border: 1px solid #dddddd;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        color: gray;
+        font-size: 14px;
+        background-color: #7e8ae33b;
+    }
+
+    th {
+        border: 1px solid #dddd;
+        /*text-align: center;*/
+        padding: 8px;
+        font-size: 15px;
+        color: black;
+    }
+
+    td {
+        /*border: 1px solid;*/
+        text-align: left;
+        padding: 8px;
+    }
+
+    .head1 {
+        border: 1px solid #00bcd4;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        /*color: black;*/
+        font-size: 14px;
+        cursor: pointer;
+        /*color:#00ff21;*/
+    }
+</style>
+<style type="text/css">
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+</style>
+
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+</script>
+<script>
+    function onlyNumberKey(evt) {
+        var ASCIICode = (evt.which) ? evt.which : evt.keyCode
+        if (ASCIICode > 31 && (ASCIICode < 48 || ASCIICode > 57))
+            return false;
+        return true;
+    }
+    function isNumberAndDecimal(el, evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        var number = el.value.split('.');
+        if (charCode != 46 && charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+
+            return false;
+
+        if (number.length > 1 && charCode == 46) {
+            return false;
+        }
+
+        return true;
+    }
+</script>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        GetGroupTypeMaster();
+        SetAllDate();
+        //GetAllGroupMasterBySearch();
+    });
+
+    function SetAllDate() {
+        try {
+            var today = new Date();
+
+            var currentdate = new Date();
+            var day = currentdate.getDate();
+            var month = currentdate.getMonth() + 1;
+            if (day < 10) {
+                day = "0" + day;
+            }
+            if (month < 10) {
+                month = "0" + month;
+            }
+            var datetime = day + "/" + (month) + "/" + currentdate.getFullYear();
+
+            $('#txtGroupAuthDate').datepicker({
+                changeMonth: true,
+                changeYear: true,
+                dateFormat: 'dd/mm/yy',
+                endDate: "today",
+                maxDate: currentdate
+            });
+            $('#txtGroupEffectFrom').datepicker({
+                changeMonth: true,
+                changeYear: true,
+                dateFormat: 'dd/mm/yy',
+                endDate: "today",
+                maxDate: currentdate
+            });
+            $('#txtGroupEffectUntil').datepicker({
+                changeMonth: true,
+                changeYear: true,
+                dateFormat: 'dd/mm/yy',
+                startDate: "today",
+                minDate: currentdate
+            });
+
+            $('#txtGroupEffectFrom').val(datetime);
+            $("#hidGroupId").val(0);
+        }
+        catch (e) { console.log(e); }
+    }
+    function GetGroupTypeMaster() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/GroupApi/GetGroupTypeMaster",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (response) {
+                    if (response.length > 0) {
+                        $("#drpGroupTypeFilter").append($("<option></option>").val(0).html("All"));
+                        $.each(response, function (key, value) {
+                            $("#drpGroupType").append($("<option></option>").val(value.GroupTypeId).html(value.GroupTypeName));
+                        });
+                        $.each(response, function (key, value) {
+                            $("#drpGroupTypeFilter").append($("<option></option>").val(value.GroupTypeId).html(value.GroupTypeName));
+                        });
+                    }
+
+                    GetAllGroupMasterBySearch();
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+    function GroupMaster(Action) {
+        try {
+            if (GroupValidation(Action)) {
+                var GroupId = $("#hidGroupId").val();
+                if (GroupId == "" || GroupId == null)
+                    GroupId = 0;
+                else
+                    GroupId = parseFloat(GroupId);
+
+                var IsGroupNameExists = CheckGroupNameExists();
+                var GroupTypeId = $("#drpGroupType").val();
+                if (GroupTypeId != "" && IsGroupNameExists == false) {
+                    GroupTypeId = parseInt(GroupTypeId);
+
+                    var GroupName = $("#txtGroupName").val();
+                    var GroupAddress1 = $("#txtGroupAddress1").val();
+                    var GroupAddress2 = $("#txtGroupAddress2").val();
+                    var GroupArea = $("#txtGroupArea").val();
+                    var GroupCityName = document.getElementById("drpGroupCity").ej2_instances[0].text;
+                    var GroupCityId = document.getElementById("drpGroupCity").ej2_instances[0].value;
+                    if (GroupCityName == GroupCityId) {
+                        GroupCityId = 0;
+                    }
+                    var GroupPincode = $("#txtGroupPinCode").val();
+                    var GroupStateName = document.getElementById("drpGroupState").ej2_instances[0].text;
+                    var GroupStateId = document.getElementById("drpGroupState").ej2_instances[0].value;
+                    if (GroupStateName == GroupStateId) {
+                        GroupStateId = 0;
+                    }
+                    var GroupCountryName = document.getElementById("drpGroupCountry").ej2_instances[0].text;
+                    var GroupCountryId = document.getElementById("drpGroupCountry").ej2_instances[0].value;
+                    if (GroupCountryName == GroupCountryId) {
+                        GroupCountryId = 0;
+                    }
+                    var GroupEmailId = $("#txtGroupEmailId").val();
+                    var GroupMobileNo = $("#txtGroupMobileNo").val();
+                    if (GroupMobileNo != "")
+                        GroupMobileNo = parseFloat(GroupMobileNo);
+                    else
+                        GroupMobileNo = 0;
+                    var GroupFax = $("#txtGroupFax").val();
+                    var GroupPhone = $("#txtGroupPhone").val();
+                    var GroupPanNo = $("#txtGroupPanNo").val();
+                    var GroupTanNo = $("#txtGroupTanNo").val();
+                    var GroupGST = $("#txtGroupGST").val();
+                    var GroupAuthPerson = $("#txtGroupAuthPerson").val();
+                    var GroupAuthRef = $("#txtGroupAuthRef").val();
+                    var GroupAuthDate = $("#txtGroupAuthDate").val();
+                    if (GroupAuthDate == "")
+                        GroupAuthDate = null;
+                    var GroupCreditLimit = $("#txtGroupCreditLimit").val();
+                    if (GroupCreditLimit == "")
+                        GroupCreditLimit = 0;
+                    else
+                        GroupCreditLimit = parseFloat(GroupCreditLimit);
+
+                    var GroupReversedCreditLimit = $("#txtGroupReversedCreditLimit").val();
+                    if (GroupReversedCreditLimit == "")
+                        GroupReversedCreditLimit = 0;
+                    else
+                        GroupReversedCreditLimit = parseFloat(GroupReversedCreditLimit);
+                    var GroupEffectFrom = $("#txtGroupEffectFrom").val();
+                    if (GroupEffectFrom == "")
+                        GroupEffectFrom = null;
+                    var GroupEffectUntil = $("#txtGroupEffectUntil").val();
+                    if (GroupEffectUntil == "")
+                        GroupEffectUntil = null;
+                    var GroupLimitExpiry = $("#txtGroupLimitExpiry").val();
+                    if (GroupLimitExpiry == "")
+                        GroupLimitExpiry = 0;
+                    else
+                        GroupLimitExpiry = parseFloat(GroupLimitExpiry);
+                    var GroupLimitClosed = $("#txtGroupLimitClosed").val();
+                    if (GroupLimitClosed == "")
+                        GroupLimitClosed = 0;
+                    else
+                        GroupLimitClosed = parseFloat(GroupLimitClosed);
+                    var GroupAllowOP = $("#chkGroupAllowOP").prop('checked');
+                    var GroupAllowIP = $("#chkGroupAllowIP").prop('checked');
+                    var GroupAllowPharmacy = $("#chkGroupAllowPharmacy").prop('checked');
+                    var GroupIsActive = $("#chkGroupActive").prop('checked');
+                    var GroupNotes = $("#txtGroupNotes").val();
+
+                    var sendJsonData = {
+                        GroupId: GroupId,
+                        GroupTypeId: GroupTypeId,
+                        GroupName: GroupName,
+                        GroupAddress1: GroupAddress1,
+                        GroupAddress2: GroupAddress2,
+                        GroupArea: GroupArea,
+                        GroupCityId: GroupCityId,
+                        GroupPincode: GroupPincode,
+                        GroupStateId: GroupStateId,
+                        GroupCountryId: GroupCountryId,
+                        GroupEmailId: GroupEmailId,
+                        GroupMobileNo: GroupMobileNo,
+                        GroupFax: GroupFax,
+                        GroupPhone: GroupPhone,
+                        GroupPanNo: GroupPanNo,
+                        GroupTanNo: GroupTanNo,
+                        GroupGST: GroupGST,
+                        GroupAuthPerson: GroupAuthPerson,
+                        GroupAuthReference: GroupAuthRef,
+                        GroupAuthDate: GroupAuthDate,
+                        GroupAllowOP: GroupAllowOP,
+                        GroupAllowIP: GroupAllowIP,
+                        GroupAllowPharmacy: GroupAllowPharmacy,
+                        GroupCreditLimit: GroupCreditLimit,
+                        GroupReversedCreditLimit: GroupReversedCreditLimit,
+                        GroupEffectFrom: GroupEffectFrom,
+                        GroupEffectUntil: GroupEffectUntil,
+                        LimitExpiry: GroupLimitExpiry,
+                        LimitClosed: GroupLimitClosed,
+                        GroupNotes: GroupNotes,
+                        IsActive: GroupIsActive
+                    }
+
+                    console.log(sendJsonData);
+
+
+                    $.ajax({
+                        type: "POST",
+                        url: rootUrl + "/api/GroupApi/CreateNewGroupMaster",
+                        contentType: "application/json; charset=utf-8",
+                        data: JSON.stringify(sendJsonData),
+                        dataType: "json",
+                        beforeSend: function () { $("#loading").css("display", "block"); },
+                        success: function (response) {
+                            if (response > 0) {
+                                ClearGroupMaster();
+                                //GetAllGroupMasterBySearch();
+                                if (Action == "Save")
+                                    alert("Saved Successfully");
+                                else if (Action == "Update")
+                                    alert("Updated Successfully");
+                            }
+                        },
+                        failure: function (response) {
+                            console.log("failure: " + response);
+                        },
+                        error: function (response) {
+                            console.log("error: " + response);
+                        },
+                        complete: function () { $("#loading").css("display", "none"); }
+                    });
+
+                }
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function GroupValidation(Action) {
+        try {
+            var errormsg = "";
+            var GroupId = $("#hidGroupId").val();
+            var GroupTypeId = $("#drpGroupType").val();
+            var GroupTypeName = $("#drpGroupType option:selected").text();
+            var GroupName = $("#txtGroupName").val();
+            var GroupAddress1 = $("#txtGroupAddress1").val();
+            var GroupCityId = document.getElementById("drpGroupCity").ej2_instances[0].value;
+            var GroupStateId = document.getElementById("drpGroupState").ej2_instances[0].value;
+            var GroupPinCode = $("#txtGroupPinCode").val();
+            var GroupGST = $("#txtGroupGST").val();
+            var GroupAuthPerson = $("#txtGroupAuthPerson").val();
+            var CreditAmt = $("#txtGroupCreditLimit").val();
+            var RevisedAmt = $("#txtGroupReversedCreditLimit").val();
+            if (Action == "Save") {
+
+            }
+            else if (Action == "Update") {
+                if (GroupId == "" || GroupId == null) {
+                    errormsg += "\n - Please Select Group from list.";
+                    alert(errormsg);
+                    return false;
+                }
+            }
+
+            if (GroupTypeId == "") {
+                errormsg += "\n - Please Choose Group Type";
+                alert(errormsg);
+                return false;
+            }
+
+            if (GroupName == "") {
+                errormsg += "\n - Please Enter Group Name.";
+            }
+            if (GroupAddress1 == "") {
+                errormsg += "\n - Please Enter Address 1.";
+            }
+            if (GroupCityId == null) {
+                errormsg += "\n - Please Choose City.";
+            }
+            if (GroupPinCode == "") {
+                errormsg += "\n - Please Enter Pincode.";
+            }
+            if (GroupStateId == null) {
+                errormsg += "\n - Please Choose State.";
+            }
+
+            if (GroupTypeName == "Company") {
+                if (GroupGST == "") {
+                    errormsg += "\n - Please Enter GST Number.";
+                }
+            }
+            if ((CreditAmt == "" || CreditAmt === "0") && (RevisedAmt == "" || RevisedAmt === "0")) {
+                errormsg += "\n - Please Enter Credit Amount or Revised Amount.";
+            }
+
+            //if (GroupTypeName == "Company") {
+            //    if (GroupAuthPerson == "" || GroupAuthPerson == null) {
+            //        errormsg += "\n - Please Enter Authorisation Person.";
+            //    }
+            //}
+            //else if (GroupTypeName == "Insurance") {
+            //}
+
+            if (errormsg.length > 0) {
+                alert(errormsg);
+                return false;
+            }
+
+            return true;
+        }
+        catch (e) { console.log(e); }
+    }
+    function GetAllGroupMasterBySearch() {
+        try {
+            var Search = $("#txtGroupSearch").val();
+            var GroupType = $("#drpGroupTypeFilter").val();
+            if (GroupType != "")
+                GroupType = parseInt(GroupType);
+            else
+                GroupType = 0;
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/GroupApi/GetAllGroupMasterByScreen",
+                contentType: "application/json; charset=utf-8",
+                data: {
+                    Search: Search,
+                    GroupTypeId: GroupType
+                },
+                dataType: "json",
+                //beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    var html = "";
+                    $("#tblGroupMaster tbody").empty();
+                    if (response.length > 0) {
+                        for (var g = 0; g < response.length; g++) {
+                            var Sno = g + 1;
+                            var GroupId = response[g].GroupId;
+                            var GroupTypeId = response[g].GroupTypeId;
+                            var GroupName = response[g].GroupName;
+                            var GroupAddress1 = response[g].GroupAddress1;
+                            var GroupAddress2 = response[g].GroupAddress2;
+                            var CityName = response[g].CityName;
+                            var StateName = response[g].StateName;
+                            var CountryName = response[g].CountryName;
+                            var GroupArea = response[g].GroupArea;
+                            var GroupEmailId = response[g].GroupEmailId;
+                            var GroupTypeName = response[g].GroupTypeName;
+
+                            html += "<tr>";
+                            html += "<td style='display:none;'>" + GroupId + "</td>";//0
+                            html += "<td style='display:none;'>" + GroupTypeId + "</td>";//1
+                            html += "<td>" + Sno + "</td>";//2
+                            html += "<td>" + GroupName + "</td>";//3
+                            html += "<td>" + GroupAddress1 + " " + GroupAddress2 + "</td>";//4
+                            html += "<td>" + CityName + "</td>";//5
+                            html += "<td>" + StateName + "</td>";//5
+                            html += "<td>" + CountryName + "</td>";//6
+                            html += "<td>" + GroupEmailId + "</td>";//7
+                            html += "<td>" + GroupTypeName + "</td>";//8
+                            html += "<td><img src='/images/Edit1.png' style='height:20px;' onclick='GetGroupMasterById(this);' /></td>";//9
+                            html += "</tr>";
+                        }
+
+                        $("#tblGroupMaster tbody").append(html);
+                    }
+                },
+                failure: function (response) {
+                    console.log("failure : " + response);
+                },
+                error: function (response) {
+                    console.log("error : " + response);
+                }
+              //complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+    function GetGroupMasterById(selectedrow) {
+        try {
+            var row = selectedrow.parentNode.parentNode;
+            var GroupId = row.cells[0].innerHTML;
+            if (GroupId != "") {
+                GroupId = parseFloat(GroupId);
+                $("#hidGroupId").val(GroupId);
+                $("#drpGroupType").prop('disabled', true);
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/GroupApi/GetGroupMasterById",
+                    contentType: "application/json; charset=utf-8",
+                    data: {
+                        GroupId: GroupId
+                    },
+                    dataType: "json",
+                    beforeSend: function () { $("#loading").css("display", "block"); },
+                    success: function (response) {
+                        if (response.Group.length > 0) {
+                            $("#btnGroupSave").prop('hidden', true);
+                            $("#btnGroupUpdate").prop('hidden', false);
+                            for (var g = 0; g < response.Group.length; g++) {
+                                var GroupId = response.Group[g].GroupId;
+                                var GroupTypeId = response.Group[g].GroupTypeId;
+                                var GroupName = response.Group[g].GroupName;
+                                var GroupAddress1 = response.Group[g].GroupAddress1;
+                                var GroupAddress2 = response.Group[g].GroupAddress2;
+                                var GroupArea = response.Group[g].GroupArea;
+                                var GroupCityId = response.Group[g].GroupCityId;
+                                var GroupPincode = response.Group[g].GroupPincode;
+                                var GroupStateId = response.Group[g].GroupStateId;
+                                var GroupCountryId = response.Group[g].GroupCountryId;
+                                var GroupEmailId = response.Group[g].GroupEmailId;
+                                var GroupMobileNo = response.Group[g].GroupMobileNo;
+                                var GroupFax = response.Group[g].GroupFax;
+                                var GroupPhone = response.Group[g].GroupPhone;
+                                var GroupPanNo = response.Group[g].GroupPanNo;
+                                var GroupTanNo = response.Group[g].GroupTanNo;
+                                var GroupGST = response.Group[g].GroupGST;
+                                var GroupAuthPerson = response.Group[g].GroupAuthPerson;
+                                var GroupAuthRef = response.Group[g].GroupAuthRef;
+                                var GroupAuthDate = response.Group[g].GroupAuthDate;
+                                if (GroupAuthDate == null)
+                                    GroupAuthDate = "";
+                                var GroupCreditLimit = response.Group[g].GroupCreditLimit;
+                                var GroupEffectFrom = response.Group[g].GroupEffectFrom;
+                                if (GroupEffectFrom == null)
+                                    GroupEffectFrom = "";
+                                var GroupEffectUntil = response.Group[g].GroupEffectUntil;
+                                if (GroupEffectUntil == null)
+                                    GroupEffectUntil = "";
+                                var GroupLimitExpiry = response.Group[g].GroupLimitExpiry;
+                                var GroupLimitClosed = response.Group[g].GroupLimitClosed;
+                                var GroupAllowOP = response.Group[g].GroupAllowOP;
+                                var GroupAllowIP = response.Group[g].GroupAllowIP;
+                                var GroupAllowPharmacy = response.Group[g].GroupAllowPharmacy;
+                                var GroupIsActive = response.Group[g].IsActive;
+                                var GroupNotes = response.Group[g].GroupNotes;
+                                var GroupReversedCreditLimit = response.Group[g].GroupReversedCreditLimit;
+
+                                $("#drpGroupType").val(GroupTypeId);
+                                $("#txtGroupName").val(GroupName);
+                                $("#txtGroupAddress1").val(GroupAddress1);
+                                $("#txtGroupAddress2").val(GroupAddress2);
+                                $("#txtGroupArea").val(GroupArea);
+                                document.getElementById("drpGroupCity").ej2_instances[0].value = GroupCityId;
+                                $("#txtGroupPinCode").val(GroupPincode);
+                                document.getElementById("drpGroupState").ej2_instances[0].value = GroupStateId;
+                                document.getElementById("drpGroupCountry").ej2_instances[0].value = GroupCountryId;
+                                $("#txtGroupEmailId").val(GroupEmailId);
+                                $("#txtGroupMobileNo").val(GroupMobileNo);
+                                $("#txtGroupFax").val(GroupFax);
+                                $("#txtGroupPhone").val(GroupPhone);
+                                $("#txtGroupPanNo").val(GroupPanNo);
+                                $("#txtGroupTanNo").val(GroupTanNo);
+                                $("#txtGroupGST").val(GroupGST);
+                                $("#txtGroupAuthPerson").val(GroupAuthPerson);
+                                $("#txtGroupAuthRef").val(GroupAuthRef);
+                                $("#txtGroupAuthDate").val(GroupAuthDate);
+                                $("#txtGroupCreditLimit").val(GroupCreditLimit);
+                                $("#txtGroupReversedCreditLimit").val(GroupReversedCreditLimit);
+                                $("#txtGroupEffectFrom").val(GroupEffectFrom);
+                                $("#txtGroupEffectUntil").val(GroupEffectUntil);
+                                $("#txtGroupLimitExpiry").val(GroupLimitExpiry);
+                                $("#txtGroupLimitClosed").val(GroupLimitClosed);
+                                $("#chkGroupAllowOP").prop('checked', GroupAllowOP);
+                                $("#chkGroupAllowIP").prop('checked', GroupAllowIP);
+                                $("#chkGroupAllowPharmacy").prop('checked', GroupAllowPharmacy);
+                                $("#chkGroupActive").prop('checked', GroupIsActive);
+                                $("#txtGroupNotes").val(GroupNotes);
+                                if(response.Status==="No"){
+                                    document.getElementById("txtGroupReversedCreditLimit").disabled = true;
+                                    document.getElementById("txtGroupCreditLimit").disabled = true;
+
+                                }
+                                else{
+                                    document.getElementById("txtGroupReversedCreditLimit").disabled = false;
+                                    document.getElementById("txtGroupCreditLimit").disabled = false;
+
+                                }
+                                OnGroupTypeChange();
+                            }
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    },
+                    complete: function () { $("#loading").css("display", "none"); }
+                });
+            }
+
+        }
+        catch (e) { console.log(e); }
+    }
+    function ClearGroupMaster() {
+        try {
+            /*$("#drpGroupType").val(1);*/
+            $("#drpGroupType").prop('disabled', false);
+            $("#txtGroupName").val("");
+            $("#hidGroupId").val(0);
+            $("#txtGroupAddress1").val("");
+            $("#txtGroupAddress2").val("");
+            $("#txtGroupArea").val("");
+            document.getElementById("drpGroupCity").ej2_instances[0].value = "";
+            $("#txtGroupPinCode").val("");
+            document.getElementById("drpGroupState").ej2_instances[0].value = "";
+            document.getElementById("drpGroupCountry").ej2_instances[0].value = "";
+            $("#txtGroupEmailId").val("");
+            $("#txtGroupMobileNo").val("");
+            $("#txtGroupFax").val("");
+            $("#txtGroupPhone").val("");
+            $("#txtGroupPanNo").val("");
+            $("#txtGroupTanNo").val("");
+            $("#txtGroupGST").val("");
+            $("#txtGroupAuthPerson").val("");
+            $("#txtGroupAuthRef").val("");
+            $("#txtGroupAuthDate").val("");
+            $("#txtGroupCreditLimit").val("");
+            $("#txtGroupEffectFrom").val("");
+            $("#txtGroupEffectUntil").val("");
+            $("#txtGroupLimitExpiry").val("");
+            $("#txtGroupLimitClosed").val("");
+            $("#chkGroupAllowOP").prop('checked', true);
+            $("#chkGroupAllowIP").prop('checked', true);
+            $("#chkGroupAllowPharmacy").prop('checked', true);
+            $("#chkGroupActive").prop('checked', true);
+            $("#txtGroupNotes").val("");
+            $("#btnGroupSave").prop('hidden', false);
+            $("#btnGroupUpdate").prop('hidden', true);
+            $("#txtGroupSearch").val("");
+            $("#txtGroupReversedCreditLimit").val("");
+            $("#drpGroupTypeFilter").val(0);
+            GetAllGroupMasterBySearch();
+        }
+        catch (e) { console.log(e); }
+    }
+    function OnGroupTypeChange() {
+        try {
+            var TypeId = $("#drpGroupType").val();
+            var TypeName = $("#drpGroupType option:selected").text();
+
+            if (TypeName == "Company") {
+                $("#divGroupAuthPerson").prop('hidden', false);
+                $("#divGroupAuthRef").prop('hidden', false);
+                $("#divGroupAuthDate").prop('hidden', false);
+                $("#divGroupEffectFrom").prop('hidden', false);
+                $("#divGroupEffectUntil").prop('hidden', false);
+                $("#divGroupLimitExpiry").prop('hidden', false);
+                $("#divGroupLimitClosed").prop('hidden', false);
+                $("#lblGSTrequired").prop('hidden', false);
+
+                $("#divGroupTanNo").prop('hidden', true);
+                $("#divAllowPharmacy").prop('hidden', true);
+            }
+            else if (TypeName == "Insurance") {
+                $("#divGroupAuthPerson").prop('hidden', true);
+                $("#divGroupAuthRef").prop('hidden', true);
+                $("#divGroupAuthDate").prop('hidden', true);
+                $("#divGroupEffectFrom").prop('hidden', true);
+                $("#divGroupEffectUntil").prop('hidden', true);
+                $("#divGroupLimitExpiry").prop('hidden', true);
+                $("#divGroupLimitClosed").prop('hidden', true);
+                $("#lblGSTrequired").prop('hidden', true);
+
+                $("#divGroupTanNo").prop('hidden', false);
+                $("#divAllowPharmacy").prop('hidden', false);
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+
+    function OnFocusState(args) {
+        this.showPopup();
+    }
+    function OnFocusCountry(args) {
+        this.showPopup();
+    }
+    function OnFocusCity(args) {
+        this.showPopup();
+    }
+
+    function onCitySelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('drpGroupCity').ej2_instances[0].inputElement.value = '';
+            });
+        }
+        var City = e.itemData.CitySeqID;
+        var State = e.itemData.StateSeqID;
+        var Country = e.itemData.CountrySeqID;
+        if (State != "" && State != null) {
+            document.getElementById('drpGroupState').ej2_instances[0].value = State;
+        }
+        if (Country != "" && Country != null) {
+            document.getElementById('drpGroupCountry').ej2_instances[0].value = Country;
+        }
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/Patient/GetCityChangeDetails/?CityID=" + City,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                var data = response;
+                if (data != "" && data != null) {
+                    var CountryCode = data[0].CountryCode;
+                    var Mobiledigits = data[0].MobileDigits;
+                    if (Mobiledigits == "" || Mobiledigits == null)
+                        Mobiledigits = 0;
+                    else
+                        Mobiledigits = parseFloat(Mobiledigits);
+                    //document.getElementById('drpGroupCountry').ej2_instances[0].value = CountryCode;
+                    var ExistMobileNo = $("#txtGroupMobileNo").val();
+                    if (ExistMobileNo != "") {
+                        if (Mobiledigits != 0 && ExistMobileNo.length > Mobiledigits) {
+                            alert("Mobile Digits Limit Exceeded");
+                            $("#txtGroupMobileNo").val('');
+                        }
+                    }
+
+                    $("#txtGroupMobileNo").attr('maxlength', Mobiledigits);
+                }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+    }
+    function onStateSelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('sandwich').ej2_instances[0].inputElement.value = '';
+            });
+        }
+        var State = e.itemData.StateSeqID;
+        var Country = e.itemData.CountrySeqID;
+        if (Country != "" && Country != null) {
+            document.getElementById('drpGroupCountry').ej2_instances[0].value = Country;
+        }
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/Patient/GetStateChangeDetails/?StateID=" + State,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                var data = response;
+                if (data != "" && data != null) {
+                    var CountryCode = data[0].CountryCode;
+                    var Mobiledigits = data[0].MobileDigits;
+                    //document.getElementById('drpGroupCountry').ej2_instances[0].value = CountryCode;
+                    var ExistMobileDigits = $("#txtGroupMobileNo").attr('maxlength');
+                    if (Mobiledigits != 0 && ExistMobileDigits > Mobiledigits) {
+                        alert("Mobile Digits Limit Exceeded");
+                        $("#txtGroupMobileNo").val('');
+                    }
+                    $("#txtGroupMobileNo").attr('maxlength', Mobiledigits);
+                }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+    }
+    function onCountrySelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('choco').ej2_instances[0].inputElement.value = '';
+            });
+        }
+        var Country = e.itemData.CountrySeqId;
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/Patient/GetCountryChangeDetails/?CountryID=" + Country,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                var data = response;
+                if (data != "" && data != null) {
+                    var CountryCode = data[0].CountryCode;
+                    var Mobiledigits = data[0].MobileDigits;
+                    //document.getElementById('drpGroupCountry').ej2_instances[0].value = CountryCode;
+                    var ExistMobileDigits = $("#txtGroupMobileNo").attr('maxlength');
+                    if (Mobiledigits != 0 && ExistMobileDigits > Mobiledigits) {
+                        alert("Mobile Digits Limit Exceeded");
+                        $("#txtGroupMobileNo").val('');
+                    }
+                    $("#txtGroupMobileNo").attr('maxlength', Mobiledigits);
+                }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+    }
+
+    function OnCityClose(args) {
+        this.focusOut();
+    }
+    function OnCountryClose(args) {
+        this.focusOut();
+    }
+    function OnStateClose(args) {
+        this.focusOut();
+    }
+
+    function Cityonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('CityName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.City)), query);
+    }
+    function Stateonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('StateName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.State)), query);
+    }
+    function Countryonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('CountryName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.Country)), query);
+    }
+
+    function CityChange() {
+        try {
+            var cityname = document.getElementById('drpGroupCity').value;
+            var cityid = document.getElementById('Cityid').value;
+            if (cityid == cityname) {
+                sessionStorage.setItem("MobileDigits", "");
+                document.getElementById('cityname').ej2_instances[0].value = cityname;
+                document.getElementById('drpGroupState').value = '';
+                document.getElementById('drpGroupCountry').value = '';
+                document.getElementById('txtCountryCode').ej2_instances[0].value = '';
+                $("#txtGroupMobileNo").removeAttr('maxlength');
+            }
+            else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetCityChangeDetails/?CityID=" + cityid,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data != "" && data != null) {
+                            var State = data[0].State;
+                            var Stateid = data[0].Stateid;
+                            var Country = data[0].Country;
+                            var Countryid = data[0].Countryid;
+                            var CountryCode = data[0].CountryCode;
+                            var Mobiledigits = data[0].MobileDigits;
+                            sessionStorage.setItem("MobileDigits", Mobiledigits);
+                            document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                            $("#txtGroupMobileNo").attr('maxlength', Mobiledigits);
+                            if (State != "" && State != null) {
+                                $("#drpGroupState").val(Stateid).trigger('change');
+                            }
+                            if (Country != "" && Country != null) {
+                                $("#drpGroupCountry").val(Countryid).trigger('change');
+                            }
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+        }
+        catch (e) {
+
+        }
+    }
+    function StateChange() {
+        try {
+            var stateid = document.getElementById('drpGroupState').value;
+            var statename = $('#State').select2('data');
+            statename = statename[0].text
+            if (stateid == statename) {
+                document.getElementById('statename').ej2_instances[0].value = statename;
+                sessionStorage.setItem("MobileDigits", "");
+                document.getElementById('Country').value = '';
+                document.getElementById('txtCountryCode').ej2_instances[0].value = '';
+                $("#MobileNo").removeAttr('maxlength');
+            }
+            else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetStateChangeDetails/?StateID=" + stateid,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data != "" && data != null) {
+                            var Country = data[0].Country;
+                            var Countryid = data[0].Countryid;
+                            var CountryCode = data[0].CountryCode;
+                            var Mobiledigits = data[0].MobileDigits;
+                            sessionStorage.setItem("MobileDigits", Mobiledigits);
+                            document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                            $("#MobileNo").attr('maxlength', Mobiledigits);
+                            if (Country != "" && Country != null) {
+                                $("#Country").val(Countryid).trigger('change');
+                            }
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+        }
+        catch (e) {
+
+        }
+    }
+    function CountryChange() {
+        try {
+            var countryname = document.getElementById('drpGroupCountry').text;
+            var countryid = document.getElementById('drpGroupCountry').value;
+            if (countryid == countryname) {
+                document.getElementById('countryname').value = countryname;
+                sessionStorage.setItem("MobileDigits", "");
+                document.getElementById('txtCountryCode').value = '';
+                $("#MobileNo").removeAttr('maxlength');
+            }
+            else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetCountryChangeDetails/?CountryID=" + countryid,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data != "" && data != null) {
+                            var CountryCode = data[0].CountryCode;
+                            var Mobiledigits = data[0].MobileDigits;
+                            sessionStorage.setItem("MobileDigits", Mobiledigits);
+                            document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                            $("#MobileNo").attr('maxlength', Mobiledigits);
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+
+        }
+        catch (e) {
+
+        }
+    }
+
+    function validateEmail(id,value) {
+        var expr = /^([\w-\.]+)@@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.)|(([\w-]+\.)+))([a-zA-Z]{2,4}|[0-9]{1,3})(\]?)$/;
+        if (!expr.test(value)) {
+            alert("Invalid email address.");
+            $("#" + id).val('');
+            $("#" + id).focus();
+            return;
+        }
+    }
+    function CheckMaximumPercentage(input) {
+        try {
+            var id = input.id;
+            var value = input.value;
+
+            if (value != "" && value != null) {
+                value = parseInt(value);
+                if (value > 100) {
+                    $("#" + id).val("");
+                    $("#" + id).focus();
+                    alert("Percentage cannot be greater than 100!");
+                }
+            }
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function CheckGroupNameExists() {
+        try {
+            var GroupId = $("#hidGroupId").val();
+            if (GroupId == "" || GroupId == null)
+                GroupId = 0;
+            else
+                GroupId = parseFloat(GroupId);
+
+            var UpdateButton = $("#btnGroupUpdate").prop('hidden');
+            //if (GroupId == "" || GroupId == 0 || GroupId == "0") {
+                var GroupName = $("#txtGroupName").val();
+                var GroupGST = $("#txtGroupGST").val();
+                var GroupTypeId = $("#drpGroupType").val();
+                var GroupTypeName = $("#drpGroupType option:selected").text().trim();
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/GroupApi/CheckGroupNameExists",
+                    data: {
+                        GroupId: GroupId,
+                        GroupName: GroupName,
+                        GroupGST: GroupGST,
+                        GroupTypeId: GroupTypeId,
+                        GroupTypeName: GroupTypeName
+                    },
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    success: function (response) {
+                        if (response) {
+                            $("#txtGroupName").val('');
+                            if (GroupTypeName == "Company") {
+                                $("#lblWarning").text("Company Name and GST Already Exists");
+                                //alert("Company Name and GST Already Exists");
+                            }
+                            else if (GroupTypeName == "Insurance") {
+                                $("#lblWarning").text("Insurance Name Already Exists");
+                                //alert("Insurance Name Already Exists");
+                            }
+
+                            $("#modal-Warning").modal();
+
+                            return true;
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            //}
+
+            return false;
+        }
+        catch (e) { console.log(e); }
+    }
+
+    function CheckNullOrZeroValue() {
+
+    }
+</script>
+
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header" style="margin-top:15px;">
+                        <h3 class="card-title">Group Master</h3>
+                        <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+                    </div>
+                    <div class="card-body">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <div class="row">
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500;font-family:sans-serif">Type</label><span style="color:red">*</span>
+                                    <select id="drpGroupType" class="form-control" onchange="OnGroupTypeChange();"></select>
+                                    <input type="hidden" id="hidGroupId" />
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500;font-family:sans-serif">Name</label><span style="color:red">*</span>
+                                    <input type="text" id="txtGroupName" class="form-control"
+                                           onchange="CheckGroupNameExists();" placeholder="Name" autocomplete="off" />
+
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500;font-family:sans-serif">Address 1</label><span style="color:red">*</span>
+                                    <input type="text" id="txtGroupAddress1" class="form-control" placeholder="Address 1"
+                                           autocomplete="off" />
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500;font-family:sans-serif">Address 2</label>
+                                    <input type="text" id="txtGroupAddress2" class="form-control" placeholder="Address 2"
+                                           autocomplete="off" />
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500; font-family: sans-serif">Area</label>
+                                    <input type="text" id="txtGroupArea" class="form-control" placeholder="Area"
+                                           autocomplete="off" />
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500;font-family:sans-serif">City</label><span style="color:red">*</span>
+                                    <ejs-combobox id="drpGroupCity" allowFiltering="true"
+                                                  style="height: 35px;" focus="OnFocusCity"
+                                                  dataSource="@ViewBag.City" placeholder="City" popupHeight="230px"
+                                                  select="onCitySelect" close="OnCityClose" required>
+                                        <e-combobox-fields text="CityName" value="CitySeqID"></e-combobox-fields>
+                                    </ejs-combobox>
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500;font-family:sans-serif">Pincode</label><span style="color:red">*</span>
+                                    <input type="text" id="txtGroupPinCode" class="form-control" placeholder="Pincode"
+                                           onkeypress="return onlyNumberKey(event);" autocomplete="off" />
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500; font-family: sans-serif">State</label>
+                                    <ejs-combobox id="drpGroupState" allowFiltering="true" style="height: 35px;"
+                                                  filtering="Stateonfiltering"
+                                                  focus="OnFocusState" select="onStateSelect" close="OnStateClose"
+                                                  dataSource="@ViewBag.State" placeholder="State" popupHeight="230px">
+                                        <e-combobox-fields text="StateName" value="StateSeqID"></e-combobox-fields>
+                                    </ejs-combobox>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500; font-family: sans-serif">
+                                        Country
+                                    </label><span style="color:red">*</span>
+                                    <ejs-combobox id="drpGroupCountry" style="height: 35px;"
+                                                  allowFiltering="true" filtering="Countryonfiltering" close="OnCountryClose"
+                                                  focus="OnFocusCountry" select="onCountrySelect"
+                                                  dataSource="@ViewBag.Country" placeholder="Country" popupHeight="230px" required>
+                                        <e-combobox-fields text="CountryName" value="CountrySeqId"></e-combobox-fields>
+                                    </ejs-combobox>
+                                    @*<input type="text" class="form-control" placeholder="Country" />*@
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500; font-family: sans-serif">Telephone</label>
+                                    <input type="text" id="txtGroupPhone" class="form-control" placeholder="Telephone"
+                                           onkeypress="return onlyNumberKey(event)" autocomplete="off" />
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500; font-family: sans-serif">Mobile</label>
+                                    <input type="text" id="txtGroupMobileNo" class="form-control" placeholder="Mobile"
+                                           onkeypress="return onlyNumberKey(event);" autocomplete="off" />
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500; font-family: sans-serif">Email</label>
+                                    <input type="text" id="txtGroupEmailId" class="form-control" placeholder="Email"
+                                           onchange="validateEmail(this.id, this.value);" autocomplete="off" />
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div id="divGroupAuthPerson" class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500; font-family: sans-serif">Authorisation Person</label>
+                                    <input type="text" id="txtGroupAuthPerson" class="form-control" placeholder="Authorisation Person"
+                                           autocomplete="off" />
+                                </div>
+                                <div id="divGroupAuthRef" class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500; font-family: sans-serif">Authorisation Reference</label>
+                                    <input type="text" id="txtGroupAuthRef" class="form-control" placeholder="Authorisation Reference"
+                                           autocomplete="off" />
+                                </div>
+                                <div id="divGroupAuthDate" class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500; font-family: sans-serif">Authorisation Date</label>
+                                    <input type="text" id="txtGroupAuthDate" class="form-control" placeholder="dd/mm/yyyy"
+                                           autocomplete="off" />
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500;font-family:sans-serif">GST Number</label><span id="lblGSTrequired" style="color:red">*</span>
+                                    <input type="text" id="txtGroupGST" class="form-control" placeholder="GST Number" maxlength="15"
+                                           onchange="CheckGroupNameExists();" autocomplete="off" />
+
+                                </div>
+                                @*</div>
+                                    <div class="row">*@
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500; font-family: sans-serif">
+                                        PAN Number
+                                    </label>
+                                    <input type="text" id="txtGroupPanNo" class="form-control" placeholder="PAN Number" maxlength="10"
+                                           autocomplete="off" />
+                                </div>
+                                <div id="divGroupTanNo" class="col-xs-3 col-sm-3 col-md-3" hidden>
+                                    <label style=" font-weight: 500; font-family: sans-serif">
+                                        TAN Number
+                                    </label>
+                                    <input type="text" id="txtGroupTanNo" class="form-control" placeholder="TAN Number" maxlength="10"
+                                           autocomplete="off" />
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500; font-family: sans-serif;">Credit Limit</label><span style="color:red;">*</span>
+                                    <input type="text" id="txtGroupCreditLimit" class="form-control" autocomplete="off"
+                                           onkeypress="return isNumberAndDecimal(this, event);" placeholder="Credit Limit" onchange="CheckNullOrZeroValue();" />
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500; font-family: sans-serif;">Revised Limit</label><span style="color:red;">*</span>
+                                    <input type="text" id="txtGroupReversedCreditLimit" class="form-control" autocomplete="off"
+                                           onkeypress="return isNumberAndDecimal(this, event);" placeholder="Revised Limit" />
+                                </div>
+                                <div id="divGroupEffectFrom" class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500;font-family:sans-serif">With Effect From</label>
+                                    <input type="text" id="txtGroupEffectFrom" class="form-control" placeholder="dd/mm/yyyy"
+                                           autocomplete="off" />
+                                </div>
+                                <div id="divGroupEffectUntil" class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500;font-family:sans-serif">Until</label>
+                                    <input type="text" id="txtGroupEffectUntil" class="form-control" placeholder="dd/mm/yyyy"
+                                           autocomplete="off" />
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3" hidden>
+                                    <label style=" font-weight: 500;font-family:sans-serif">Fax</label>
+                                    <input type="text" id="txtGroupFax" class="form-control" placeholder="Fax"
+                                           autocomplete="off" />
+                                </div>
+                                @*</div>*@
+                                @*<div class="row">*@
+                                <div id="divGroupLimitExpiry" class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style="font-weight: 500;font-family:sans-serif">Limit Expiry Notification (%)</label>
+                                    <input type="text" id="txtGroupLimitExpiry" class="form-control" placeholder="Limit Expiry Notification %"
+                                           onkeypress="return onlyNumberKey(event);" onchange="CheckMaximumPercentage(this);"
+                                           autocomplete="off" />
+                                </div>
+                                <div id="divGroupLimitClosed" class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style="font-weight: 500;font-family:sans-serif">Limit Closed Notification (%)</label>
+                                    <input type="text" id="txtGroupLimitClosed" class="form-control" placeholder="Limit Closed Notification %"
+                                           onkeypress="return onlyNumberKey(event);" onchange="CheckMaximumPercentage(this.id, this.value);"
+                                           autocomplete="off" />
+                                </div>
+                                <div class="col-xs-1 col-sm-1 col-md-1">
+                                    <label style=" font-weight: 500; font-family: sans-serif;margin-top:35px">Allow OP</label>
+                                </div>
+                                <div class="col-xs-1 col-sm-1 col-md-1" style="margin-top: 30px;">
+                                    <label class="switch" style="margin-top:6px;">
+                                        <input id="chkGroupAllowOP" checked type="checkbox" class="form-control" style="height:20px;">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="col-xs-1 col-sm-1 col-md-1">
+                                    <label style=" font-weight: 500; font-family: sans-serif;margin-top:35px">Allow IP</label>
+                                </div>
+                                <div class="col-xs-1 col-sm-1 col-md-1" style="margin-top: 30px;">
+                                    <label class="switch" style="margin-top:6px;">
+                                        <input id="chkGroupAllowIP" checked type="checkbox" class="form-control" style="height:20px;">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div id="divAllowPharmacy" class="col-xs-2 col-sm-2 col-md-2" hidden>
+                                    <div class="row">
+                                        <div class="col-xs-8 col-sm-8 col-md-8">
+                                            <label style=" font-weight: 500; font-family: sans-serif;margin-top:35px">Allow Pharmacy</label>
+                                        </div>
+                                        <div class="col-xs-4 col-sm-4 col-md-4" style="margin-top: 30px;">
+                                            <label class="switch" style="margin-top:6px;">
+                                                <input id="chkGroupAllowPharmacy" checked type="checkbox" class="form-control" style="height:20px;">
+                                                <span class="slider"></span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-xs-1 col-sm-1 col-md-1">
+                                    <label style=" font-weight: 500; font-family: sans-serif;margin-top:35px">Active</label>
+                                </div>
+                                <div class="col-xs-1 col-sm-1 col-md-1" style="margin-top: 30px;">
+                                    <label class="switch" style="margin-top:6px;">
+                                        <input id="chkGroupActive" checked type="checkbox" class="form-control" style="height:20px;">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <textarea id="txtGroupNotes" class="form-control" placeholder="Notes"></textarea>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-10 col-sm-10 col-md-10">
+                                    <button id="btnGroupSave" onclick="GroupMaster('Save');" class="btn btn-primary">Save</button>
+                                    <button hidden id="btnGroupUpdate" onclick="GroupMaster('Update');" class="btn btn-primary">Update</button>
+                                    <button onclick="ClearGroupMaster();" class="btn btn-primary">Cancel</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <div class="row">
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <label style=" font-weight: 500;font-family:sans-serif">Search</label>
+                                    <input autocomplete="off" id="txtGroupSearch" placeholder="Search"
+                                           onkeyup="GetAllGroupMasterBySearch();" type="text" class="form-control">
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-weight: 500;font-family:sans-serif">Group Type</label>
+                                    <select id="drpGroupTypeFilter" class="form-control" onchange="GetAllGroupMasterBySearch();"></select>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <table id="tblGroupMaster" style="width:100%;">
+                                    <thead>
+                                        <tr class="head">
+                                            <th>S.No</th>
+                                            <th>Group Name</th>
+                                            <th>Address</th>
+                                            <th>City</th>
+                                            <th>State</th>
+                                            <th>Country</th>
+                                            <th>Email</th>
+                                            <th>Type</th>
+                                            <th>Edit</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="modal fade" id="modal-Warning">
+                <div class="modal-dialog modal-md">
+                    <div class="modal-content">
+                        <div class="modal-header" style="height: 50px;">
+                            <h4 class="modal-title">Warning!!</h4>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                        <div class="modal-body ">
+                            <div class="row">
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <label id="lblWarning"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <div class="row">
+                                <div class="col-xs-12 col-sm-12 col-md-12" style="float:left;">
+                                    <button class="btn btn-primary" data-dismiss="modal" style="width:100px;">OK</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

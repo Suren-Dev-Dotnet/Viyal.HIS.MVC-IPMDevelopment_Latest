@@ -1,0 +1,1363 @@
+@{
+    ViewData["Title"] = "IPDisCreation";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+    img {
+        width: 32px;
+    }
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+    .cardhead {
+        display: flex;
+        padding: 0.5rem;
+        background-color: rgb(199, 229, 246);
+    }
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 50px;
+        height: 24px;
+    }
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+        border-radius: 34px;
+    }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 18px;
+            left: 4px;
+            right: 4px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+            border-radius: 34px;
+        }
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+    .slider.round {
+        border-radius: 34px;
+    }
+        .slider.round:before {
+            border-radius: 50%;
+        }
+    .nav-link.aLink {
+        position: relative;
+        -webkit-transition: color 2s;
+        transition: color .3s ease-in-out, box-shadow .3s ease-in-out;
+        color: #787979;
+        box-shadow: inset 0 0 0 0 #498dcb;
+    }
+        .nav-link.aLink:hover {
+            color: white !important;
+            box-shadow: inset 100px 100px 0 0 #498dcb;
+        }
+    .e-code-mirror::before {
+        content: '\e345';
+    }
+    .e-html-preview::before {
+        content: '\e350';
+    }
+    .CodeMirror-linenumber,
+    .CodeMirror-gutters {
+        display: none;
+    }
+    .sb-header {
+        z-index: 100;
+    }
+    .fabric-dark .cm-s-default .cm-tag,
+    .bootstrap5-dark .cm-s-default .cm-tag,
+    .material-dark .cm-s-default .cm-tag,
+    .tailwind-dark .cm-s-default .cm-tag,
+    .highcontrast .cm-s-default .cm-tag {
+        color: #00ff00;
+    }
+    .fabric-dark .cm-s-default .cm-string,
+    .bootstrap5-dark .cm-s-default .cm-string,
+    .material-dark .cm-s-default .cm-string,
+    .tailwind-dark .cm-s-default .cm-string {
+        color: blue;
+    }
+    .highcontrast .cm-s-default .cm-string {
+        color: #ffd939;
+    }
+    .fabric-dark .cm-s-default .cm-attribute,
+    .bootstrap5-dark .cm-s-default .cm-attribute,
+    .material-dark .cm-s-default .cm-attribute,
+    .tailwind-dark .cm-s-default .cm-attribute,
+    .highcontrast .cm-s-default .cm-attribute {
+        color: #f00;
+    }
+    .fabric-dark .CodeMirror,
+    .bootstrap5-dark .CodeMirror,
+    .material-dark .CodeMirror,
+    .tailwind-dark .CodeMirror {
+        background: #303030;
+    }
+    .highcontrast .CodeMirror {
+        background: black;
+    }
+    .sb-content.e-view.hide-header {
+        top: 0 !important;
+    }
+    .sb-header.e-view.hide-header {
+        display: none;
+    }
+    .e-richtexteditor .e-rte-content .e-content pre {
+        padding: 10px;
+        background: #F4F5F7;
+    }
+    .fabric-dark .e-richtexteditor .e-rte-content .e-content pre,
+    .bootstrap5-dark .e-richtexteditor .e-rte-content .e-content pre,
+    .material-dark .e-richtexteditor .e-rte-content .e-content pre,
+    .tailwind-dark .e-richtexteditor .e-rte-content .e-content pre,
+    .highcontrast .e-richtexteditor .e-rte-content .e-content pre {
+        padding: 10px;
+        background: #303030;
+    }
+    #defaultRTE_toolbar_wrapper {
+        height: auto !important;
+    }
+</style>
+@using Newtonsoft.Json
+@{
+    List<String> tools = new List<string>() { "Bold", "Italic", "Underline","StrikeThrough",
+                "FontName", "FontSize", "FontColor", "BackgroundColor",
+                "LowerCase", "UpperCase", "|",
+                "Formats", "Alignments", "NumberFormatList", "BulletFormatList",
+                "Outdent", "Indent", "|",
+                "CreateTable", "CreateLink", "Image", "|", "ClearFormat",
+                "SourceCode", "FullScreen", "Undo", "Redo" };
+    List<String> table = new List<string>() { "TableHeader", "TableRows", "TableColumns", "TableCell", "-", "BackgroundColor", "TableRemove", "TableCellVerticalAlign", "Styles" };
+}
+<!-- Syncfusion Essential JS 2 Styles -->
+<link href="~/Syncfusion/19.4.0.41/material.css" rel="stylesheet" />
+<!-- Syncfusion Essential JS 2 Scripts -->
+<script>
+    $(document).ready(function () {
+        $("#lblPatientID").text(sessionStorage.getItem("PatientID"));
+        $("#lblPatinetName").text(sessionStorage.getItem("PatientName"));
+        $("#lblPatientName1").text(sessionStorage.getItem("PatientName"));
+        $("#lblGender").text(sessionStorage.getItem("Gender"));
+        $("#lblMobileNo").text(sessionStorage.getItem("MobileNumber"));
+        $("#lblDoctorName").text(sessionStorage.getItem("DoctorName"));
+        $("#hidAdmitID").val(sessionStorage.getItem("AdmissionID"));
+        $("#lblAdmitID").text(sessionStorage.getItem("NewAdmissionID"));
+        $("#hidClinicalDischargeTime").val(sessionStorage.getItem("ClinicalDischargeTime"));
+        $("#hidePatientAddress").val(sessionStorage.getItem("PatientAddress"));
+        $("#btnDischargePrint").hide();
+        GetDischargePatientDetailsByAdmitID();//enable this one for remark purpose
+        GetDischargePickListByHospital();
+        GetDischargeSummatyByAdmitID();
+        GetDischargeType();
+        BindPatientsDetails();
+    });
+    function GetDischargePatientDetailsByAdmitID() {
+        try {
+            var AdmitID = $("#hidAdmitID").val();
+            $.ajax({
+                url: rootUrl + "/api/IPDischargeApi/GetDischageDetailsByAdmitID",
+                type: "GET",
+                data: {
+                    AdmitID: AdmitID
+                },
+                dataType: "json",
+                success: function (response) {
+                    if (response.length > 0) {
+                        var PatientID = response[0].HIS_PatientID;
+                        var PatientName = response[0].PatientName;
+                        var Gender = response[0].Gender;
+                        var MobileNumber = response[0].MobileNumber;
+                        var DoctorName = response[0].DoctorName;
+                        var ClinicalDischarge = response[0].His_Clinicaldischarge;
+                        var ClinicalDischargeTime = response[0].His_Clinicaldischargedttm;
+                        var PhysicalDischarge = response[0].His_PhysicalDischarge;
+                        var PhysicalDischargeTime = response[0].His_PhysicalDischargedttm;
+                        var BedName = response[0].HIS_M_CurrentbedDesc;
+                        var DischargeType = response[0].DischargeType;
+                        var DischargeTypeID = response[0].DischargeTypeID;
+                        var Remarks = response[0].HIS_Remarks;
+                        var GenderImageUrl = "";
+                        if (Gender == 'Male')
+                            GenderImageUrl = "/images/MALE.png";
+                        else if (Gender == 'Female')
+                            GenderImageUrl = "/images/FEMALE.png";
+                        else if (Gender == 'Transgender')
+                            GenderImageUrl = "/images/OTHERS.png";
+                        $("#lblPatientID").text(PatientID);
+                        $("#lblPatinetName").text(PatientName);
+                        $("#lblPatientName1").text(PatientName);
+                        $("#lblGender").attr("src", GenderImageUrl);
+                        $("#lblMobileNo").text(MobileNumber);
+                        $("#lblDoctorName").text(DoctorName);
+                        $("#lblBedID").text(BedName);
+                        $("#hidClinicalDischargeTime").val(ClinicalDischargeTime);
+                        $("#lblClinicalDischargeTime").text(ClinicalDischargeTime);
+                        $("#lblPhysicalDischargeTime").text(PhysicalDischargeTime);
+                        $("#lblPhysicalDischargeTime1").text(PhysicalDischargeTime);
+                        $("#lblStatus").text("");
+                        $("#drpDischargeType").val(DischargeTypeID);
+                        $("#ClinicalDischargeNote").val(Remarks);
+                        if (ClinicalDischarge == true) {
+                            $("#lblStatus").text("Clinically Discharged");
+                            $("#lblDischargeTime").text(ClinicalDischargeTime);
+                            $("#chkClinicalDischarge").prop("checked", true);
+                            $("#ip-discharge-slider").attr("value", "on");
+                            $("#liSummary").show();
+                            $("#liPhysical").show();
+                            $("#divClinicalDischargeTime").prop('hidden', false);
+                            $("#drpDischargeType").prop('disabled', true);
+                            $("#ClinicalDischargeNote").prop('disabled', true);
+                            if ($("#ClinicalDischargeNote").val() == "") {
+                                $("#ClinicalDischargeNote").hide();
+                            }
+                            $("#btnClinicalDischarge").prop("disabled", true);
+                        }
+                        else {
+                            $("#divClinicalDischargeTime").prop('hidden', true);
+                            $("#chkClinicalDischarge").prop("checked", false);
+                            $("#liSummary").hide();
+                            $("#liPhysical").hide();
+                            $("#drpDischargeType").prop('disabled', true);
+                            $("#drpDischargeType").val(0);
+                            $("#ClinicalDischargeNote").hide();
+                            $("#btnClinicalDischarge").prop("disabled", true);
+                        }
+                        if (PhysicalDischarge == true) {
+                            $("#lblStatus").text("Physically Discharged");
+                            $("#lblDischargeTime").text(PhysicalDischargeTime);
+                            $("#chkPhysicalDischarge").prop("checked", true);
+                            $("#chkClinicalDischarge").prop("disabled", true);
+                            $("#btnClinicalDischarge").prop("disabled", true);
+                            $("#chkPhysicalDischarge").prop("disabled", true);
+                            $("#btnPhysicalDischarge").prop("disabled", true);
+                        }
+                        else {
+                            $("#chkPhysicalDischarge").prop("checked", false);
+                            $("#chkClinicalDischarge").prop("disabled", false);
+                            $("#btnClinicalDischarge").prop("disabled", true);
+                            $("#chkPhysicalDischarge").prop("disabled", false);
+                            $("#btnPhysicalDischarge").prop("disabled", false);
+                        }
+                    }GetOTBillingPatientDetailsByAdmitID(PatientID);
+                }
+            });
+        } catch (e) {
+            console.log(e);
+        }
+    }   
+
+    //correct code
+        
+    // var otBillingAlertShown = false;
+
+    // function GetOTBillingPatientDetailsByAdmitID(PatientID) {
+    //     try {
+            
+    //         console.trace("GetOTBillingPatientDetailsByAdmitID called");
+
+    //         $.ajax({
+    //             url: rootUrl + "/api/IPDischargeApi/GetOTBillingPatientDetailsByAdmitID?PatientID=" + PatientID,
+    //             type: "GET",
+    //             dataType: "json",
+    //             success: function (response) {
+    //                 console.log("Response:", response);
+
+    //                 if (response && response.success && response.data) {
+    //                     var patient = response.data;
+    //                     var patientID = patient.UHID;
+    //                     var patientName = patient.PatientName;
+    //                     var active = patient.active;
+    //                     var statusId = patient.statusId;
+
+    //                     if (statusId === 0) {
+                           
+    //                         if (!otBillingAlertShown) {
+    //                             alert("OT Incharge has not completed the OT billing process.");
+    //                             otBillingAlertShown = true;
+    //                         }
+
+                            
+    //                         $("#ip-discharge-slider").prop("disabled", true).hide();
+    //                         $("#chkClinicalDischarge").prop("disabled", true).hide();
+    //                     } else {
+                            
+    //                         otBillingAlertShown = false;
+
+                            
+    //                         $("#ip-discharge-slider").prop("disabled", false).show();
+    //                         $("#chkClinicalDischarge").prop("disabled", false).show();
+    //                     }
+    //                 } else {
+    //                     console.warn("Unexpected response format:", response);
+    //                 }
+    //             },
+    //             error: function (xhr, status, error) {
+    //                 console.error("AJAX Error:", status, error);
+    //             }
+    //         });
+    //     } catch (e) {
+    //         console.error("Exception caught:", e);
+    //     }
+    // }
+
+
+
+        var otBillingAlertShown = false;
+
+    function GetOTBillingPatientDetailsByAdmitID(PatientID) {
+        try {
+            console.trace("GetOTBillingPatientDetailsByAdmitID called");
+
+            $.ajax({
+                url: rootUrl + "/api/IPDischargeApi/GetOTBillingPatientDetailsByAdmitID?PatientID=" + PatientID,
+                type: "GET",
+                dataType: "json",
+                success: function (response) {
+                    console.log("Response:", response);
+
+                    if (response && response.success && Array.isArray(response.data)) {
+                        var patients = response.data;
+
+                        // Check if any patient in the list has statusId === 0
+                        var hasIncompleteBilling = patients.some(function (patient) {
+                            return patient.statusId === 0;
+                        });
+
+                        if (hasIncompleteBilling) {
+                            if (!otBillingAlertShown) {
+                                alert("OT Incharge has not completed the OT billing process.");
+                                otBillingAlertShown = true;
+                            }
+
+                            $("#ip-discharge-slider").prop("disabled", true).hide();
+                            $("#chkClinicalDischarge").prop("disabled", true).hide();
+                        } else {
+                            otBillingAlertShown = false;
+
+                            $("#ip-discharge-slider").prop("disabled", false).show();
+                            $("#chkClinicalDischarge").prop("disabled", false).show();
+                        }
+                    } else {
+                        console.warn("Unexpected response format or empty data:", response);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("AJAX Error:", status, error);
+                }
+            });
+        } catch (e) {
+            console.error("Exception caught:", e);
+        }
+    }
+
+
+      function GetDischargePickListByHospital() {
+        $.ajax({
+            url: rootUrl + "/api/IPDischargeApi/GetDischargePickListByHospital",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#ddlTemplate').empty();
+                    $('#ddlTemplate')
+                        .append($("<option></option>").val("0").text("--Select--"));
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var LIS_PICKLIST_ID = response[PCHeader].LIS_PICKLIST_ID;
+                        var LIS_PICKLIST_NAME = response[PCHeader].LIS_PICKLIST_NAME;
+                        $('#ddlTemplate')
+                            .append($("<option></option>").val(LIS_PICKLIST_ID).text(LIS_PICKLIST_NAME));
+                    }
+                }
+            }
+        });
+    }
+    function GetDischargePickListByID() {
+        var PickListID = parseInt($('#ddlTemplate').val());
+        $.ajax({
+            url: rootUrl + "/api/IPDischargeApi/GetDischargePickListByID",
+            type: "GET",
+            data: {
+                PickListID: PickListID
+            },
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    var PickListobj = document.getElementById('defaultRTE').ej2_instances[0];
+                    var Content = PickListobj.value;
+                    if (Content == null)
+                        Content = "";
+                    Content = Content;
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var LIS_PICKLIST_ID = response[PCHeader].LIS_PICKLIST_ID;
+                        var LIS_PICKLIST_NAME = response[PCHeader].LIS_PICKLIST_NAME;
+                        var LIS_PICKLIST_CONTENT = response[PCHeader].LIS_PICKLIST_CONTENT;
+                    }
+                    PickListobj.value = Content + LIS_PICKLIST_CONTENT;
+                    PickListobj.enabled = true;
+                }
+            }
+        });
+    }
+    function GetDischargeType() {
+        try {
+            $.ajax({
+                url: rootUrl + "/api/IPDischargeApi/GetDischargeType",
+                type: "GET",
+                dataType: "json",
+                success: function (response) {
+                    if (response.length > 0) {
+                        $("#drpDischargeType").append($("<option></option>").val(0).html('-Select-'));
+                        $.each(response, function (key, value) {
+                            $("#drpDischargeType").append($("<option></option>").val(value.DisTypeID).html(value.DischargeType));
+                        });
+                        GetDischargePatientDetailsByAdmitID();
+                    }
+                }
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+    function SaveDisChargeSummary(isVerified) {
+        var PickListobj = document.getElementById('defaultRTE').ej2_instances[0];
+        var Content = PickListobj.value;
+        var Template = $("#ddlTemplate").val();
+        if (Template !== "0")
+            Template = parseInt($("#ddlTemplate").val());
+        else
+            Template = 0;
+        var SeqID = $("#hidDischargeSeqID").val();
+        if (SeqID !== "")
+            SeqID = parseInt($("#hidDischargeSeqID").val());
+        else
+            SeqID = 0;
+        if (Template > 0) {
+            var Summary = new Object();
+            Summary.SEQID = SeqID;
+            Summary.ADMISSIONID = parseInt($("#hidAdmitID").val());
+            Summary.SUMMARY = Content;
+            Summary.ISACTIVE = true;
+            Summary.TEMPLATEID = Template;
+            Summary.ISVERIFIED = isVerified;
+            Summary.HospitalID = 0;
+            $.ajax({
+                url: rootUrl + "/api/IPDischargeApi/CreateNewDischargeSummary",
+                type: 'post',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(Summary),
+                dataType: "json",
+                success: function (data) {
+                    if (data === "Save Success") {
+                        if (isVerified == true) {
+                            var SummaryEdit = document.getElementById('defaultRTE').ej2_instances[0];
+                            SummaryEdit.enabled = false;
+                            SummaryEdit.value = Content;
+                            $("#btnDischaregSave").hide();
+                            $("#btnDischargeSaveVerify").hide();
+                            $("#btnCancelDischarge").hide();
+                            $("#btnDischargePrint").show();
+                            $('#btnPreview').val('true');
+                            $("#btnPreview").hide();
+                            $("#ddlTemplate").prop('disabled', true);
+                            $("#chkHeader").prop('disabled', true);
+                            $("#btnInvestigattion").prop('disabled', true);
+                        }
+                        else {
+                            var SummaryEdit = document.getElementById('defaultRTE').ej2_instances[0];
+                            SummaryEdit.enabled = true;
+                            SummaryEdit.value = Content;
+                            $("#btnDischaregSave").show();
+                            $("#btnDischargeSaveVerify").show();
+                            $("#btnCancelDischarge").show();
+                            $("#btnDischargePrint").hide();
+                            $("#btnPreview").show();
+                            $("#ddlTemplate").prop('disabled', false);
+                            $("#chkHeader").prop('disabled', false);
+                            $("#btnInvestigattion").prop('disabled', false);
+                            var url = '@Url.Action("IPDisCreation", "IPDisCreation")';
+                            window.location.href = url;
+                            win.focus();
+                        }
+                        alert(data);
+                    }
+                    else {
+                        alert(data);
+                    }
+                },
+            });
+        }
+        else {
+            alert('Please Select Template');
+        }
+    }
+    function openRequestedOrderPrintPopup() {
+        var url = '@Url.Action("Print", "Home")';
+        window.open(url, '_blank');
+        sessionStorage.setItem("PrintDetails", "");
+    }
+    function GetDischargeSummaryByHospital() {
+        $.ajax({
+            url: rootUrl + "/api/IPDischargeApi/GetDischargeSummaryByHospital",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                $("#tblDischarge tbody").empty();
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var HIS_PatientID = response[PCHeader].HIS_PatientID;
+                        var Name = response[PCHeader].Name;
+                        var RelationName = response[PCHeader].RelationName;
+                        var AdmitDate = response[PCHeader].AdmitDate;
+                        var DoctorName = response[PCHeader].DoctorName;
+                        var HIS_Pat_AdmissionID = response[PCHeader].HIS_Pat_AdmissionID;
+                        var Gender = response[PCHeader].Gender;
+                        var MobileNumber = response[PCHeader].MobileNumber;
+                        var SUMMARY = response[PCHeader].SUMMARY;
+                        html += "<tr onclick='SelectedIPDischarge(this)'><td>" + Sno + "</td>";//0
+                        html += "<td style='display:none;'>" + HIS_Pat_AdmissionID + "</td>";//1
+                        html += "<td>" + HIS_PatientID + "</td>";//2
+                        html += "<td>" + Name + "</td>";//3
+                        html += "<td>" + RelationName + "</td>";//4
+                        html += "<td>" + AdmitDate + "</td>";//5
+                        html += "<td>" + DoctorName + "</td>";//6
+                        html += "<td style='display:none;'>" + Gender + "</td>";//7
+                        html += "<td style='display:none;'>" + MobileNumber + "</td>";//8
+                        html += "<td style='display:none;'>" + SUMMARY + "</td>";//9
+                        html += "</tr>";
+                    }
+                    $("#tblDischarge tbody").append(html);
+                }
+            }
+        });
+    }
+    function SelectedIPDischarge(SelectedRow) {
+        var Content = SelectedRow.cells[9].innerHTML;
+        sessionStorage.setItem("PrintDetails", Content);
+        openRequestedOrderPrintPopup();
+    }
+    function OpenDischargeSummaryPrint() {
+        GetDischargeSummaryByHospital();
+        $('#modal-DischargeSummaryReprint').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+    }
+    function GetTestDetailsByAdmitID() {
+        var AdmitID = parseInt($('#hidAdmitID').val());
+        $.ajax({
+            url: rootUrl + "/api/IPDischargeApi/GetTestDetailsByAdmitID",
+            type: "GET",
+            data: {
+                AdmitID: AdmitID
+            },
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var html = "";
+                        var Sno = 0;
+                        $("#tblInvestigation tbody").empty();
+                        if (response.length > 0) {
+                            for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                                Sno = PCHeader + 1;
+                                var Test = response[PCHeader].TestName;
+                                var Result = response[PCHeader].TestResult;
+                                var OrderDate = response[PCHeader].OrderDate;
+                                html += "<tr><td>" + Sno + "</td>";//0
+                                html += "<td>" + Test + "</td>";//1
+                                html += "<td>" + Result + "</td>";//2
+                                html += "<td>" + OrderDate + "</td>";//3
+                                html += "<td style='text-align: center;'><input type='checkbox' class='case'  id='Check' style='text-align: center;' /></td>";//4
+                                html += "</tr>";
+                            }
+                            $("#tblInvestigation tbody").append(html);
+                        }
+                    }
+                }
+            }
+        });
+    }
+    function OpenTestDetails() {
+        GetTestDetailsByAdmitID();
+        $('#modal-Investigation').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+    }
+    function AddInvestigationInSummary() {
+        var html = "";
+        html += "<table class='e-rte-table' style='width: 39.40%;min-width:0px;'>";
+        html += "<tbody>";
+        html += "<tr style='height:40px;'>";
+        html += "<td>Investigation</td>";
+        html += "<td>Result</td>";
+        html += "<td>Order Date</td>";
+        html += "</tr>";
+        var tblOrder = document.getElementById("tblInvestigation");
+        var rowtblOrder = tblOrder.rows.length;
+        for (k = 1; k < rowtblOrder; k++) {
+            var rowOrder = tblOrder.rows[k];
+            var TestName = rowOrder.cells[1].innerHTML;
+            var Result = rowOrder.cells[2].innerHTML;
+            var OrderDate = rowOrder.cells[3].innerHTML;
+            var checkbox = rowOrder.cells[4].getElementsByTagName("input");
+            if ($(checkbox).is(':checked')) {
+                html += "<tr style='height:40px;'>";
+                html += "<td style='width:60%;'>" + TestName + "</td>";
+                html += "<td style='width:20%;'>" + Result + "</td>";
+                html += "<td style='width:20%;'>" + OrderDate + "</td>";
+                html += "</tr>";
+            }
+        }
+        html += "</tbody></table>";
+        var PickListobj = document.getElementById('defaultRTE').ej2_instances[0];
+        var Content = PickListobj.value;
+        document.getElementById('defaultRTE').ej2_instances[0].value = "";
+        PickListobj.value = Content + html;
+        $('#modal-Investigation').modal('hide');
+    }
+    function UpdateDischargeStatus() {
+        try {
+            var AdmitID = parseInt($('#hidAdmitID').val());
+            var isDischarge = false;
+            var DischargeType = $("#drpDischargeType").val();
+            var remarks = $("#ClinicalDischargeNote").val();
+            if ($("#chkClinicalDischarge").is(':checked')) {
+                isDischarge = true;
+                if (DischargeType == "" || DischargeType == 0 || DischargeType == null) {
+                    alert("Please Select Discharge Type");
+                    return;
+                }
+                else
+                    DischargeType = parseInt(DischargeType);
+            }
+            else
+                DischargeType = 0;
+            $.ajax({
+                url: rootUrl + "/api/IPDischargeApi/UpdateClinicalDischargeStatus",
+                type: "GET",
+                data: {
+                    AdmitID: AdmitID,
+                    isDischarge: isDischarge,
+                    DischargeType: DischargeType,
+                    remarks: remarks
+                },
+                dataType: "json",
+                success: function (response) {
+                    if ($("#chkClinicalDischarge").is(':checked')) {
+                        sessionStorage.setItem("ClinicalDischarge", true);
+                        $("#liSummary").show();
+                        $("#liPhysical").show();
+                        $("#drpDischargeType").prop('disabled', true);
+                        $("#divClinicalDischargeTime").prop('hidden', false);
+                        $("#lblClinicalDischargeTime").text(response.DischargeTime);
+                        $("#lblDischargeTime").text(response.DischargeTime);
+                        $("#lblStatus").text("Clinically Discharged");
+                        $("#ClinicalDischargeNote").text(remarks);
+                        $("#ClinicalDischargeNote").prop('disabled', true);
+                        $("#btnClinicalDischarge").prop("disabled", true);
+                    }
+                    else {
+                        sessionStorage.setItem("ClinicalDischarge", false);
+                        $("#liSummary").hide();
+                        $("#liPhysical").hide();
+                        $("#drpDischargeType").prop('disabled', true);
+                        $("#drpDischargeType").val(0);
+                        $("#divClinicalDischargeTime").prop('hidden', true);
+                        $("#lblClinicalDischargeTime").text("");
+                        $("#lblDischargeTime").text("");
+                        $("#lblStatus").text("");
+                    }
+                    alert('Save Success');
+                }
+            });
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function ConfirmPhysicalDischarge() {
+        try {
+            if ($("#chkPhysicalDischarge").is(':checked')) {
+                $('#modal-PhysicalDischargeConfirmation').modal({
+                    backdrop: 'static',
+                    keyboard: false
+                });
+                $("#btnPDisNo").focus();
+            }
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function CheckBabyExists() {
+        try {
+            var AdmitID = parseInt($('#hidAdmitID').val());
+            $.ajax({
+                url: rootUrl + "/api/IPDischargeApi/CheckBabyAdmitExists",
+                type: "GET",
+                data: {
+                    AdmitID: AdmitID
+                },
+                dataType: "json",
+                success: function (response) {
+                    var html = "";
+                    $("#tblmodalBabyDischarge tbody").empty();
+                    if (response.length > 0) {
+                        for (var i = 0; i < response.length; i++) {
+                            var HIS_Pat_AdmissionID = response[i].HIS_Pat_AdmissionID;
+                            var PatientName = response[i].PatientName;
+                            html += "<tr>";
+                            html += "<td>" + HIS_Pat_AdmissionID + "</td>";
+                            html += "<td>" + PatientName + "</td>";
+                            html += "<td><input type='checkbox' style='height:15px;width:15px;' checked /></td>";
+                            html += "</tr>";
+                        }
+                        $("#tblmodalBabyDischarge tbody").append(html);
+                        $("#modal-PhysicalDischargeConfirmation").modal('hide');
+                        $('#modal-BabyDischarge').modal({
+                            backdrop: 'static',
+                            keyboard: false
+                        });
+                    }
+                    else {
+                        UpdatePhysicalDischargeStatus(true, false);
+                    }
+                }
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+    function UpdatePhysicalDischargeStatus(IsCancel, IsChildDischarge) {
+        try {
+            if (IsCancel) {
+                var AdmitID = parseInt($('#hidAdmitID').val());
+                var isDischarge = false;
+                if ($("#chkPhysicalDischarge").is(':checked')) {
+                    isDischarge = true;
+                }
+                var BabyInfo = new Array();
+                BabyInfo.length = 0;
+                if (IsChildDischarge) {
+                    var tblBaby = document.getElementById("tblmodalBabyDischarge");
+                    var rowtblBaby = tblBaby.rows.length;
+                    for (M = 1; M < rowtblBaby; M++) {
+                        var rowBaby = tblBaby.rows[M];
+                        var ObjectDetails = new Object();
+                        var IsChecked = rowBaby.cells[2].children[0].checked;
+                        if (IsChecked) {
+                            ObjectDetails.HIS_Pat_AdmissionID = parseInt(rowBaby.cells[0].innerHTML);
+                            BabyInfo.push(ObjectDetails);
+                        }
+                    }
+                }
+                var sendJsonData = {
+                    HIS_Pat_AdmissionID: AdmitID,
+                    isDischarge: isDischarge,
+                    lstBabyInfo: BabyInfo
+                };
+                $.ajax({
+                    url: rootUrl + "/api/IPDischargeApi/UpdatePhysicalDischargeStatus",
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    data: JSON.stringify(sendJsonData),
+                    dataType: "json",
+                    success: function (response) {
+                        if ($("#chkPhysicalDischarge").is(':checked')) {
+                            sessionStorage.setItem("PhysicalDischarge", true);
+                            $("#lblPhysicalDischargeTime").text(response.DischargeTime);
+                            $("#lblDischargeTime").text(response.DischargeTime);
+                            $("#lblStatus").text("Physically Discharged");
+                        }
+                        else {
+                            sessionStorage.setItem("PhysicalDischarge", false);
+                            $("#lblPhysicalDischargeTime").text("");
+                            $("#lblStatus").text("Clinically Discharged");
+                        }
+                        alert('Save Success');
+                        $('#modal-PhysicalDischargeConfirmation').modal('hide');
+                        RedirectIPDischargePage();
+                    }
+                });
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function UpdatePhysicalDischargeMotherAndChild() {
+        try {
+        }
+        catch (e) { console.log(e); }
+    }
+    function GetDischargeSummatyByAdmitID() {
+        var AdmitID = parseInt($('#hidAdmitID').val());
+        $.ajax({
+            url: rootUrl + "/api/IPDischargeApi/GetDischargeSummatyByAdmitID",
+            type: "GET",
+            data: {
+                AdmitID: AdmitID
+            },
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var SEQID = response[PCHeader].SEQID;
+                        var SUMMARY = response[PCHeader].SUMMARY;
+                        var ISACTIVE = response[PCHeader].ISACTIVE;
+                        var TEMPLATEID = response[PCHeader].TEMPLATEID;
+                        var ISVERIFIED = response[PCHeader].ISVERIFIED;
+                        $("#ddlTemplate").val(TEMPLATEID);
+                        $("#hidDischargeSeqID").val(SEQID);
+                        if (ISVERIFIED == true) {
+                            var SummaryEdit = document.getElementById('defaultRTE').ej2_instances[0];
+                            SummaryEdit.enabled = false;
+                            SummaryEdit.value = SUMMARY;
+                            $("#btnDischaregSave").hide();
+                            $("#btnDischargeSaveVerify").hide();
+                            $("#btnDischargePrint").show();
+                            $("#btnCancelDischarge").hide();
+                            $('#btnPreview').val('true');
+                            $("#btnPreview").hide();
+                            $("#ddlTemplate").prop('disabled', true);
+                            $("#chkHeader").prop('disabled', true);
+                            $("#btnInvestigattion").prop('disabled', true);
+                        }
+                        else {
+                            var SummaryEdit = document.getElementById('defaultRTE').ej2_instances[0];
+                            SummaryEdit.enabled = true;
+                            SummaryEdit.value = SUMMARY;
+                            $("#btnDischaregSave").show();
+                            $("#btnDischargeSaveVerify").show();
+                            $("#btnDischargePrint").hide();
+                            $("#btnCancelDischarge").show();
+                            $("#btnPreview").show();
+                            $("#ddlTemplate").prop('disabled', false);
+                            $("#chkHeader").prop('disabled', false);
+                            $("#btnInvestigattion").prop('disabled', false);
+                        }
+                    }
+                }
+            }
+        });
+    }
+    function Print() {
+        var Prev = $('#btnPreview').val();
+        if (Prev == "false") {
+            if ($("#chkHeader").is(':checked')) {
+                $('#btnPreview').val('true');
+            }
+        }
+        var PickListobj = document.getElementById('defaultRTE').ej2_instances[0];
+        var Content = PickListobj.value;
+        sessionStorage.setItem("PrintDetails", Content);
+        openRequestedOrderPrintPopup();
+    }
+    function OnchangeCheckbox() {
+        if ($("#chkHeader").is(':checked')) {
+            GetHospitalsDetails();
+        }
+        else {
+            var PickListobj = document.getElementById('defaultRTE').ej2_instances[0];
+            PickListobj.value = "";
+            BindPatientsDetails();
+        }
+    }
+    function GetHospitalsDetails() {
+        $.ajax({
+            url: rootUrl + "/api/IPDischargeApi/GetClinicList",
+            type: "GET",
+            dataType: "json",
+            async: false,
+            success: function (response) {
+                var html = "";
+                if (response.length > 0) {
+                    var HospitalName = response[0].ClinicName;
+                    var HospitalAddress = response[0].ClinicAddress;
+                    var HospitalAddress1 = response[0].ClinicAddress1;
+                    var HospitalMobileNo = response[0].ClinicMobileNo;
+                    var HospitalLogoUrl = response[0].CliniclLogo;
+                    var OtherLogoUrl = response[0].OtherLogoUrl;
+                    var HospitalEmail = response[0].EmailAddress;
+                    var HospitalWebsite = response[0].HospitalWebsite1;
+                    html += "<table style='width:100%;'>";
+                    html += "<tr>";
+                    html += "<table> ";
+                    html += "</table>";
+                    html += "<td style = 'width:60%'>";
+                    html += "<table style='width:100%;'> ";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:18px;width:100%;border: none;'>" + HospitalName + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:15px;width:100%;border: none;'>" + HospitalAddress + " " + HospitalAddress1 + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:15px;width:100%;border: none;'>Phone: " + HospitalMobileNo + "</td>";
+                    html += "</tr>";
+                    if (HospitalEmail != null) {
+                        html += "<tr>";
+                        html += "<td style='text-align:center;font-size:15px;width:100%;border: none;'>";
+                        html += "Email: " + HospitalEmail;
+                        html += "</td>";
+                        html += "</tr>";
+                    }
+                    if (HospitalWebsite != null) {
+                        html += "<tr>";
+                        html += "<td style='text-align:center;font-size:15px;width:100%;border: none;'>";
+                        html += "Website: " + HospitalWebsite;
+                        html += "</td>";
+                        html += "</tr></br>";
+                    }
+                    var PickListobj = document.getElementById('defaultRTE').ej2_instances[0];
+                    var Content = PickListobj.value;
+                    if (Content == null)
+                        Content = "";
+                    Content = html + Content;
+                    document.getElementById('defaultRTE').ej2_instances[0].value = '';
+                    document.getElementById('defaultRTE').ej2_instances[0].value = Content;
+                }
+            }
+        });
+    }
+    function BindPatientsDetails() {
+        var ClinicalDischargeTime = sessionStorage.getItem("ClinicalDischargeTime");
+        if (ClinicalDischargeTime == null)
+            ClinicalDischargeTime = "";
+        var html = "";
+        html += "<table class='e-rte-table' style='width:100%; border:1px solid white;'>";
+        html += "<tr style='height:40px;'>";
+        html += "<td style='width:12.37%;'>UHID</td><td style='width:9.67283%;'>" + sessionStorage.getItem("PatientID") + "</td>";
+        html += "<td style='style='width: 9.67283 %;'>Name</td><td style='width:12.5917%;'>" + sessionStorage.getItem("PatientName") + "</td>";
+        html += "<td style='style='width: 12.5917 %;'>Relation Name</td><td >" + sessionStorage.getItem("RelationName") + "</td>";
+        html += "<td style='width:12.11%;'>Gender</td><td style='width:12.11%;'>" + sessionStorage.getItem("Gender") + "</td>";
+        html += "</tr>";
+        html += "<tr style='height:40px;'>";
+        html += "<td style='width:12.37%;'>Age</td><td style='width:12.5917%;'>" + sessionStorage.getItem("Age") + "</td>";
+        html += "<td style='width:12.37%;'>IP.NO</td><td style='width:9.67283%;'>" + sessionStorage.getItem("NewAdmissionID") + "</td>"; // ticket no 340
+        html += "<td style='width:12.37%;'>Admission Date</td><td style='width: 12.5917%;'>" + sessionStorage.getItem("AdmitDate") + "</td>";
+        html += "<td style='style='width: 9.67283 %;'>Doctor</td><td style='width:12.5917%;'>" + sessionStorage.getItem("DoctorName") + "</td>";
+        html += "</tr>";
+        html += "<tr style='height:40px;'>";
+        html += "<td style='width:11.27%;'>Discharge Date</td><td style='width:9.67283%;'>" + ClinicalDischargeTime + "</td>";
+        html += "<td style='width:12.37%;'>Mobile No</td><td style='width:12.5917%;'>" + sessionStorage.getItem("MobileNumber") + "</td>";
+        html += "<td style='width:11.27%;'>Address</td><td style='width:12.5917%;'>" + sessionStorage.getItem("PatientAddress") + "</td>";
+        html += "<td style='width:11.27%;border-left:none;'></td><td style='width:12.5917%;'></td>";
+        html += "</tr>";
+        html += "</table>";
+        html += "<br/>";
+        var PickListobj = document.getElementById('defaultRTE').ej2_instances[0];
+        var Content = PickListobj.value;
+        if (Content == null)
+            Content = "";
+        Content = html + Content;
+        document.getElementById('defaultRTE').ej2_instances[0].value = '';
+        document.getElementById('defaultRTE').ej2_instances[0].value = Content;
+    }
+    function Header() {
+        if ($("#chkHeader").is(':checked')) {
+        }
+        else {
+            var html = "";
+            var PickListobj = document.getElementById('defaultRTE').ej2_instances[0];
+            var Content = PickListobj.value;
+            if (Content == null)
+                Content = "";
+            Content = html + Content;
+            document.getElementById('defaultRTE').ej2_instances[0].value = '';
+            document.getElementById('defaultRTE').ej2_instances[0].value = Content;
+        }
+    }
+    function RedirectIPDischargePage() {
+        var url = '@Url.Action("IPDischarge", "IPDischarge")';
+        window.location.href = url;
+        win.focus();
+    }
+    function CancelDischargeSummary() {
+        document.getElementById('defaultRTE').ej2_instances[0].value = '';
+        $('#ddlTemplate selected:option').val("--Select--");
+        $('#ddlTemplate').val(0);
+        document.getElementById("chkHeader").disabled = false;
+        $('#btnPreview').val("false");
+        BindPatientsDetails();
+    }
+    function ClinicalDischargeHandler() {
+        let slider = $("#ip-discharge-slider");
+        let sliderSwitch = slider.attr("value");
+        if (($("#chkPhysicalDischarge").is(':checked')) == false) //add new
+        {
+            if (sliderSwitch != "on") {
+                sliderSwitch = "off";
+                slider.attr("value", "on");
+                $("#drpDischargeType").attr("disabled", false);
+                $("#btnClinicalDischarge").attr("disabled", false);
+            }
+            else {
+                sliderSwitch = "on";
+                slider.attr("value", "off");
+                $("#ClinicalDischargeNote").hide();
+                $("#drpDischargeType").val(0);
+                $("#drpDischargeType").attr("disabled", true);
+                $("#btnClinicalDischarge").attr("disabled", true);
+                $("#ClinicalDischargeNote").val("");
+                $("#divClinicalDischargeTime").prop('hidden', true);
+            }
+        }
+    }
+    $(function CDNote() {
+        $("#drpDischargeType").change(function () {
+            if ($(this).val() == 4) {
+                $("#ClinicalDischargeNote").show();
+                $("#ClinicalDischargeNote").removeAttr("disabled");
+                $("#ClinicalDischargeNote").focus();
+            } else {
+                $("#ClinicalDischargeNote").attr("disabled", "disabled");
+                $("#ClinicalDischargeNote").hide();
+            }
+        });
+    });
+</script>
+<div class="content-wrapper">
+    <div class="card">
+        <div class="card-header card-style">
+            <h3 class="card-title">IP Discharge</h3>
+            <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+        </div>
+        <div class="card-body">
+            <div class=" shadow-lg p-3 bg-body rounded  cardhead d-flex justify-content-between flex-wrap align-items-center">
+                <div>
+                    <label>UHID : </label><span id="lblPatientID" class="p-2"></span>
+                </div>
+                <div>
+                    <label>Name : </label><span id="lblPatinetName" class="p-2"></span>
+                    <img id="lblGender" alt="Gender Image" />
+                </div>
+                <div>
+                    <label>Mobile : </label><span id="lblMobileNo" class="p-2"></span>
+                </div>
+                <div>
+                    <label>Doctor : </label><span id="lblDoctorName" class="p-2"></span>
+                </div>
+                <input id="hidAdmitID" type="hidden" />
+                <input id="hidClinicalDischargeTime" type="hidden" />
+                <input id="hidePatientAddress" type="hidden" />
+                <input id="hideRelationName" type="hidden" />
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="shadow-lg p-4  bg-body rounded ">
+                <ul class="nav nav-tabs" id="custom-tabs-one-tab" role="tablist">
+                    <li class="nav-item" id="liClinical">
+                        <a class="nav-link  active aLink" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabClinicDischarge" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Clinical Discharge</a>
+                    </li>
+                    <li class="nav-item" id="liSummary" style="display: none;">
+                        <a class="nav-link aLink" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabDischarge" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Discharge Summary</a>
+                    </li>
+                    <li class="nav-item" id="liPhysical" style="display: none;">
+                        <a class="nav-link aLink" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabPhysicalDischarge" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Physical Discharge</a>
+                    </li>
+                </ul>
+                <br />
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="tabClinicDischarge">
+                        <br />
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center col-7">
+                                <div class="d-flex align-items-center">
+                                    <div class="discharge">
+                                        <img src="~/images/Discharge.png" style="height:50px;width:50px;" />
+                                    </div>
+                                    <div>
+                                        <label style="margin-left:20px;">Discharge</label>
+                                    </div>
+                                    <label class="switch ml-2">
+                                        <input type="checkbox" id="chkClinicalDischarge">
+                                        <span class="slider" id="ip-discharge-slider" onclick="ClinicalDischargeHandler();"></span>
+                                    </label>
+                                </div>
+                                <div>
+                                    <select id="drpDischargeType" class="form-control" onclick="CDNote();"></select>
+                                </div>
+                                <div id="divClinicalDischargeTime" hidden>
+                                    <label id="lblClinicalDischargeTime"></label>
+                                </div>
+                                <div>
+                                    <textarea autofocus style=" height: 180px;" row="3" placeholder="Remarks" class="form-control" id="ClinicalDischargeNote"></textarea>
+                                </div>
+                            </div>
+                            <br>
+                            <div>
+                                <button class="btn  btn-outline-primary" disabled id="btnClinicalDischarge" onclick="UpdateDischargeStatus();">Save</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="tabDischarge">
+                        <div class=" shadow-lg p-3  bg-body rounded d-flex justify-content-start align-items-center">
+                            <div class="col-3.5 d-flex align-items-center mr-4">
+                                <label>Template</label>
+                                <select id="ddlTemplate" class="form-control ml-2" onchange="GetDischargePickListByID();"></select>
+                            </div>
+                            <div class="col-3 d-flex align-items-center">
+                                <label>Include Header</label>
+                                <label class="switch ml-2">
+                                    <input type="checkbox" id="chkHeader" onchange="OnchangeCheckbox();">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <input type="hidden" id="hidDischargeSeqID" />
+                                <button style="display:none;" class="btn btn-primary" id="btnDischargeReprint" onclick="OpenDischargeSummaryPrint();">Reprint</button>
+                                <button hidden class="btn btn-primary" id="btnInvestigattion" onclick="OpenTestDetails();">Investigation</button>
+                            </div>
+                        </div>
+                        <br />
+                        <div class="row">
+                            <div class="shadow-lg p-3 bg-white rounded d-flex justify-content-between align-items-center col-12">
+                                <ejs-richtexteditor id="defaultRTE" showCharCount="true" width="100%">
+                                    <e-content-template></e-content-template>
+                                    <e-richtexteditor-toolbarsettings items="tools"></e-richtexteditor-toolbarsettings>
+                                    <e-richtexteditor-quicktoolbarsettings table="table"></e-richtexteditor-quicktoolbarsettings>
+                                </ejs-richtexteditor>
+                            </div>
+                        </div>
+                        <br />
+                        <div class="d-flex" style="gap:0.5rem;">
+                            <button class="btn  btn-outline-primary" value="false" id="btnPreview" onclick="Print();">Preview </button>
+                            <button class="btn btn-outline-primary" id="btnDischaregSave" onclick="SaveDisChargeSummary(false);">Save</button>
+                            <button class="btn  btn-outline-primary" id="btnDischargeSaveVerify" onclick="SaveDisChargeSummary(true);">Save & Verify </button>
+                            <button class="btn  btn-outline-primary" id="btnDischargePrint" onclick="Print();">Print</button>
+                            <button class="btn  btn-outline-primary" id="btnCancelDischarge" onclick="CancelDischargeSummary();">Cancel</button>
+                        </div>
+                        <br />
+                    </div>
+                    <div class="tab-pane fade" id="tabPhysicalDischarge">
+                        <br />
+                        <div class="d-flex justify-content-between align-items-center col-7">
+                            <div class="d-flex align-items-center">
+                                <div class="discharge">
+                                    <img src="~/images/Discharge.png" style="height:50px;width:50px;" />
+                                </div>
+                                <div>
+                                    <label style="margin-left:20px;">Discharge</label>
+                                </div>
+                                <label class="switch ml-2">
+                                    <input type="checkbox" id="chkPhysicalDischarge">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        <div>
+                            <label id="lblPhysicalDischargeTime"></label>
+                        </div>
+                        <br />
+                        <div class="row">
+                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                <div class="row">
+                                    <div class="col-xs-5 col-sm-5 col-md-5">
+                                        <label>Patient Name :</label>
+                                    </div>
+                                    <div class="col-xs-7 col-sm-7 col-md-7">
+                                        <p id="lblPatientName1"></p>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-5 col-sm-5 col-md-5">
+                                        <label>Admit ID :</label>
+                                    </div>
+                                    <div class="col-xs-7 col-sm-7 col-md-7">
+                                        <p id="lblAdmitID"></p>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-5 col-sm-5 col-md-5">
+                                        <label>Status :</label>
+                                    </div>
+                                    <div class="col-xs-7 col-sm-7 col-md-7">
+                                        <p id="lblStatus"></p>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-5 col-sm-5 col-md-5">
+                                        <label>Discharge Time :</label>
+                                    </div>
+                                    <div class="col-xs-7 col-sm-7 col-md-7">
+                                        <p id="lblDischargeTime"></p>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-5 col-sm-5 col-md-5">
+                                        <label>Bed No :</label>
+                                    </div>
+                                    <div class="col-xs-7 col-sm-7 col-md-7">
+                                        <p id="lblBedID"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <button class="btn btn-outline-primary" id="btnPhysicalDischarge" onclick="ConfirmPhysicalDischarge();">Save</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal fade" id="modal-DischargeSummaryReprint">
+                    <div class="modal-dialog modal-xl">
+                        <div class="modal-content">
+                            <div class="modal-header" style="height: 50px;">
+                                <h4 class="modal-title">Discharge Re-Print</h4>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <br />
+                                <div class="row">
+                                    <table id="tblDischarge" class="table-striped table table-bordered  table-hover" style="width: 100%; font-family:serif; margin-top: 10px; font-size:0.8em;" border="1">
+                                        <thead>
+                                            <tr>
+                                                <th>S.NO</th>
+                                                <th>Patient ID</th>
+                                                <th>Patient Name</th>
+                                                <th>Relation Name</th>
+                                                <th>Admit Date</th>
+                                                <th>Doctor</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="modal-footer ">
+                            </div>
+                        </div>
+                        <!-- /.modal-content -->
+                    </div>
+                </div>
+                <div class="modal fade" id="modal-Investigation">
+                    <div class="modal-dialog modal-xl">
+                        <div class="modal-content">
+                            <div class="modal-header" style="height: 50px;">
+                                <h4 class="modal-title">Investigation</h4>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <br />
+                                <div class="row">
+                                    <table id="tblInvestigation" class="table-striped table table-bordered  table-hover" style="width: 100%; font-family:serif; margin-top: 10px; font-size:0.8em;" border="1">
+                                        <thead>
+                                            <tr>
+                                                <th>S.NO</th>
+                                                <th>Investigation</th>
+                                                <th>Result</th>
+                                                <th>Order Date</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="modal-footer ">
+                                <button class="btn btn-outline-primary" id="btnDischargeReprint" onclick="AddInvestigationInSummary();">Add</button>
+                            </div>
+                        </div>
+                        <!-- /.modal-content -->
+                    </div>
+                </div>
+                <div class="modal fade" id="modal-PhysicalDischargeConfirmation">
+                    <div class="modal-dialog modal-md">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Warning</h4>
+                            </div>
+                            <div class="modal-body">
+                                <p><b> Patient will be physically discharged and the bed will be released. The action cannot be undone.</b></p>
+                                <br />
+                                <p>Click Yes to confirm or No to cancel.</p>
+                            </div>
+                            <div class="modal-footer ">
+                                <button class="btn btn-outline-primary" onclick="CheckBabyExists();">Yes</button>
+                                <button id="btnPDisNo" class="btn btn-outline-primary" data-dismiss="modal">No</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal fade" id="modal-BabyDischarge">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Discharge Baby</h4>
+                            </div>
+                            <div class="modal-body">
+                                <table id="tblmodalBabyDischarge" class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <td>Admit ID</td>
+                                            <td>Name</td>
+                                            <td>Select</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                            <div class="modal-footer">
+                                <button class="btn btn-outline-primary" onclick="UpdatePhysicalDischargeStatus(true, true);">Yes</button>
+                                <button id="btnPDisNo" class="btn btn-outline-primary" onclick="UpdatePhysicalDischargeStatus(true, false);" data-dismiss="modal">No</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

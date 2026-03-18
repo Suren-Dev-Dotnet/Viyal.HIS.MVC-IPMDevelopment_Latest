@@ -1,0 +1,178 @@
+﻿@{
+    ViewData["Title"] = "Pharmacy Reports";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style type="text/css">
+
+    * {
+        font-family: "Inter", sans-serif;
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+
+
+    .nav-link.active {
+        color: #498dcb !important;
+    }
+
+    .hoverEffect {
+        -webkit-transition: color 2s;
+        transition: color .3s ease-in-out, box-shadow .3s ease-in-out;
+        color: #787979;
+        box-shadow: inset 0 0 0 0 #498dcb;
+    }
+
+        .hoverEffect:hover {
+            color: white !important;
+            box-shadow: inset 100px 100px 0 0 #498dcb;
+        }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+</style>
+
+<script src="~/js/Areas/PharmacyReports/PharmacyReports.js"></script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header card-style">
+                <h3 class="card-title">Pharmacy Reports</h3>
+                <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+
+                <ul class="nav nav-tabs" id="custom-tabs-one-tab" role="tablist">
+                    <li class="nav-item" onclick="CollectionReportPageLoad();" id="liCollectionReport">
+                        <a class="nav-link active aLink hoverEffect" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabCollectionReport" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Collection Report</a>
+                    </li>
+                    <li class="nav-item" id="liExpiryReport" hidden>
+                        <a class="nav-link aLink hoverEffect" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabExpiryReport" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Expiry Report</a>
+                    </li>
+                    <li class="nav-item" id="liExpiredReport" hidden>
+                        <a class="nav-link aLink hoverEffect" id="custom-tabs-one-profile-tab" data-toggle="pill" href="#tabExpiredReport" role="tab" aria-controls="custom-tabs-one-profile" aria-selected="false">Expired Report</a>
+                    </li>
+                    @*<li class="nav-item" onclick="InvoiceReportPageLoad();">
+                    <a class="nav-link aLink" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabInvoiceReport" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Invoice Report</a>
+                    </li>*@
+                    <li class="nav-item" onclick="ScheduleTypeReportPageLoad();" id="liScheduleTypeReport" hidden>
+                        <a class="nav-link aLink hoverEffect" id="custom-tabs-one-profile-tab" data-toggle="pill" href="#tabScheduleTypeReport" role="tab" aria-controls="custom-tabs-one-profile" aria-selected="false">ScheduleType Report</a>
+                    </li>
+                    <li class="nav-item" onclick="InvoiceSummaryPageLoad();" id="liInvoiceSummaryReport" hidden>
+                        <a class="nav-link aLink hoverEffect" id="custom-tabs-one-profile-tab" data-toggle="pill" href="#tabInvoiceSummaryReport" role="tab" aria-controls="custom-tabs-one-profile" aria-selected="false">Invoice Summary</a>
+                    </li>
+                    <li class="nav-item" id="liDueCollectionReport" hidden>
+                        <a class="nav-link aLink hoverEffect" id="custom-tabs-one-profile-tab" data-toggle="pill" href="#tabDueCollectionReport" role="tab" aria-controls="custom-tabs-one-profile" aria-selected="false">Due Collection</a>
+                    </li>
+                    <li class="nav-item" id="liCancelledBillReport" hidden>
+                        <a class="nav-link aLink hoverEffect" id="custom-tabs-one-profile-tab" data-toggle="pill" href="#tabCancelBillReport" role="tab" aria-controls="custom-tabs-one-profile" aria-selected="false">Cancelled Bill</a>
+                    </li>
+                    <li class="nav-item" id="liSalesHsnCodeReport">
+                        <a class="nav-link aLink hoverEffect" id="custom-tabs-one-profile-tab" data-toggle="pill" href="#tabHsnCodeSalesTax" role="tab" aria-controls="custom-tabs-one-profile" aria-selected="false">Hsn Code Sales</a>
+                    </li>
+                    <li class="nav-item" id="liProfitMarginReport" hidden>
+                        <a class="nav-link aLink hoverEffect" id="custom-tabs-one-profile-tab" data-toggle="pill" href="#tabProfitMarginReport" role="tab" aria-controls="custom-tabs-one-profile" aria-selected="false">Profit Margin Report</a>
+                    </li>
+                </ul>
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="tabCollectionReport">
+                        <div>
+                            @await Html.PartialAsync("~/Areas/Pharmacy/Views/CollectionReport/CollectionReport.cshtml")
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="tabExpiryReport">
+                        <div>
+                            @await Html.PartialAsync("~/Areas/Pharmacy/Views/ExpiryReport/ExpiryReport.cshtml")
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="tabExpiredReport">
+                        <div>
+                            @await Html.PartialAsync("~/Areas/Pharmacy/Views/ExpiredReport/ExpiredReport.cshtml")
+                        </div>
+                    </div>
+                    @*<div class="tab-pane fade" id="tabInvoiceReport">
+                    <div class="col-xs-12 col-sm-12 col-md-12">
+                    @await Html.PartialAsync("~/Areas/Pharmacy/Views/InvoiceReport/InvoiceReport.cshtml")
+                    </div>
+                    </div>*@
+
+                    <div class="tab-pane fade" id="tabScheduleTypeReport">
+                        <div>
+                            @await Html.PartialAsync("~/Areas/Pharmacy/Views/ScheduleTypeReport/ScheduleTypeReport.cshtml")
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="tabInvoiceSummaryReport">
+                        <div>
+                            @await Html.PartialAsync("~/Areas/Pharmacy/Views/InvoiceSummary/InvoiceSummary.cshtml")
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="tabDueCollectionReport">
+                        <div>
+                            @await Html.PartialAsync("~/Areas/Pharmacy/Views/DueCollectionReport/DueCollectionReport.cshtml")
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="tabCancelBillReport">
+                        <div>
+                            @await Html.PartialAsync("~/Areas/Pharmacy/Views/CancelBill/CancelBill.cshtml")
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="tabHsnCodeSalesTax">
+                        <div>
+                            @await Html.PartialAsync("~/Areas/Pharmacy/Views/SalesHsnCode/SalesHsnCodeReport.cshtml")
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="tabProfitMarginReport">
+                        <div>
+                            @await Html.PartialAsync("~/Areas/Pharmacy/Views/ProfitMargin/ProfitMarginReport.cshtml")
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+</div>

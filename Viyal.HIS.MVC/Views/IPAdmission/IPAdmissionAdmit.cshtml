@@ -1,0 +1,2610 @@
+﻿@{
+    ViewData["Title"] = "IP Admission";
+    @using Microsoft.Extensions.Configuration
+    @inject IConfiguration Configuration
+}
+@using Syncfusion.EJ2
+@using Newtonsoft.Json
+@using Syncfusion.EJ2.Navigations;
+@model Emr_web.Models.PatientView
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    .require {
+        color: red;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    #IPPartitioned {
+        padding-left: 5px;
+        letter-spacing: 1.6em;
+        text-align: center;
+    }
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB;
+        color: white;
+    }
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+    .icon {
+        height: 32px;
+        width: 32px;
+    }
+    .search {
+        margin-top: 32px;
+        cursor: pointer;
+    }
+    .button-container {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+    }
+    .field {
+        font-family: "Inter", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        .field:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    input {
+        font-family: "Inter", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        input:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    .nav-link.active {
+        color: #498dcb !important;
+    }
+    .hoverEffect {
+        -webkit-transition: color 2s;
+        transition: color .3s ease-in-out, box-shadow .3s ease-in-out;
+        color: #787979;
+        box-shadow: inset 0 0 0 0 #498dcb;
+    }
+        .hoverEffect:hover {
+            color: white !important;
+            box-shadow: inset 100px 100px 0 0 #498dcb;
+        }
+    .checked {
+        height: 20px;
+        width: 20px;
+        vertical-align: middle;
+        padding-right: 30px;
+    }
+    table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+    table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+        cursor: pointer;
+    }
+    .table th {
+        border-top: 1px solid #dee2e6 !important;
+    }
+</style>
+<script>
+    const wsid = @Json.Serialize(@Configuration.GetSection("PowerBI").GetSection("WorkspaceId").Value);
+    var WorkspaceName = @Json.Serialize(@Configuration.GetSection("PowerBI").GetSection("WorkspaceName").Value);
+    var rootUrl = "http://" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        if (sessionStorage.getItem('PatientRegistrationNew.cshtml')) {
+            sessionStorage.removeItem('PatientRegistrationNew.cshtml');
+            location.reload();
+        }
+        GetFeaturesByRole();
+        sessionStorage.setItem("Company", false);
+        /*GetReasonForAdmission();*/
+        $("#txtReasonForAdmission").autocomplete({
+            source: function (request, response) {
+                $.ajax({
+                    url: rootUrl + "/api/IPAdmissionApi/GetReasonForAdmissionByHospitalId",
+                    type: "GET",
+                    data: {
+                        Search: request.term
+                    },
+                    dataType: "json",
+                    success: function (data) {
+                        response($.map(data, function (el) {
+                            return {
+                                label: el.HIS_ReasonForAdmission,
+                                value: el.HIS_ReasonForAdmission
+                            };
+                        }));
+                    }
+                });
+            },
+            focus: function (event, ui) {
+                event.preventDefault();
+            },
+            select: function (event, ui) {
+                event.preventDefault();
+                $("#txtReasonForAdmission").val(ui.item.label);
+            },
+            minLength: 0
+        });
+        GetTime();
+        OnclickAdmissionDate();
+        BindDoctor();
+        var PatientID = sessionStorage.getItem("IPAdmission");
+        var AdmissionEdit = sessionStorage.getItem("IPAdmissionEdit");
+        var AdmissionId = sessionStorage.getItem("IPAdmissionId");
+        var IpAdmission = sessionStorage.getItem("IPPatientAdmission");
+        GetPatientDetailesById(PatientID);
+        if (AdmissionEdit == "true") {
+            $('#btnAdmissionUpdate').prop("hidden", false);
+            $('#btnAdmitSave').prop("hidden", true);
+            GetAdmitPatientDetailesById(AdmissionId);
+            $('#txtAdmissionId').val(AdmissionId);
+        }
+        else {
+            $('#btnAdmitSave').prop("hidden", false);
+            $('#btnAdmissionUpdate').prop("hidden", true);
+        }
+        var Session_IPPatientAdmissionAdmitDetails = sessionStorage.getItem('IPPatientAdmissionAdmitDetails');
+        var IpAdmissionBedDetails = "";
+        if (Session_IPPatientAdmissionAdmitDetails != "" && Session_IPPatientAdmissionAdmitDetails != null
+            && Session_IPPatientAdmissionAdmitDetails != " ") {
+            IpAdmissionBedDetails = JSON.parse(sessionStorage.getItem('IPPatientAdmissionAdmitDetails'));
+        }
+        else
+            IpAdmissionBedDetails = null;
+        if (IpAdmissionBedDetails != null) {
+            if (IpAdmissionBedDetails.length > 0) {
+                $('#txtBed').val(IpAdmissionBedDetails[0].Bed);
+                $('#drpAdmittingDoctor').val(IpAdmissionBedDetails[0].AdmittingDoctor);
+                $('#txtNextofKin').val(IpAdmissionBedDetails[0].NOK);
+                $('#txtContactNo').val(IpAdmissionBedDetails[0].ContactNo);
+                $('#txtAttenderName').val(IpAdmissionBedDetails[0].AttenderName);
+                $('#txtAttenderContactno').val(IpAdmissionBedDetails[0].AttenderContactno);
+                $('#txtAttenderAdmissionDate').val(IpAdmissionBedDetails[0].AttenderAdmissionDate);
+                $('#txtTimeOfAdmission').val(IpAdmissionBedDetails[0].TimeOfAdmission);
+                sessionStorage.setItem('IPPatientAdmissionAdmitDetails', "");
+                sessionStorage.setItem("IPPatientAdmission", " ");
+            }
+        }
+        GetInsuranceCompanyByHospital();
+        GetHolderReleation();
+        $('#txtAttenderAdmissionDate').prop("disabled", false);
+        $('#txtTimeOfAdmission').prop("disabled", false);
+        $('#btnPatientSerach').prop("hidden", false);
+        $("#txtAuthorisationDate").datepicker({
+            changeMonth: true,
+            changeYear: true,
+            dateFormat: "dd/mm/yy",
+        });
+        GetPatientType();
+    });
+    function GetPatientType() {
+        var PatientID = sessionStorage.getItem("PatientID");
+        var AdmissionEdit = sessionStorage.getItem("IPAdmissionEdit");
+        $.ajax({
+            url: rootUrl + "/Api/IPAdmissionApi/GetPatientDeatilsByPatientID?PatientID=" + PatientID + "",
+            type: 'GET',
+            contentType: "application/json",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    if (AdmissionEdit == "true") {
+                        var IsCompany = response[0].HIS_IsCompany;
+                        var IsInsurance = response[0].HIS_InsuranceCompanyID;
+                        if (IsCompany == false && IsInsurance == 0) {
+                            $("#liCompanyTab").prop("hidden", true);
+                            $("#liInsuranceTab").prop("hidden", true);
+                            HideInsuranceToggle();
+                        }
+                        else if (IsCompany == true && IsInsurance == 0) {
+                            $("#liCompanyTab").prop("hidden", false);
+                            $("#liInsuranceTab").prop("hidden", true);
+                            $("#txtSearchCompany").prop("disabled", true);
+                            HideInsuranceToggle();
+                        }
+                        else if (IsCompany == false && IsInsurance != 0) {
+                            $("#liCompanyTab").prop("hidden", true);
+                            $("#liInsuranceTab").prop("hidden", false);
+                            $("#ddlInsuranceCompany").prop("disabled", true);
+                            $("#txtPolicyNo").prop("disabled", true);
+                            $("#txtPolicyExpDate").prop("disabled", true);
+                            $("#ddlHolderReleationship").prop("disabled", true);
+                            $("#txtHolderName").prop("disabled", true);
+                            $("#txtRequestAmt").prop("disabled", true);
+                            $("#txtRecievedAmt").prop("disabled", true);
+                            $("#txtReference").prop("disabled", true);
+                            $("#txtAuthorisationDate").prop("disabled", true);
+                            HideInsuranceToggle();
+                        }
+                    }
+                }
+            }
+        });
+    }
+    function HideInsuranceToggle() {
+        var x = document.getElementById("divInsurance");
+        if (x.style.display === "none") {
+            x.style.display = "block";
+        } else {
+            x.style.display = "none";
+        }
+    }
+    function GetFeaturesByRole() {
+        var groupName = "IPAdmission";
+        var LabWorkFlowFeatures = new Array();
+        $.ajax({
+            url: rootUrl + "/api/UserRoleApi/GetFeaturesByFeatureGroupName?FeatureGroupName=" + groupName + "",
+            type: 'GET',
+            contentType: "application/json",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    for (var fea = 0; fea < response.length; fea++) {
+                        var FeatureId = response[fea].FeatureId;
+                        var FeatureName = response[fea].FeatureName;
+                        var FeatureGroupName = response[fea].FeatureGroupName;
+                        var IsActive = response[fea].IsActive;
+                        sessionStorage.setItem('FeatureName', FeatureName);
+                        switch (FeatureName) {
+                            case 'Convert Insurance':
+                                $('#divInsurance').prop("hidden", false);
+                                break;
+                            case 'Convert Company':
+                                $('#liCompanyTab').prop("hidden", false);
+                                sessionStorage.setItem("Company", true);
+                                break;
+                                sessionStorage.setItem("featureName", featureName);
+                            default:
+                                break;
+                        }
+                        LabWorkFlowFeatures[fea] = FeatureName;
+                    }
+                    var Company = sessionStorage.getItem("Company");
+                    if (Company == "false") {
+                        $('#liCompanyTab').prop("hidden", true);
+                    }
+                    sessionStorage.setItem("FeaturesArray", JSON.stringify(LabWorkFlowFeatures));
+                };
+            }
+        });
+    }
+    function GetTime() {
+        var date = new Date();
+        var n = date.toDateString();
+        var time = date.toTimeString();
+        var Currentime = time.split(":");
+        var hour = Currentime[0];
+        hour = parseFloat(hour);
+        var minutes = Currentime[1];
+        var second = Currentime[2];
+        var sec = second.split(" ");
+        var ampm = sec[1];
+        var currentTime = hour + ":" + minutes;
+        $('#txtTimeOfAdmission').val(currentTime);
+        InsurancedateFunction();
+    }
+    function InsurancedateFunction() {
+        var objDate = new Date();
+        var Presentyear = objDate.getFullYear();
+        $("#txtPolicyExpDate").datepicker({
+            changeMonth: true,
+            changeYear: true,
+            dateFormat: "dd/mm/yy",
+            minDate: 0
+        });
+    }
+    function BindGender() {
+        $.ajax({
+            url: rootUrl + "/Patient/GetAllGender",
+            type: "GET",
+            contentType: "application/json; charset=utf-8",
+            dataType: 'json',
+            success: function (response) {
+                $("#Gender").append($("<option></option>").val("0").html("--Select--"));
+                $.each(response, function (key, value) {
+                    $("#Gender").append($("<option></option>").val(value.Gender).html(value.Gender));
+                })
+            },
+            failure: function (response) {
+                alert(response);
+            },
+            error: function (response) {
+                alert(response);
+            }
+        });
+    }
+    function GetHospitalCountry() {
+        try {
+            $.ajax({
+                url: rootUrl + "/Patient/GetCountyIDByHospitalID",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    if (response.length > 0) {
+                        var CountryId = response[0].CountrySeqId;
+                        var CountryCode = response[0].CountryCode;
+                        var Mobiledigits = response[0].MobileDigits;
+                        document.getElementById("Country").ej2_instances[0].value = CountryId;
+                        document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                        $("#MobileNo").attr('maxlength', Mobiledigits);
+                        sessionStorage.setItem("MobileDigits", Mobiledigits);
+                    }
+                }
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function OnFocusBloodGroup(args) {
+        this.showPopup();
+    }
+    function OnFocusDocCouncil(args) {
+        this.showPopup();
+    }
+    function OnFocusGender(args) {
+        this.showPopup();
+    }
+    function OnFocusTitle(args) {
+        this.showPopup();
+    }
+    function OnFocusClinic(args) {
+        this.showPopup();
+    }
+    function OnFocusReferredBy(args) {
+        this.showPopup();
+    }
+    function OnFocusReferralType(args) {
+        this.showPopup();
+    }
+    function OnFocusMaritalStatus(args) {
+        this.showPopup();
+    }
+    function OnFocusNationality(args) {
+        this.showPopup();
+    }
+    function OnFocusOccupation(args) {
+        this.showPopup();
+    }
+    function OnFocusIDCardType(args) {
+        this.showPopup();
+    }
+    function OnFocusCity(args) {
+        this.showPopup();
+    }
+    function OnFocusClinic(args) {
+        this.showPopup();
+    }
+    function OnFocusDoctor(args) {
+        this.showPopup();
+    }
+    function OnFocusSpeciality(args) {
+        this.showPopup();
+    }
+    function OnFocusState(args) {
+        this.showPopup();
+    }
+    function OnFocusCountry(args) {
+        this.showPopup();
+    }
+    function OnFocusMobileSearch(args) {
+        this.showPopup();
+    }
+    function OnFocusDepartment(args) {
+        this.showPopup();
+    }
+    function MobileChange() {
+        try {
+            var Mobilenum = document.getElementById('MobileNo').ej2_instances[0].value;
+            var MobileDigits = sessionStorage.getItem("MobileDigits");
+            if (MobileDigits != "") {
+                if (Mobilenum.length != MobileDigits) {
+                    alert('Please Enter Valid ' + MobileDigits + ' Digit Number');
+                    document.getElementById('MobileNo').ej2_instances[0].value = "";
+                }
+            }
+        }
+        catch (e) {
+        }
+    }
+    function OnSalutationClose(args) {
+        this.focusOut();
+    }
+    function OnRefferedByClose(args) {
+        this.focusOut();
+    }
+    function OnConsultingDoctorClose(args) {
+        this.focusOut();
+    }
+    function OnCityClose(args) {
+        this.focusOut();
+    }
+    function OnClinicClose(args) {
+        this.focusOut();
+    }
+    function OnCountryClose(args) {
+        this.focusOut();
+    }
+    function OnMobileClose(args) {
+        this.focusOut();
+    }
+    function OnStateClose(args) {
+        this.focusOut();
+    }
+    function OnMaritalStatusClose(args) {
+        this.focusOut();
+    }
+    function OnOccupationClose(args) {
+        this.focusOut();
+    }
+    function OnGenderClose(args) {
+        this.focusOut();
+    }
+    function OnDepartmentClose(args) {
+        this.focusOut();
+    }
+    function onGenderSelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('butter').ej2_instances[0].inputElement.value = '';
+            });
+        }
+    }
+    function ontitleSelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('vegetable').ej2_instances[0].inputElement.value = '';
+            });
+        }
+    }
+    function onClinicSelect(e) {
+        this.onBlur(e);
+    }
+    function onReffedBySelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('fruit').ej2_instances[0].inputElement.value = '';
+            });
+        }
+    }
+    function onRefferalTypeSelect(e) {
+        this.onBlur(e);
+    }
+    function onMartialStatusSelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('fruits').ej2_instances[0].inputElement.value = '';
+            });
+        }
+    }
+    function onNationalitySelect(e) {
+        this.onBlur(e);
+    }
+    function onOccupationSelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('bug').ej2_instances[0].inputElement.value = '';
+            });
+        }
+    }
+    function onClinicSelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('mirrior').ej2_instances[0].inputElement.value = '';
+            });
+        }
+    }
+    function onIdCardTypeSelect(e) {
+        this.onBlur(e);
+    }
+    function onCitySelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('butter').ej2_instances[0].inputElement.value = '';
+            });
+        }
+        var City = e.itemData.CitySeqID;
+        var State = e.itemData.StateSeqID;
+        var Country = e.itemData.CountrySeqID;
+        if (State != "" && State != null) {
+            document.getElementById('State').ej2_instances[0].value = State;
+        }
+        if (Country != "" && Country != null) {
+            document.getElementById('Country').ej2_instances[0].value = Country;
+        }
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/Patient/GetCityChangeDetails/?CityID=" + City,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                var data = response;
+                if (data != "" && data != null) {
+                    var CountryCode = data[0].CountryCode;
+                    var Mobiledigits = data[0].MobileDigits;
+                    var Citycode = data[0].CityCode;
+                    sessionStorage.setItem("MobileDigits", Mobiledigits);
+                    document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                    document.getElementById('txtCityCode').ej2_instances[0].value = Citycode;
+                    $("#MobileNo").attr('maxlength', Mobiledigits);
+                }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+    }
+    function onDoctorSelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('jam').ej2_instances[0].inputElement.value = '';
+            });
+        }
+    }
+    function onSpecialitySelect(e) {
+        this.onBlur(e);
+    }
+    function onMobileNoSelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('bread').ej2_instances[0].inputElement.value = '';
+            });
+        }
+    }
+    function onDepartmentSelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('Dpt').ej2_instances[0].inputElement.value = '';
+            });
+        }
+    }
+    function onStateSelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('sandwich').ej2_instances[0].inputElement.value = '';
+            });
+        }
+        var State = e.itemData.StateSeqID;
+        var Country = e.itemData.CountrySeqID;
+        if (Country != "" && Country != null) {
+            document.getElementById('Country').ej2_instances[0].value = Country;
+        }
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/Patient/GetStateChangeDetails/?StateID=" + State,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                var data = response;
+                if (data != "" && data != null) {
+                    var CountryCode = data[0].CountryCode;
+                    var Mobiledigits = data[0].MobileDigits;
+                    sessionStorage.setItem("MobileDigits", Mobiledigits);
+                    document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                    $("#MobileNo").attr('maxlength', Mobiledigits);
+                }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+    }
+    function onCountrySelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('choco').ej2_instances[0].inputElement.value = '';
+            });
+        }
+        var Country = e.itemData.CountrySeqId;
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/Patient/GetCountryChangeDetails/?CountryID=" + Country,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                var data = response;
+                if (data != "" && data != null) {
+                    var CountryCode = data[0].CountryCode;
+                    var Mobiledigits = data[0].MobileDigits;
+                    sessionStorage.setItem("MobileDigits", Mobiledigits);
+                    document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                    $("#MobileNo").attr('maxlength', Mobiledigits);
+                }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+    }
+    function onYearChange() {
+        var year = document.getElementById('AgeYear').ej2_instances[0].value;
+        document.getElementById('AgeYears').value = year;
+    }
+    function onMonthChange() {
+        var month = document.getElementById('AgeMonth').ej2_instances[0].value;
+        document.getElementById('AgeMonths').value = month;
+    }
+    function onDayChange() {
+        var age = document.getElementById('AgeDay').ej2_instances[0].value;
+        document.getElementById('AgeDays').value = age;
+    }
+    function Stateonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('StateName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.State)), query);
+    }
+    function Deptonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('DepartmentName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.Department)), query);
+    }
+    function GetPatientDetailesById(PatientID) {
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/Patient/GetPatientForIPAdmissionByID/?PatientID=" + PatientID,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (response) {
+                var GenderImageUrl = '';
+                if (response.Gender == 'Male')
+                    GenderImageUrl = "/images/MALE.png";
+                else if (response.Gender == 'Female')
+                    GenderImageUrl = "/images/FEMALE.png";
+                else if (response.Gender == 'Transgender')
+                    GenderImageUrl = "/images/OTHERS.png";
+                var age = " Years ";
+                $('#txtUhid').text(response.PatientID);
+                $('#lblClinicName').text(response.ClinicID);
+                $('#lblName').html(response.FirstName + "   <img src='" + GenderImageUrl + "' alt = 'Gender Image' class= 'icon' title='" + response.Gender + "'>");
+                $('#lblAge').text(response.AgeYear + age);
+                $('#lblMobile').text(response.MobileNumber);
+                $('#lblCity').text(response.City);
+                $('#lblState').text(response.State);
+                $('#lblCountry').text(response.Country);
+                $('#lblReferedBy').text(response.RefferdBy);
+                $('#lblSpeciality').text(response.SpecialityID);
+                $('#lblDepartment').text(response.DeptID);
+                $('#lblMaritalStatus').text(response.MaritalStatus);
+                $('#lblNationality').text(response.Nationality);
+                $('#lblOccupation').text(response.Occupation);
+                $('#lblEmail').text(response.Email);
+                $('#lblIDCardNumber').text(response.IDcardNumber);
+                $('#lblIDCardType').text(response.IDCardType);
+                $('#lblBloodGroup').text(response.BloodGroup);
+                $('#lblPhone').text(response.PhoneNumber);
+                if (response.RelationName == " ") {
+                    $('#txtNextofKin').val("");
+                }
+                else {
+                    $('#txtNextofKin').val(response.RelationName);
+                }
+                $('#lblArea').text(response.Area);
+                $('#lblGender').text(response.Gender);
+                if (response.PatientAddress1 != " ") {
+                    response.PatientAddress1 = response.PatientAddress1 + ", ";
+                }
+                if (response.Area != "") {
+                    response.Area = response.Area + ",";
+                }
+                if (response.City != "") {
+                    response.City = response.City + ", ";
+                }
+                if (response.State != "") {
+                    response.State = response.State + ",";
+                }
+                if (response.Country != "") {
+                    response.Country = response.Country;
+                }
+                $('#lblAddress').text(response.PatientAddress1 + response.Area + response.City + response.State + response.Country);
+                var IPAdmissionEdit = sessionStorage.getItem("IPAdmissionEdit");
+                if (response.GroupId != "" && response.GroupName != "" && response.GroupId != null && response.GroupName != null) {
+                    $('#hidCompanyID').val(response.GroupId);
+                    $('#lblCompanyName').text(response.GroupName);
+                    $('#txtSearchCompany').val(response.GroupName);
+                    $('#txtStaffID').val(response.StaffID);
+                    $('#txtStaffDept').val(response.StaffDepartment);
+                    $('#txtStaffDesignation').val(response.StaffDesignation);
+                    $('#txtStaffAuthorized').val(response.StaffAutorizedBy);
+                    $('#txtStaffPhone').val(response.StaffPhone);
+                    $('#divCompanyName').prop('hidden', false);
+                    $('#divCompanylabel').prop('hidden', false);
+                    GetCompanyUtilizedAmount();
+                }
+                else {
+                    $('#hidCompanyID').val("");
+                    $('#lblCompanyName').text("");
+                    $('#txtSearchCompany').val("");
+                    $('#txtStaffID').val("");
+                    $('#txtStaffDept').val("");
+                    $('#txtStaffDesignation').val("");
+                    $('#txtStaffAuthorized').val("");
+                    $('#txtStaffPhone').val("");
+                    $('#divCompanyName').prop('hidden', true);
+                    $('#divCompanylabel').prop('hidden', true);
+                }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+    }
+    function GetCompanyUtilizedAmount() {
+        var SearchText = $("#txtSearchCompany").val();
+        var GroupTypeId = 1;
+        if (SearchText != "") {
+            $.ajax({
+                url: rootUrl + "/api/GroupApi/GetAllGroupMasterBySearch",
+                type: "GET",
+                async: false,
+                data: {
+                    Search: SearchText,
+                    GroupTypeId: GroupTypeId
+                },
+                dataType: "json",
+                success: function (data) {
+                    $("#hideIPEmailId").val(data[0].GroupEmailId);
+                    var CompanyId = parseFloat($('#hidCompanyID').val());
+                    var CreditLimtAmt = parseFloat(data[0].GroupCreditLimit);
+                    var RevisedCreditLimtAmt = parseFloat(data[0].GroupReversedCreditLimit);
+                    if (RevisedCreditLimtAmt >= CreditLimtAmt) {
+                        $("#hidGroupLimit").val(RevisedCreditLimtAmt);
+                        CompanyLimitDetails(CompanyId, RevisedCreditLimtAmt);
+                    }
+                    else {
+                        $("#hidGroupLimit").val(CreditLimtAmt);
+                        CompanyLimitDetails(CompanyId, CreditLimtAmt);
+                    }
+                }
+            });
+        }
+        else {
+            $("#hidCompanyID").val(0);
+        }
+    }
+    function CompanyLimitDetails(CompanyId, CreditLimtAmt) {
+        try {
+            if (CompanyId != "") {
+                CompanyId = parseFloat(CompanyId);
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetCompanyBillValueByCompanyId/?CompanyId=" + CompanyId,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: false,
+                    success: function (response) {
+                        if (response.CreaditLimit > 0) {
+                            var data = parseFloat(response.CreaditLimit);
+                            if (CreditLimtAmt != 0) {
+                                var Per = ((data / CreditLimtAmt) * 100).toFixed(2);
+                            }
+                            else {
+                                var Per = 100;
+                            }
+                            Per = parseFloat(Per);
+                            var CreditLimit = "true";
+                            if (Per >= 100 && CreditLimit == "true") {
+                                if (response.Status === "No") {
+                                    $("#lblCreditLimitAuth").text("You dont have access to send OTP");
+                                    $("#btnOtpYes").hide();
+                                    $("#modal-IPOTPGeneration").modal();
+                                    $("#modal-IPCompanyRevisedAmount").modal('hide');
+                                }
+                                else {
+                                    $("#lblCreditLimitAuth").text("");
+                                    $("#btnOtpYes").show();
+                                    $("#modal-IPOTPGeneration").modal();
+                                    $("#modal-IPCompanyRevisedAmount").modal('hide');
+                                }
+                            }
+                            else {
+                                $("#modal-IPOTPGeneration").modal('hide');
+                                $("#modal-IPCompanyRevisedAmount").modal('hide');
+                            }
+                            $('#txtIpCreditValue').val(CreditLimtAmt);
+                        }
+                        else {
+                            // $('#lblAvailability').text(0);
+                            // $('#lblUsed').text(0);
+                            // $('#lblCreditValue').text(0);
+                            // $('#divCompany').prop("hidden", true);
+                        }
+                    }
+                });
+            }
+            else {
+                $('#txtIpCreditValue').val(0);
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function GetAdmitPatientDetailesById(AdmissionId) {
+        var AdmissionId = parseFloat(AdmissionId);
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/IPAdmissionApi/GetPrintAdmissionDetailsByAdmissionId/?AdmissionId=" + AdmissionId,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                $('#txtBed').val(response.AdmitDetails[0].HIS_M_BEDDESC);
+                $('#txtBedId').val(response.AdmitDetails[0].HIS_AdmitBedID);
+                document.getElementById('AdmittingDoctor').ej2_instances[0].value = response.AdmitDetails[0].HIS_Admit_DrID;
+                var Department = response.AdmitDetails[0].HIS_DepartmentID;
+                if (Department != 0) {
+                    document.getElementById('txtAdmissionDeparment').ej2_instances[0].value = response.AdmitDetails[0].HIS_DepartmentID;
+                }
+                $('#txtNextofKin').val(response.AdmitDetails[0].HIS_NEXT_OF_KIN);
+                $('#txtContactNo').val(response.AdmitDetails[0].HIS_CONTACTNO);
+                $('#txtAttenderName').val(response.AdmitDetails[0].HIS_STANDER_NAME);
+                $('#txtAttenderContactno').val(response.AdmitDetails[0].HIS_STANDER_CONTACTNO);
+                $('#txtReasonForAdmission').val(response.AdmitDetails[0].HIS_ReasonForAdmission);
+                $('#txtComments').val(response.AdmitDetails[0].HIS_Comments);
+                var DateTime = response.AdmitDetails[0].HIS_AdmitDtTime;
+                var Dates = response.AdmitDetails[0].AdmitDate;
+                const Dat = Dates.split("/");
+                var Dt = Dat[1] + "/" + Dat[0] + "/" + Dat[2];
+                const DatTime = DateTime.split(" ");
+                const date1 = new Date(Dt);
+                const date2 = new Date();
+                const diffTime = Math.abs(date2 - date1);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                if (diffDays != 1 && diffDays != 2) {
+                    $('#txtAttenderAdmissionDate').prop("disabled", true);
+                    $('#txtTimeOfAdmission').prop("disabled", true);
+                }
+                $('#btnPatientSerach').prop("hidden", true);
+                var Time = DatTime[1];
+                $('#txtAttenderAdmissionDate').val(Dates);
+                $('#txtTimeOfAdmission').val(Time);
+                $('#ddlInsuranceCompany').val(response.AdmitDetails[0].His_Insurancecompany);
+                $('#txtPolicyNo').val(response.AdmitDetails[0].His_Insurancepolicyno);
+                if (response.AdmitDetails[0].His_InsuranceExpirydate != "01/01/1900") {
+                    $('#txtPolicyExpDate').val(response.AdmitDetails[0].His_InsuranceExpirydate);
+                }
+                var InsuranceCompany = response.AdmitDetails[0].His_Insurancecompany;
+                var Companyname = $("#ddlInsuranceCompany" + " option").filter(function () {
+                    return this.text == InsuranceCompany
+                }).val();
+                $("#ddlInsuranceCompany").val(Companyname);
+                $('#ddlHolderReleationship').val(response.AdmitDetails[0].His_InsuranceRelationship);
+                $('#ddlHolderReleationship').val(response.HolderRelationship[0].ReleationType);
+                var RelationType = response.HolderRelationship[0].ReleationType;
+                var RelType = $("#ddlHolderReleationship" + " option").filter(function () {
+                    return this.text == RelationType
+                }).val();
+                $("#ddlHolderReleationship").val(RelType);
+                $('#txtHolderName').val(response.AdmitDetails[0].His_InsuranceHoldername);
+                if (response.AdmitDetails[0].His_InsuranceRequestAmt != 0) {
+                    $('#txtRequestAmt').val(response.AdmitDetails[0].His_InsuranceRequestAmt);
+                }
+                $('#divInsuranceDetails').prop("hidden", false);
+                $('#ChkAuthoriseRecevied').prop("disabled", true);
+                if (response.AdmitDetails[0].His_InsuranceApprovedAmt != 0) {
+                    $('#txtRecievedAmt').val(response.AdmitDetails[0].His_InsuranceApprovedAmt);
+                    $('#txtReference').val(response.AdmitDetails[0].His_InsuranceReferenceId);
+                    if (response.AdmitDetails[0].His_InsuranceAuthorisationDate != "01/01/1900") {
+                        $('#txtAuthorisationDate').val(response.AdmitDetails[0].His_InsuranceAuthorisationDate);
+                    }
+                }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+    }
+    function UpdateIpPatientDetails() {
+        var ReferenceValues = new Array();
+        var PatientId = $('#txtUhid').text();
+        var IpAdmissionPatient = true;
+        var Admit = new Object();
+        var Bed = $('#txtBed').val();
+        var AdmittingDoctor = $('#drpAdmittingDoctor').val();
+        var NOK = $('#txtNextofKin').val();
+        var ContactNo = $('#txtContactNo').val();
+        var AttenderName = $('#txtAttenderName').val();
+        var AttenderContactno = $('#txtAttenderContactno').val();
+        var AttenderAdmissionDate = $('#txtAttenderAdmissionDate').val();
+        var TimeOfAdmission = $('#txtTimeOfAdmission').val();
+        Admit.Bed = Bed;
+        Admit.AdmittingDoctor = AdmittingDoctor;
+        Admit.NOK = NOK;
+        Admit.ContactNo = ContactNo;
+        Admit.AttenderName = AttenderName;
+        Admit.AttenderContactno = AttenderContactno;
+        Admit.AttenderAdmissionDate = AttenderAdmissionDate;
+        Admit.TimeOfAdmission = TimeOfAdmission;
+        ReferenceValues.push(Admit);
+        var array = [PatientId, IpAdmissionPatient];
+        sessionStorage.setItem("IPPatientAdmission", array);
+        sessionStorage.setItem("IPPatientAdmissionAdmitDetails", JSON.stringify(ReferenceValues));
+        sessionStorage.setItem("IPAdmissionEditBtn", true);
+        window.location = rootUrl + "/Patient/PatientRegistrationNew";
+    }
+    function BindDoctor() {
+        $.ajax({
+            url: rootUrl + "/Patient/GetDoctorByHospitalIDForIPAdmission",
+            type: "GET",
+            contentType: "application/json; charset=utf-8",
+            dataType: 'json',
+            success: function (response) {
+                $("#drpAdmittingDoctor").empty();
+                $.each(response, function (key, value) {
+                    $("#drpAdmittingDoctor").append($("<option></option>").val(value.DoctorSeqID).html(value.DoctorName));
+                })
+            },
+            failure: function (response) {
+                alert(response);
+            },
+            error: function (response) {
+                alert(response);
+            }
+        });
+    }
+    function IPBedDetailsView() {
+        $('#modal-PatientBedDetails').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+        IPBedDetails();
+    }
+    function IPBedDetails() {
+        var Gender = $('#lblGender').text();
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/IPAdmissionApi/GetBedMasterDetailsByGender?Gender=" + Gender,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    var html = "";
+                    $("#tblPateintBed tbody").empty();
+                    for (i = 0; i < response.length; i++) {
+                        if (response[i].HIS_M_NursCharge_Rate == null) {
+                            response[i].HIS_M_NursCharge_Rate = 0;
+                        }
+                        if (response[i].HIS_M_OtherSpecialCharge == null) {
+                            response[i].HIS_M_OtherSpecialCharge = 0;
+                        }
+                        html += "<tr  onclick='onrowselect(this);'><td>" + response[i].SNO + "</td>";
+                        html += "<td style='display:none'>" + response[i].HIS_M_BEDID + "</td>";
+                        html += "<td>" + response[i].HIS_M_BEDDESC + "</td>";
+                        html += "<td>" + response[i].HIS_M_BedCategoryName + "</td>";
+                        html += "<td>" + response[i].HIS_M_Category_Rate + "</td>";
+                        html += "<td style='display:none'>" + response[i].HIS_M_NursCharge_Rate + "</td>";
+                        html += "<td style='display:none'>" + response[i].HIS_M_OtherSpecialCharge + "</td>";
+                        html += "<td>" + response[i].HIS_M_BEDWardName + "</td>";
+                        html += "<td>" + response[i].Gender + "</td>";
+                        html += "</tr>";
+                    }
+                    $("#tblPateintBed tbody").append(html);
+                }
+            }
+        });
+    }
+    function onrowselect(SelectedRow) {
+        var bedName = SelectedRow.cells[2].innerHTML;
+        var bedId = SelectedRow.cells[1].innerHTML;
+        bedId = parseFloat(bedId);
+        var AdmitDate = $('#txtAttenderAdmissionDate').val();
+        var AdmitTime = $('#txtTimeOfAdmission').val();
+        const Dat = AdmitDate.split("/");
+        Dat[0];
+        Dat[1];
+        Dat[2];
+        var Date = Dat[2] + "-" + Dat[1] + "-" + Dat[0];
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/IPAdmissionApi/CheckBedOccupiedOrNot",
+            contentType: "application/json; charset=utf-8",
+            data: {
+                AdmitDate: Date,
+                AdmitTime: AdmitTime,
+                bedId: bedId
+            },
+            dataType: "json",
+            success: function (response) {
+                if (response.length == 0) {
+                    $('#txtBed').val(bedName);
+                    $('#txtBedId').val(bedId);
+                }
+            }
+        });
+        $('#modal-PatientBedDetails').modal('toggle');
+    }
+    function OnReasonForAdmissionClick() {
+        var reason = $("#txtReasonForAdmission").val();
+        if (reason != null && reason != "")
+            $("#txtReasonForAdmission").autocomplete("search", reason);
+        else
+            $("#txtReasonForAdmission").autocomplete("search", "");
+    }
+    function SaveIPAdmission() {
+        $('#btnAdmitSave').prop("disabled", true);
+        var PatientId = $('#txtUhid').text();
+        var bed = $('#txtBed').val();
+        var reasonForAdmission = $('#txtReasonForAdmission').val();
+        var comments = $('#txtComments').val();
+        var bedId = $('#txtBedId').val();
+        var admittingDoctor = document.getElementById('AdmittingDoctor').ej2_instances[0].value;
+        var Nok = $('#txtNextofKin').val();
+        var Contact = $('#txtContactNo').val();
+        var AttenderName = $('#txtAttenderName').val();
+        var AttenderContactno = $('#txtAttenderContactno').val();
+        var AttenderAdmissionDate = $('#txtAttenderAdmissionDate').val();
+        var TimeOfAdmission = $('#txtTimeOfAdmission').val();
+        var DepartmentId = document.getElementById('txtAdmissionDeparment').ej2_instances[0].value;
+        if (DepartmentId == "" || DepartmentId == null)
+            DepartmentId = 0;
+        else
+            DepartmentId = parseInt(DepartmentId);
+        var Datetime = AttenderAdmissionDate + " " + TimeOfAdmission;
+        if (bed == "") {
+            alert("Please Select the Bed");
+            $('#btnAdmitSave').prop("disabled", false);
+            return;
+        }
+        else if (admittingDoctor == "" || admittingDoctor == null) {
+            alert("Please Select the Admitting Doctor");
+            $('#btnAdmitSave').prop("disabled", false);
+            return;
+        }
+        else if (AttenderName == "") {
+            alert("Please Enter the Attender Name");
+            $('#btnAdmitSave').prop("disabled", false);
+            return;
+        }
+        else if (AttenderContactno == "") {
+            alert("Please Enter the Attender Contactno");
+            $('#btnAdmitSave').prop("disabled", false);
+            return;
+        }
+        else if (AttenderAdmissionDate == "") {
+            alert("Please Select the Admission Date");
+            $('#btnAdmitSave').prop("disabled", false);
+            return;
+        }
+        else if (TimeOfAdmission == "") {
+            alert("Please Select the Admission Time");
+            $('#btnAdmitSave').prop("disabled", false);
+            return;
+        }
+        var ChkInsError = 0;
+        var txt = "Required to fill the following field(s)";
+        var HIS_Insuranceactive = false;
+        if ($("#chkInsurance").is(':checked')) {
+            HIS_Insuranceactive = true;
+            if ($("#ddlInsuranceCompany").val() == "0") {
+                ChkInsError = 1;
+                txt += "\n - Please Select Insurance Company";
+            }
+            else if ($("#txtPolicyNo").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance PolicyNo";
+            }
+            else if ($("#txtPolicyExpDate").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance Expiry Date";
+            }
+            else if ($("#ddlHolderReleationship").val() == "" || $("#ddlHolderReleationship").val() == "--Select--") {
+                ChkInsError = 1;
+                txt += "\n - Please Select Insurance Holder Releationship";
+            }
+            else if ($("#txtHolderName").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance Holder Name";
+            }
+            else if ($("#txtRequestAmt").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance Authorisation Request Amt";
+            }
+            else if ($("#txtRecievedAmt").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance Approval";
+            }
+            else if ($("#txtReference").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance Reference Id";
+            }
+            else if ($("#txtAuthorisationDate").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Select  Insurance Authorisation  Date";
+            }
+        }
+        var HIS_InsuranceAuthroiseactive = false;
+        if ($("#ChkAuthoriseRecevied").is(':checked')) {
+            HIS_InsuranceAuthroiseactive = true;
+            if ($("#txtReference").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance Reference Id";
+            }
+            if ($("#txtAuthorisationDate").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Select  Insurance Authorisation  Date";
+            }
+        }
+        var RequestAmt = $("#txtRequestAmt").val();
+        if (RequestAmt == "") {
+            RequestAmt = 0;
+        }
+        else {
+            RequestAmt = parseFloat($("#txtRequestAmt").val());
+        }
+        var RecivedAmt = $("#txtRecievedAmt").val();
+        if (RecivedAmt == "") {
+            RecivedAmt = 0;
+        }
+        else {
+            RecivedAmt = parseFloat($("#txtRecievedAmt").val());
+        }
+        var HIS_CompanyID = $("#hidCompanyID").val();
+        var HIS_IsCompany = false;
+        var GroupName = $("#txtSearchCompany").val();
+        var StaffID = $("#txtStaffID").val();
+        var StaffDepartment = $("#txtStaffDept").val();
+        var StaffDesignation = $("#txtStaffDesignation").val();
+        var StaffAutorizedBy = $("#txtStaffAuthorized").val();
+        var StaffPhone = $("#txtStaffPhone").val();
+        if (HIS_CompanyID != "" && HIS_CompanyID != "0") {
+            HIS_IsCompany = true;
+            HIS_CompanyID = parseFloat(HIS_CompanyID);
+        }
+        else {
+            HIS_CompanyID = 0;
+            GroupName = "";
+        }
+        if (HIS_Insuranceactive) {
+            HIS_CompanyID = 0
+            HIS_IsCompany = false;
+            GroupName = "";
+            StaffID = "";
+            StaffDepartment = "";
+            StaffDesignation = "";
+            StaffAutorizedBy = "";
+            StaffPhone = "";
+        }
+        if (ChkInsError == 0) {
+            var sendJsonData = {
+                HIS_PatientID: PatientId,
+                HIS_AdmitBedID: parseFloat(bedId),
+                HIS_CurrentBedID: parseFloat(bedId),
+                HIS_Admit_DrID: parseFloat(admittingDoctor),
+                HIS_NEXT_OF_KIN: Nok,
+                HIS_CONTACTNO: Contact,
+                HIS_STANDER_NAME: AttenderName,
+                HIS_STANDER_CONTACTNO: AttenderContactno,
+                HIS_AdmitDtTime: Datetime,
+                HIS_ReasonForAdmission: reasonForAdmission,
+                HIS_Comments: comments,
+                HIS_DepartmentID: DepartmentId,
+                HIS_Insuranceactive: HIS_Insuranceactive,
+                HIS_InsuranceCompanyID: parseInt($("#ddlInsuranceCompany").val()),
+                His_Insurancecompany: $('#ddlInsuranceCompany :selected').text(),
+                His_Insurancepolicyno: $("#txtPolicyNo").val(),
+                His_InsuranceExpirydate: $("#txtPolicyExpDate").val(),
+                His_InsuranceHoldername: $("#txtHolderName").val(),
+                His_InsuranceRelationship: $("#ddlHolderReleationship").val(),
+                His_InsuranceRequestAmt: RequestAmt,
+                His_InsuranceApprovedAmt: RecivedAmt,
+                His_InsuranceAuthoriseactive: HIS_InsuranceAuthroiseactive,
+                His_InsuranceReferenceId: $("#txtReference").val(),
+                His_InsuranceAuthorisationDate: $("#txtAuthorisationDate").val(),
+                HIS_IsCompany: HIS_IsCompany,
+                HIS_CompanyID: HIS_CompanyID,
+                GroupName: GroupName,
+                StaffID: StaffID,
+                StaffDepartment: StaffDepartment,
+                StaffDesignation: StaffDesignation,
+                StaffAutorizedBy: StaffAutorizedBy,
+                StaffPhone: StaffPhone
+            }
+            $('#btnAdmitSave').prop("disabled", false);
+            var CompID = HIS_CompanyID;
+            var InsID = parseInt($("#ddlInsuranceCompany").val());
+            $.ajax({
+                url: rootUrl + "/api/IPAdmissionApi/CreateNewIpAdmissionByHospitalId",
+                type: 'post',
+                contentType: "application/json",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    //GetIPAdmissionWhatsapp(response.retValue);
+                    if (response.retValue > 0) {
+                        var PatientID = $('#txtUhid').text();
+                        var HospitalId = response.HospitalId;
+                        var AdmissionId = response.retValue;
+                        var ClinicID = response.ClinicId;
+
+                        
+                       // var PatientID = response.Patient[0].PatientID;
+                        if (CompID == 0 && InsID == 0) {
+                            ReportName = "IP - Self patient admission print";
+                            $.ajax({
+                                url: rootUrl + "/api/IPFinalBillApi/CheckReportIdExist?&ReportName=" + ReportName + "&WorkspaceName=" + WorkspaceName + "",
+                                type: 'GET',
+                                contentType: "application/json; charset=utf-8",
+                                dataType: "json",
+                                beforeSend: function () { $("#loading").css("display", "block"); },
+                                success: function (response2) {
+                                    if (response2.length > 0) {
+                                      
+                                        ReportId = response2[0].ReportID;
+                                        var IsActive = response2[0].IsActive;
+                                        if (ReportId != "") {
+                                            var url = rootUrl + '/Print/IpAdmissionSelf?&HospitalId=' + HospitalId + '&AdmissionId=' + AdmissionId + '&ClinicID=' + ClinicID + '&PatientID=' + PatientID + '';
+                                            window.open(url, '_blank');
+                                            RedirectIPAdmissionPage();
+                                        }
+                                    }
+                                    else {
+                                        GetPrintAdmissionDetails(response.retValue);                                         
+                                        sessionStorage.setItem("IPPatientAdmission", "");
+                                        sessionStorage.setItem('IPPatientAdmissionAdmitDetails', "");
+                                        window.location = rootUrl + "/IPAdmission/IPAdmissionDetails";
+                                        
+                                    }
+                                },
+                                complete: function () { $("#loading").css("display", "none"); }
+                            });
+                        }
+                        else if (CompID != 0 && InsID == 0) {
+                            ReportName = "IP - Company patient admission print";
+                            $.ajax({
+                                url: rootUrl + "/api/IPFinalBillApi/CheckReportIdExist?&ReportName=" + ReportName + "&WorkspaceName=" + WorkspaceName + "",
+                                type: 'GET',
+                                contentType: "application/json; charset=utf-8",
+                                dataType: "json",
+                                beforeSend: function () { $("#loading").css("display", "block"); },
+                                success: function (response3) {
+                                    if (response3.length > 0) {
+                                        ReportId = response3[0].ReportID;
+                                        var IsActive = response3[0].IsActive;
+                                        if (ReportId != "") {
+                                            var url = rootUrl + '/Print/IpAdmissionCompany?&HospitalId=' + HospitalId + '&AdmissionId=' + AdmissionId + '&ClinicID=' + ClinicID + '&PatientID=' + PatientID + '';
+                                            window.open(url, '_blank');
+                                            RedirectIPAdmissionPage();
+                                        }
+                                    }
+                                    else {
+                                        GetPrintAdmissionDetails(response.retValue);                                         
+                                        sessionStorage.setItem("IPPatientAdmission", "");
+                                        sessionStorage.setItem('IPPatientAdmissionAdmitDetails', "");
+                                        window.location = rootUrl + "/IPAdmission/IPAdmissionDetails";
+                                    }
+                                },
+                                complete: function () { $("#loading").css("display", "none"); }
+                            });
+                        }
+                        else if (CompID == 0 && InsID != 0) {
+                            ReportName = "IP - Insurance patient admission print";
+                            $.ajax({
+                                url: rootUrl + "/api/IPFinalBillApi/CheckReportIdExist?&ReportName=" + ReportName + "&WorkspaceName=" + WorkspaceName + "",
+                                type: 'GET',
+                                contentType: "application/json; charset=utf-8",
+                                dataType: "json",
+                                beforeSend: function () { $("#loading").css("display", "block"); },
+                                success: function (response4) {
+                                    if (response4.length > 0) {
+                                        ReportId = response4[0].ReportID;
+                                        var IsActive = response4[0].IsActive;
+                                        if (ReportId != "") {
+                                            var url = rootUrl + '/Print/IpAdmissionInsurance?&HospitalId=' + HospitalId + '&AdmissionId=' + AdmissionId + '&ClinicID=' + ClinicID + '&PatientID=' + PatientID + '';
+                                            window.open(url, '_blank');
+                                            RedirectIPAdmissionPage();
+                                        }
+                                    }
+                                     else {
+                                              GetPrintAdmissionDetails(response.retValue);
+                                             //GetIPAdmissionWhatsapp(AdmissionId);
+                                            sessionStorage.setItem("IPPatientAdmission", "");
+                                            sessionStorage.setItem('IPPatientAdmissionAdmitDetails', "");
+                                            window.location = rootUrl + "/IPAdmission/IPAdmissionDetails";
+                                     }
+                                },
+                                complete: function () { $("#loading").css("display", "none"); }
+                            });
+                        }
+                    }
+                    GetIPAdmissionWhatsapp(response.retValue);
+                    //GetIPAdmissionWhatsapp(AdmissionId);
+                },
+                complete: function () { $("#loading").css("display", "none"); },
+            });
+           
+        }
+        else {
+            alert(txt);
+            $('#btnAdmitSave').prop("disabled", false);
+        }
+    }
+
+
+    function GetIPAdmissionWhatsapp(AdmissionId) {
+        var PatientID = $('#txtUhid').text();
+
+        $.ajax({
+            url: rootUrl + "/api/IPAdmissionApi/GetIPAdmissionWhatsapp?PatientID=" + PatientID + "&AdmissionId=" + AdmissionId,
+
+            type: 'GET',
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                console.log("Response:", response);
+                var Ccode = response.Ccode;
+                var Ph = response.MobileNumber;
+                const msg = encodeURIComponent(response.Message);
+                if (msg.trim() !== "") {
+                    //const waLink = `https://api.whatsapp.com/send?phone=${Ph}&text=${msg}`;
+                     const waLink = `http://api.whatsapp.com/send?phone=${Ccode}${Ph}&text=${msg}`;
+
+                    window.open(waLink);
+
+                    const whatsAppBtn = $("#wa-btn");
+                    whatsAppBtn.attr("href", waLink);
+                    whatsAppBtn.removeClass("d-none").addClass("d-block");    
+                }
+            },
+            complete: function () {
+                $("#loading").css("display", "none");
+            }
+        });
+    }
+
+    function RedirectIPAdmissionPage() {
+        var url = '@Url.Action("IPAdmissionDetails", "IPAdmission")';
+        window.location.href = url;
+        win.focus();
+    }
+    function CheckInsuranceCompanyName(AdmissionId) {
+        var AdmissionId = parseFloat(AdmissionId);
+        var CompanyName = "";
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/IPAdmissionApi/GetPrintAdmissionDetailsByAdmissionId/?AdmissionId=" + AdmissionId,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (response) {
+                 CompanyName = response.AdmitDetails[0].His_Insurancecompany;
+                if (response.AdmitDetails[0].HIS_InsuranceCompanyID == 0) {
+                     CompanyName = "";
+                 }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+        return CompanyName;
+    }
+    function UpdateIPAdmission() {
+        $('#btnAdmissionUpdate').prop("disabled", true);
+        var PatientId = $('#txtUhid').text();
+        var bed = $('#txtBed').val();
+        var reasonForAdmission = $('#txtReasonForAdmission').val();
+        var AdmissionId = $('#txtAdmissionId').val();
+        AdmissionId = parseFloat(AdmissionId);
+        var comments = $('#txtComments').val();
+        var bedId = $('#txtBedId').val();
+        var admittingDoctor = document.getElementById('AdmittingDoctor').ej2_instances[0].value;
+        var Nok = $('#txtNextofKin').val();
+        var Contact = $('#txtContactNo').val();
+        var AttenderName = $('#txtAttenderName').val();
+        var AttenderContactno = $('#txtAttenderContactno').val();
+        var AttenderAdmissionDate = $('#txtAttenderAdmissionDate').val();
+        var TimeOfAdmission = $('#txtTimeOfAdmission').val();
+        var DepartmentId = document.getElementById('txtAdmissionDeparment').ej2_instances[0].value;
+        if (DepartmentId == "" || DepartmentId == null)
+            DepartmentId = 0;
+        else
+            DepartmentId = parseInt(DepartmentId);
+        var Datetime = AttenderAdmissionDate + " " + TimeOfAdmission;
+        $('#btnAdmissionUpdate').prop("disabled", false);
+        if (bed == "") {
+            alert("Please Select the Bed");
+            $('#btnAdmitSave').prop("disabled", false);
+            return;
+        }
+        else if (admittingDoctor == "" || admittingDoctor == null) {
+            alert("Please Select the Admitting Doctor");
+            $('#btnAdmitSave').prop("disabled", false);
+            return;
+        }
+        else if (AttenderName == "") {
+            alert("Please Enter the Attender Name");
+            $('#btnAdmitSave').prop("disabled", false);
+            return;
+        }
+        else if (AttenderContactno == "") {
+            alert("Please Enter the Attender Contactno");
+            $('#btnAdmitSave').prop("disabled", false);
+            return;
+        }
+        else if (AttenderAdmissionDate == "") {
+            alert("Please Select the Admission Date");
+            $('#btnAdmitSave').prop("disabled", false);
+            return;
+        }
+        else if (TimeOfAdmission == "") {
+            alert("Please Select the Admission Time");
+            $('#btnAdmitSave').prop("disabled", false);
+            return;
+        }
+        var InsCompanyName = CheckInsuranceCompanyName(AdmissionId);
+        var ChkInsError = 0;
+        var txt = "Required to fill the following field(s)";
+        var HIS_Insuranceactive = false;
+        // if ($("#chkInsurance").is(':checked')) {
+        //if(dts[0].Insurance)
+        if (InsCompanyName !== "" && InsCompanyName !== null) {
+            HIS_Insuranceactive = true;       
+            if ($("#ddlInsuranceCompany").val() == "0") {
+                ChkInsError = 1;
+                txt += "\n - Please Select Insurance Company";
+            }
+            else if ($("#txtPolicyNo").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance PolicyNo";
+            }
+            else if ($("#txtPolicyExpDate").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance Policy Expiry Date";
+            }
+            else if ($("#ddlHolderReleationship").val() == "" || $("#ddlHolderReleationship").val() == "--Select--" || $("#ddlHolderReleationship").val() == "0") {
+                ChkInsError = 1;
+                txt += "\n - Please Select Insurance Holder Releationship";
+            }
+            else if ($("#txtHolderName").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance Holder Name";
+            }
+            else if ($("#txtRequestAmt").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance Authorisation Request Amt";
+            }
+            else if ($("#txtRecievedAmt").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance Approval";
+            }
+            else if ($("#txtReference").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance Reference Id";
+            }
+            else if ($("#txtAuthorisationDate").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Select  Insurance Authorisation  Date";
+            }
+        }
+        var HIS_InsuranceAuthroiseactive = false;
+        if ($("#ChkAuthoriseRecevied").is(':checked')) {
+            HIS_InsuranceAuthroiseactive = true;
+            if ($("#txtRecievedAmt").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance Approval";
+            }
+            if ($("#txtReference").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance Reference Id";
+            }
+            if ($("#txtAuthorisationDate").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Select  Insurance Authorisation  Date";
+            }
+        }
+        var RequestAmt = $("#txtRequestAmt").val();
+        if (RequestAmt == "") {
+            RequestAmt = 0;
+        }
+        else {
+            RequestAmt = parseFloat($("#txtRequestAmt").val());
+        }
+        var RecivedAmt = $("#txtRecievedAmt").val();
+        if (RecivedAmt == "") {
+            RecivedAmt = 0;
+        }
+        else {
+            RecivedAmt = parseFloat($("#txtRecievedAmt").val());
+        }
+        var HIS_CompanyID = $("#hidCompanyID").val();
+        var HIS_IsCompany = false;
+        var GroupName = $("#txtSearchCompany").val();
+        var StaffID = $("#txtStaffID").val();
+        var StaffDepartment = $("#txtStaffDept").val();
+        var StaffDesignation = $("#txtStaffDesignation").val();
+        var StaffAutorizedBy = $("#txtStaffAuthorized").val();
+        var StaffPhone = $("#txtStaffPhone").val();
+        if (HIS_CompanyID != "" && HIS_CompanyID != "0") {
+            HIS_IsCompany = true;
+            HIS_CompanyID = parseFloat(HIS_CompanyID);
+        }
+        else {
+            HIS_CompanyID = 0;
+            GroupName = "";
+        }
+        if (ChkInsError == 0) {
+            var sendJsonData = {
+                HIS_PatientID: PatientId,
+                HIS_AdmitBedID: parseFloat(bedId),
+                HIS_CurrentBedID: parseFloat(bedId),
+                HIS_Admit_DrID: parseFloat(admittingDoctor),
+                HIS_NEXT_OF_KIN: Nok,
+                HIS_CONTACTNO: Contact,
+                HIS_STANDER_NAME: AttenderName,
+                HIS_STANDER_CONTACTNO: AttenderContactno,
+                HIS_AdmitDtTime: Datetime,
+                HIS_ReasonForAdmission: reasonForAdmission,
+                HIS_Comments: comments,
+                HIS_DepartmentID: DepartmentId,
+                HIS_Pat_AdmissionID: AdmissionId,
+                HIS_Insuranceactive: HIS_Insuranceactive,
+                HIS_InsuranceCompanyID: parseInt($("#ddlInsuranceCompany").val()),
+                His_Insurancecompany: $('#ddlInsuranceCompany :selected').text(),
+                His_Insurancepolicyno: $("#txtPolicyNo").val(),
+                His_InsuranceExpirydate: $("#txtPolicyExpDate").val(),
+                His_InsuranceHoldername: $("#txtHolderName").val(),
+                His_InsuranceRelationship: $("#ddlHolderReleationship").val(),
+                His_InsuranceRequestAmt: RequestAmt,
+                His_InsuranceApprovedAmt: RecivedAmt,
+                His_InsuranceAuthoriseactive: HIS_InsuranceAuthroiseactive,
+                His_InsuranceReferenceId: $("#txtReference").val(),
+                His_InsuranceAuthorisationDate: $("#txtAuthorisationDate").val(),
+                HIS_IsCompany: HIS_IsCompany,
+                HIS_CompanyID: HIS_CompanyID,
+                GroupName: GroupName,
+                StaffID: StaffID,
+                StaffDepartment: StaffDepartment,
+                StaffDesignation: StaffDesignation,
+                StaffAutorizedBy: StaffAutorizedBy,
+                StaffPhone: StaffPhone
+            }
+            $('#btnAdmissionUpdate').prop("disabled", false);
+            $.ajax({
+                url: rootUrl + "/api/IPAdmissionApi/UpdateIpAdmissionByHospitalId",
+                type: 'post',
+                contentType: "application/json",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    if (response > 0) {
+                        sessionStorage.setItem("IPPatientAdmission", "");
+                        sessionStorage.setItem('IPPatientAdmissionAdmitDetails', "");
+                        sessionStorage.setItem("IPAdmission", "");
+                        sessionStorage.setItem("IPAdmissionId", "");
+                        sessionStorage.setItem("IPAdmissionEdit", false);
+                        window.location = rootUrl + "/IPAdmission/IPAdmissionDetails";
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); },
+            });
+        }
+        else {
+            alert(txt);
+            $('#btnAdmitSave').prop("disabled", false);
+        }
+    }
+    function CancelAdmission() {
+        window.location = rootUrl + "/IPAdmission/IPAdmissionDetails";
+    }
+    function GetPrintAdmissionDetails(response) {
+        var admissionId = parseFloat(response);
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/IPAdmissionApi/GetPrintAdmissionDetailsByAdmissionId?AdmissionId=" + admissionId,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (response) {
+                if (response.Hospital.length > 0) {
+                    var html = ""
+                    var HospitalName = response.Hospital[0].ClinicName;
+                    var HospitalAddress = response.Hospital[0].ClinicAddress;
+                    var HospitalAddress1 = response.Hospital[0].ClinicAddress1;
+                    var HospitalAddress2 = response.Hospital[0].ClinicAddress2;
+                    var City = response.Hospital[0].City;
+                    var HospitalMobileNo = response.Hospital[0].ClinicMobileNo;
+                    var HospitalLogoUrl = response.Hospital[0].HospitalLogoUrl;
+                    var OtherLogoUrl = response.Hospital[0].OtherLogoUrl;
+                    var HospitalEmail = response.Hospital[0].EmailAddress;
+                    var HospitalWebsite1 = response.Hospital[0].HospitalWebsite1;
+                    var age = " Years ";
+                    html += "<table style='width:100%;'>";
+                    html += "<tr>";
+                    html += "<td style = 'width:20%'>";
+                    html += "</td>";
+                    html += "<td style = 'width:60%'>";
+                    html += "<table style='width:100%;'> ";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:25px;width:100%;'>" + HospitalName + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress + " " + HospitalAddress1 + "</td>";
+                    html += "</tr>";
+                    if (HospitalAddress2 != "" || City != "") {
+                        html += "<tr>";
+                        if (HospitalAddress2 != "" && City != "") {
+                            html += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress2 + ", " + City + "</td> ";
+                        }
+                        else if (HospitalAddress2 != "") {
+                            html += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress2 + "</td> ";
+                        }
+                        else {
+                            html += "<td style='text-align:center;font-size:20px;width:100%;'>" + City + "</td> ";
+                        }
+                        html += "</tr>";
+                    }
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:20px;width:100%;'>Phone: " + HospitalMobileNo + "</td>";
+                    html += "</tr>";
+                    if (HospitalEmail != "") {
+                        html += "<tr>";
+                        html += "<td style='text-align:center;font-size:20px;width:100%;'>";
+                        html += HospitalEmail;
+                        html += "</td>";
+                        html += "</tr>";
+                    }
+                    if (HospitalWebsite1 != "") {
+                        html += "<tr>";
+                        html += "<td style='text-align:center;font-size:20px;width:100%;'>";
+                        html += HospitalWebsite1;
+                        html += "</td>";
+                        html += "</tr>";
+                    }
+                    html += "</table>";
+                    html += "</td>";
+                    html += "<td style = 'width:20%'>";
+                    html += "</table>";
+
+
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:20px;width:100%;'>IP Registration Details</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:14px;width:100%;'>PERSONAL DETAILS</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "</table>";
+                    
+                    
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>UHID: " + response.PatientDetails.PatientID; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Admit Id: " + response.AdmitDetails[0].AdmissionID; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Name: " + response.PatientDetails.FirstName; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>DOB: " + response.PatientDetails.AgeYear + age + " /" + response.PatientDetails.Gender + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Mobile: " + response.PatientDetails.MobileNumber; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Marital Status: " + response.PatientDetails.MaritalStatus; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Occupation: " + response.PatientDetails.Occupation + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>ID Type: " + response.PatientDetails.IDCardType; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>ID: " + response.PatientDetails.IDcardNumber; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    if (response.PatientDetails.PatientAddress1 != " ") {
+                        response.PatientDetails.PatientAddress1 = response.PatientDetails.PatientAddress1 + ", ";
+                    }
+                    if (response.PatientDetails.Area != "") {
+                        response.PatientDetails.Area = response.PatientDetails.Area + ",";
+                    }
+                    if (response.PatientDetails.City != "") {
+                        response.PatientDetails.City = response.PatientDetails.City + ", ";
+                    }
+                    if (response.State != "") {
+                        response.PatientDetails.State = response.PatientDetails.State + ",";
+                    }
+                    if (response.Country != "") {
+                        response.PatientDetails.Country = response.PatientDetails.Country;
+                    }
+                    $('#lblAddress').text(response.PatientDetails.PatientAddress1 + response.PatientDetails.Area + response.PatientDetails.City + response.PatientDetails.State + response.PatientDetails.Country);
+                    html += "<td style='text-align:left;font-size:13px;'>Blood Group: " + response.PatientDetails.BloodGroup + "</td>";
+                    html += "<td style='font-size:13px;'>Address: " + response.PatientDetails.PatientAddress1 + response.PatientDetails.Area + response.PatientDetails.City + response.PatientDetails.State + response.PatientDetails.Country + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Nationality: " + response.PatientDetails.Nationality; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Email: " + response.PatientDetails.Email; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Phone: " + response.PatientDetails.PhoneNumber + "</td>";
+                    if (response.PatientDetails.GroupName != "")
+                        html += "<td style='text-align:left;font-size:13px;'>Company: " + response.PatientDetails.GroupName + "</td>";
+                    else
+                        html += "<td></td>";
+                    html += "</tr>";
+                    html += "</table>";
+
+
+
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:14px;width:100%;'>BED DETAILS</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "</table>";
+
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Bed:" + response.AdmitDetails[0].HIS_M_BEDDESC; + "</td>";
+                    html += "<td style='font-size:13px;'>Doctor:" + response.AdmitDetails[0].DoctorName + "</td>";
+                    html += "<td style='font-size:13px;'>Time Of Admission:" + response.AdmitDetails[0].HIS_AdmitDtTime; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Next Of Kin:" + response.AdmitDetails[0].HIS_NEXT_OF_KIN; + "</td>";
+                    html += "<td style='font-size:13px;'>NoK Mobile No:" + response.AdmitDetails[0].HIS_CONTACTNO + "</td>";
+                    html += "<td style='font-size:13px;'>Attender Name:" + response.AdmitDetails[0].HIS_STANDER_NAME; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Mobile No:" + response.AdmitDetails[0].HIS_STANDER_CONTACTNO; + "</td>";
+                    html += "</tr>";
+                    html += "</table>";
+
+
+
+
+
+                    if (response.AdmitDetails[0].His_Insurancepolicyno != "" && response.AdmitDetails[0].His_Insurancepolicyno != null) {
+                        html += "<table style='width:100%;' >";
+                        html += "<tr>";
+                        html += "<td style='border:1px solid gray;width:100%;'>";
+                        html += "</tr>";
+                        html += "<tr>";
+                        html += "<td style='text-align:left;font-size:14px;width:100%;'>INSURANCE(Subject to Approval)</td>";
+                        html += "</tr>";
+                        html += "<tr>";
+                        html += "<td style='border:1px solid gray;width:100%;'>";
+                        html += "</tr>";
+                        html += "</table>";
+                        html += "<table style='width:100%;' >";
+                        html += "<tr>";
+                        html += "<td style='text-align:left;font-size:13px;'>Insurance Company:" + response.AdmitDetails[0].His_Insurancecompany; + "</td>";
+                        html += "<td style='font-size:13px;'>Policy No:" + response.AdmitDetails[0].His_Insurancepolicyno + "</td>";
+                        html += "<td style='font-size:13px;'>Policy Expdate:" + response.AdmitDetails[0].His_InsuranceExpirydate; + "</td>";
+                        html += "</tr>";
+                        html += "<tr>";
+                        html += "<td style='text-align:left;font-size:13px;'>Holder Name:" + response.AdmitDetails[0].His_InsuranceHoldername; + "</td>";
+                        if (response.AdmitDetails[0].His_InsuranceApprovedAmt != "" && response.AdmitDetails[0].His_InsuranceApprovedAmt != null) {
+                            html += "<td style='font-size:13px;'>Approval Amount:" + response.AdmitDetails[0].His_InsuranceApprovedAmt; + "</td>";
+                        }
+                        html += "</tr>";
+                        html += "</table>";
+                    }
+                    html += "<table style='width:100%;' >";
+                    html += "<tfoot>";
+                    html += "</tfoot>";
+                    html += "</table>";
+                    sessionStorage.setItem("PrintDetails", html);
+                    openRequestedPopup();
+                }
+            }
+        });
+    }
+    function openRequestedPopup() {
+        var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+        var url = rootUrl + '/LabWorkflow/Print';
+        window.open(url, '_blank');
+        sessionStorage.setItem("PrintDetails", "");
+    }
+    function OnChangeAdmissionDate() {
+        $('#txtTimeOfAdmission').val('');
+        var admissionEdit = sessionStorage.getItem("IPAdmissionEdit")
+        if (admissionEdit != "true") {
+            $('#txtBed').val("");
+            $('#txtBed').text("");
+        }
+    }
+    function OnclickAdmissionDate() {
+        var admissionDate = $("#txtAttenderAdmissionDate").val();
+        $("#txtAttenderAdmissionDate").datepicker({
+            dateFormat: 'dd/mm/yy',
+            minDate: '-1D',
+            maxDate: '+0D',
+            onClose: function (selectedDate) {
+                if (selectedDate == "") {
+                    $("#txtAttenderAdmissionDate").datepicker("setDate", new Date());
+                    var date = $("#txtAttenderAdmissionDate").val();
+                    selectedDate = date;
+                    var minDate = "";
+                    $("#txtAttenderAdmissionDate").datepicker("option", "-1D", selectedDate);
+                }
+                else {
+                    $("#txtAttenderAdmissionDate").datepicker("option", "-1D", selectedDate);
+                }
+            }
+        });
+        $("#txtAttenderAdmissionDate").datepicker("setDate", new Date());
+    }
+    function OnChangeCheckAdmissionDateTime() {
+        var admissionDate = $('#txtAttenderAdmissionDate').val();
+        var admissionTime = $('#txtTimeOfAdmission').val();
+        var bedId = $('#txtBed').val();
+        var admissionEdit = sessionStorage.getItem("IPAdmissionEdit")
+        if (admissionEdit != "true") {
+            $('#txtBed').val("");
+            $('#txtBed').text("");
+        }
+        else {
+            var AdmitDate = $('#txtAttenderAdmissionDate').val();
+            var AdmitTime = $('#txtTimeOfAdmission').val();
+            const Dat = AdmitDate.split("/");
+            Dat[0];
+            Dat[1];
+            Dat[2];
+            var Date = Dat[2] + "-" + Dat[1] + "-" + Dat[0];
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/IPAdmissionApi/CheckBedOccupiedOrNot",
+                contentType: "application/json; charset=utf-8",
+                data: {
+                    AdmitDate: Date,
+                    AdmitTime: AdmitTime,
+                    bedId: bedId
+                },
+                dataType: "json",
+                success: function (response) {
+                    if (response.length > 0) {
+                        alert("Bed Already Occupied");
+                        $('#txtAttenderAdmissionDate').val("");
+                        $('#txtTimeOfAdmission').val("");
+                        return false;
+                    }
+                }
+            });
+        }
+        var DateTime = admissionDate + " " + admissionTime;
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/IPAdmissionApi/CheckAdmissionDate?AdmissionDateTime=" + DateTime,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                var myDate = new Date(response);
+                var CurrentDateTime = new Date();
+                if (myDate > CurrentDateTime) {
+                    alert("Admission DateTime Cannot Greater Than Current DateTime");
+                    $('#txtTimeOfAdmission').val("");
+                }
+            }
+        });
+    }
+    function onlyNumberKey(evt) {
+        var ASCIICode = (evt.which) ? evt.which : evt.keyCode
+        if (ASCIICode > 31 && (ASCIICode < 48 || ASCIICode > 57))
+            return false;
+        return true;
+    }
+    function GetInsuranceCompanyByHospital() {
+        $.ajax({
+            url: rootUrl + "/api/IPAdmissionApi/GetInsuranceCompanyByHospital",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#ddlInsuranceCompany').empty();
+                    $('#ddlInsuranceCompany')
+                        .append($("<option></option>").val("0").text("--Select--"));
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var GroupId = response[PCHeader].GroupId;
+                        var GroupName = response[PCHeader].GroupName;
+                        $('#ddlInsuranceCompany')
+                            .append($("<option></option>").val(GroupId).text(GroupName));
+                    }
+                }
+            }
+        });
+    }
+    function GetHolderReleation() {
+        $.ajax({
+            url: rootUrl + "/api/IPAdmissionApi/GetHolderReleation",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#ddlHolderReleationship').empty();
+                    $('#ddlHolderReleationship')
+                        .append($("<option></option>").val("0").text("--Select--"));
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var SeqID = response[PCHeader].SeqID;
+                        var ReleationType = response[PCHeader].ReleationType;
+                        $('#ddlHolderReleationship')
+                            .append($("<option></option>").val(SeqID).text(ReleationType));
+                    }
+                }
+            }
+        });
+    }
+    function CheckInsuranceDetails() {
+        var Insurance = document.getElementById('ChkAuthoriseRecevied').checked;
+        if (Insurance == true) {
+            $('#divInsuranceDetails').prop("hidden", false);
+        }
+        else {
+            $('#divInsuranceDetails').prop("hidden", true);
+        }
+    }
+    function GetPatientName() {
+        var Realtion = $('#ddlHolderReleationship option:selected').text();
+        if (Realtion == "Self") {
+            var Name = $('#lblName').text();
+            var nam = Name.split(" ");
+            $('#txtHolderName').val(nam[1]);
+        }
+        else {
+            $('#txtHolderName').val("");
+        }
+    }
+    function CheckIsuranceValue() {
+        var Ins = $('#chkInsurance').val();
+        var InsCompany = $('#ddlInsuranceCompany').val();
+        InsCompany = parseFloat(InsCompany);
+        if (InsCompany > 0) {
+            document.getElementById('chkInsurance').checked = true;
+        }
+    }
+    function SearchGroupMasterForMapping() {
+        try {
+            var SearchText = $("#txtSearchCompany").val();
+            var GroupTypeId = 1;
+            if (SearchText != "") {
+                $("#txtSearchCompany").autocomplete({
+                    source: function (request, response) {
+                        $.ajax({
+                            url: rootUrl + "/api/GroupApi/GetAllGroupMasterBySearch",
+                            type: "GET",
+                            data: {
+                                Search: request.term,
+                                GroupTypeId: GroupTypeId
+                            },
+                            dataType: "json",
+                            success: function (data) {
+                                response($.map(data, function (el) {
+                                    return {
+                                        label: el.GroupName,
+                                        value: el.GroupId,
+                                        lable1: el.GroupCreditLimit,
+                                        lable2: el.GroupEmailId,
+                                        lable3: el.GroupReversedCreditLimit
+                                    };
+                                }));
+                            }
+                        });
+                    },
+                    focus: function (event, ui) {
+                        event.preventDefault();
+                    },
+                    select: function (event, ui) {
+                        $("#txtSearchCompany").val(ui.item.label);
+                        $("#hidCompanyID").val(ui.item.value);
+                        $("#hideIPEmailId").val(ui.item.lable2);
+                        var CompanyId = parseFloat(ui.item.value);
+                        var CreditLimtAmt = parseFloat(ui.item.lable1);
+                        var RevisedCreditLimtAmt = parseFloat(ui.item.lable3);
+                        if (RevisedCreditLimtAmt >= CreditLimtAmt) {
+                            $("#hidGroupLimit").val(RevisedCreditLimtAmt);
+                            CompanyLimitDetails(CompanyId, RevisedCreditLimtAmt);
+                        }
+                        else {
+                            $("#hidGroupLimit").val(CreditLimtAmt);
+                            CompanyLimitDetails(CompanyId, CreditLimtAmt);
+                        }
+                        return false;
+                    },
+                    minLength: 0
+                });
+            }
+            else {
+                $("#hidCompanyID").val(0);
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function OnInsuranceActiveClick() {
+        try {
+            var IPAdmissionEdit = sessionStorage.getItem("IPAdmissionEdit");
+            var CompanyID = $("#hidCompanyID").val();
+            if (IPAdmissionEdit == "true") {
+                if (CompanyID != "") {
+                    $("#chkInsurance").prop('checked', false);
+                    alert("Company Patient Cannot Be Editted As Insurance Patient.");
+                    return;
+                }
+            }
+            var chkInsurance = $("#chkInsurance").prop('checked');
+            var Company = sessionStorage.getItem("Company");
+            if (Company == "true" && chkInsurance == false) {
+                $("#liCompanyTab").prop("hidden", chkInsurance);
+                sessionStorage.setItem("Company", false);
+            }
+            else {
+                $("#liCompanyTab").prop("hidden", true);
+                sessionStorage.setItem("Company", true);
+            }
+            $("#liInsuranceTab").prop("hidden", !chkInsurance);
+        }
+        catch (e) { console.log(e); }
+    }
+    function GenarateIPOtpforClaim(Type) {
+        var EmailId = $('#hideIPEmailId').val();
+        var CompanyId = parseFloat($('#hidCompanyID').val());
+        const newOtp = Math.floor(1000 + Math.random() * 9000);
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/GroupApi/GenerateOtpforCompanyClaim",
+            contentType: "application/json; charset=utf-8",
+            data: {
+                EmailId: EmailId,
+                OTP: newOtp,
+                CompanyId: CompanyId,
+                Type: Type
+            },
+            dataType: "json",
+            async: false,
+            success: function (response) {
+                if (response > 0) {
+                    $("#modal-IPCompanyRevisedAmount").modal();
+                }
+            }
+        });
+    }
+    function OnSubmitIPOTP() {
+        try {
+            var OTP = $("#IPPartitioned").val();
+            var CompanyId = $('#hidCompanyID').val();
+            if (CompanyId != "") {
+                CompanyId = parseFloat($('#hidCompanyID').val());
+                if (CompanyId > 0) {
+                    $.ajax({
+                        type: "GET",
+                        url: rootUrl + "/api/GroupApi/SubmitCompanyOTP",
+                        contentType: "application/json; charset=utf-8",
+                        data: {
+                            OTP: OTP,
+                            CompanyID: CompanyId
+                        },
+                        dataType: "json",
+                        async: false,
+                        success: function (response) {
+                            if (response) {
+                                $('#divipreverseclaim').prop("hidden", false);
+                                alert("Validate Successfull");
+                                $('#IPPartitioned').val('');
+                                $('#txtIPReversedAmt').val('');
+                            }
+                            else {
+                                alert("Invalid otp");
+                                $('#IPPartitioned').val('');
+                                $('#txtSearchCompany').val('');
+                                $("#btnIPResendOTP").prop('hidden', false);
+                                $('#IPPartitioned').val('');
+                                $('#txtIPReversedAmt').val('');
+                                $('#txtStaffID').val('');
+                                $('#txtStaffDept').val('');
+                                $('#txtStaffDesignation').val('');
+                                $('#txtStaffAuthorized').val('');
+                                $('#txtStaffPhone').val('');
+                            }
+                        }
+                    });
+                }
+            }
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function OnIPSumbitClaimAmt() {
+        var ReversedAmt = $('#txtIPReversedAmt').val();
+        var CompanyId = $('#hidCompanyID').val();
+        if ($('#hidCompanyID').val() != "") {
+            CompanyId = parseFloat($('#hidCompanyID').val());
+        }
+        else {
+            CompanyId = 0;
+        }
+        if (ReversedAmt != "") {
+            ReversedAmt = parseFloat($('#txtIPReversedAmt').val());
+        }
+        else {
+            ReversedAmt = 0;
+        }
+        if (ReversedAmt == "") {
+            alert("Enter The Reversed Claim Amount");
+        }
+        else {
+            var sendJsonData = {
+                GroupId: CompanyId,
+                GroupReversedCreditLimit: ReversedAmt
+            }
+            $.ajax({
+                type: "POST",
+                url: rootUrl + "/api/GroupApi/UpdateReversedClaimGroupMaster",
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    if (response > 0) {
+                        alert("Saved Successfully");
+                        var GroupCreditLimit = $('#txtIpCreditValue').val();
+                        if (GroupCreditLimit != "") {
+                            GroupCreditLimit = parseFloat($('#txtIpCreditValue').val());
+                        }
+                        var GroupReversedCreditLimit = parseFloat($('#txtIPReversedAmt').val());
+                        CompanyId = parseFloat($('#hidCompanyID').val());
+                        if (GroupReversedCreditLimit >= GroupCreditLimit) {
+                            CompanyLimitDetails(CompanyId, GroupReversedCreditLimit);
+                        }
+                        else {
+                            CompanyLimitDetails(CompanyId, GroupCreditLimit);
+                        }
+                    }
+                },
+                failure: function (response) {
+                    console.log("failure: " + response);
+                },
+                error: function (response) {
+                    console.log("error: " + response);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function CancelIPOtpforClaim() {
+        window.location = rootUrl + "/IPAdmission/IPAdmissionDetails";
+    }
+</script>
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="fullwidth" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header registration">
+                    <h3 class="card-title">IP Admission</h3>
+                    <img src="~/images/ShutdownWhite.png" class="shutdown" onclick="GotoLogin();" />
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap align-item-center justify-content-between  shadow-lg p-3 mb-4 bg-body rounded" style="background-color:#c7e5f6; gap:1rem;">
+                        <div>
+                            <label>UHID:</label>
+                            <span class="p-1" id="txtUhid"></span>
+                        </div>
+                        <div>
+                            <label>Name:</label>
+                            <span class="p-1" id="lblName"></span>
+                        </div>
+                        <div>
+                            <label>Age:</label>
+                            <span class="p-1" id="lblAge"></span>
+                        </div>
+                        <div>
+                            <label>Mobile:</label>
+                            <span class="p-1" id="lblMobile"></span>
+                        </div>
+                    </div>
+                    <div class="row shadow-lg p-3 mb-4 bg-white rounded">
+                        <div class="d-flex col-4">
+                            <label>Marital Status:</label>
+                            <span hidden id="lblGender"></span>
+                            <span class="col-8" id="lblMaritalStatus"></span>
+                        </div>
+                        <div class="d-flex col-4">
+                            <label>Blood Group:</label>
+                            <span class="col-8" id="lblBloodGroup"></span>
+                        </div>
+                        <div class="d-flex col-4">
+                            <label>Mobile:</label>
+                            <span class="col-8" id="lblPhone"></span>
+                        </div>
+                        <div class="d-flex col-4">
+                            <label>ID:</label>
+                            <span class="col-8" id="lblIDCardNumber"></span>
+                        </div>
+                        <div class="d-flex col-4">
+                            <label>Occupation:</label>
+                            <span class="col-8" id="lblOccupation"></span>
+                        </div>
+                        <div class="d-flex col-4">
+                            <label>Email:</label>
+                            <span class="col-8" id="lblEmail"></span>
+                        </div>
+                        <div class="d-flex col-4">
+                            <label>ID Type:</label>
+                            <span class="col-8" id="lblIDCardType"></span>
+                        </div>
+                        <div class="d-flex col-4">
+                            <label>Nationality:</label>
+                            <span class="col-8" id="lblNationality"></span>
+                        </div>
+                        <div class="d-flex col-4">
+                            <label>Address:</label>
+                            <span class="col-8" id="lblAddress"></span>
+                        </div>
+                        <div class="col-1" hidden>
+                            <label>Next of Kin:</label>
+                        </div>
+                        <div class="col-2" hidden>
+                            <label id="lblNextofKin"></label>
+                        </div>
+                        <div id="divCompanylabel" class=" col-4" hidden>
+                            <div id="divCompanyName" class="d-flex" hidden>
+                                <label>Company Name:</label>
+                                <span class="col-8" id="lblCompanyName">ABC Solutions</span>
+                            </div>
+                        </div>
+                        <div class="col-12 button-container">
+                            <button class="btn btn-outline-primary" onclick="UpdateIpPatientDetails();">Edit</button>
+                        </div>
+                    </div>
+                    <br />
+                    <div class="row shadow-lg p-3 mb-4 bg-white rounded">
+                        <div class="form-group col-3">
+                            <label>
+                                Reason For Admission
+                            </label>
+                            <input type="text" id="txtReasonForAdmission" class="form-control field" style="height:30px;"
+                                   onclick="OnReasonForAdmissionClick();" placeholder="Reason For Admission" />
+                        </div>
+                        <div class="form-group col-3">
+                            <label>
+                                Department
+                            </label>
+                            <ejs-combobox id="txtAdmissionDeparment" ejs-for="DeptID" allowFiltering="true" filtering="Deptonfiltering"
+                                          cssClass="field" select="onDepartmentSelect" focus="OnFocusDepartment" close="OnDepartmentClose"
+                                          dataSource="@ViewBag.Department" placeholder="Select Department" popupHeight="230px">
+                                <e-combobox-fields text="DepartmentName" value="DeptSeqID"></e-combobox-fields>
+                            </ejs-combobox>
+                        </div>
+                        <div class="form-group col-6">
+                            <label>
+                                Comments
+                            </label>
+                            <textarea type="text"
+                                      id="txtComments" class="form-control field"
+                                      placeholder="Comments"></textarea>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <ul class="nav nav-tabs" id="custom-tabs-one-tab" role="tablist">
+                            <li class="nav-item">
+                                <a class="nav-link active aLink hoverEffect" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabBed" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Bed</a>
+                            </li>
+                            <li class="nav-item" id="liInsuranceTab" hidden>
+                                <a class="nav-link  aLink hoverEffect" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabInsurance" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Insurance</a>
+                            </li>
+                            <li class="nav-item" id="liCompanyTab" hidden>
+                                <a class="nav-link aLink hoverEffect" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabCompany" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Company</a>
+                            </li>
+                        </ul>
+                        <div class="tab-content shadow-lg p-3 mb-4 bg-arounded">
+                            <div class="tab-pane fade show active" id="tabBed">
+                                <div class="row col-12">
+                                    <div class="form-group col-2">
+                                        <label>
+                                            Bed
+                                        </label><span class="require">*</span>
+                                        <input disabled type="text" id="txtBed"
+                                               class="form-control field"
+                                               placeholder="Bed" />
+                                        <input type="hidden" id="txtBedId" />
+                                        <input type="hidden" id="txtAdmissionId" />
+                                    </div>
+                                    <div class="col-1 ">
+                                        <img src="~/images/search.svg" class="icon search" id="btnPatientSerach" title="Patient Search" onclick="IPBedDetailsView();" />
+                                    </div>
+                                    <div class="form-group required col-3">
+                                        <label>
+                                            Admitting Doctor
+                                        </label><span class="require">*</span>
+                                        <ejs-combobox id="AdmittingDoctor" allowFiltering="true"
+                                                      cssClass="field" focus="OnFocusDoctor" select="onDoctorSelect" close="OnConsultingDoctorClose"
+                                                      dataSource="@ViewBag.Doctor" placeholder="Admitting Doctor" popupHeight="230px">
+                                            <e-combobox-fields text="DoctorName" value="DoctorSeqID"></e-combobox-fields>
+                                        </ejs-combobox>
+                                    </div>
+                                    <div class="form-group col-3">
+                                        <label>
+                                            Next of Kin
+                                        </label>
+                                        <input type="text" id="txtNextofKin" ;"
+                                               class="form-control"
+                                               placeholder="Next of Kin" />
+                                    </div>
+                                    <div class="form-group col-3">
+                                        <label>
+                                            NoK Mobile Number
+                                        </label>
+                                        <input onkeypress="return onlyNumberKey(event)" type="text" id="txtContactNo" ;"
+                                               class="form-control" placeholder="NoK Mobile No" maxlength="10" autocomplete="off" />
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="form-group col-3">
+                                        <label>
+                                            Attender Name
+                                        </label><span class="require">*</span>
+                                        <input type="text" id="txtAttenderName" ;"
+                                               class="form-control"
+                                               placeholder="Attender Name" />
+                                    </div>
+                                    <div class="form-group col-3">
+                                        <label>
+                                            Mobile
+                                        </label><span class="require">*</span>
+                                        <input onkeypress="return onlyNumberKey(event)" type="text" id="txtAttenderContactno" ;"
+                                               class="form-control" maxlength="10" placeholder="Mobile No" autocomplete="off" />
+                                    </div>
+                                    <div class="form-group col-3">
+                                        <label>
+                                            Admission Date
+                                        </label><span class="require">*</span>
+                                        <input autocomplete="off" type="text" id="txtAttenderAdmissionDate" ;"
+                                               onchange="OnChangeAdmissionDate();" class="form-control"
+                                               placeholder=" Admission Date" />
+                                    </div>
+                                    <div class="form-group col-3">
+                                        <label>
+                                            Admission Time
+                                        </label><span class="require">*</span>
+                                        <input type="time" id="txtTimeOfAdmission" ;"
+                                               class="form-control"
+                                               placeholder=" Time Of Admission" onchange="OnChangeCheckAdmissionDateTime();" />
+                                        <input type="hidden" id="hideIPEmailId">
+                                        <input type="hidden" id="hidGroupLimit">
+                                    </div>
+                                </div>
+                                <div class="row" id="divInsurance" hidden>
+                                    <div class="col-3">
+                                        <label>Insurance</label>
+                                        <label class="switch">
+                                            <input type="checkbox" id="chkInsurance" class="checked" @*onclick="GetInsurancetab();"*@ onclick="OnInsuranceActiveClick();">
+                                            <span class="slider"></span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tab-pane fade" id="tabInsurance">
+                                <div class="row col-12">
+                                    <div class="col-4">
+                                        <label>Insurance Company</label><span class="require">*</span>
+                                        <select class="form-control field" id="ddlInsuranceCompany">
+                                            <option value="0">--Select--</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-4">
+                                        <label>Policy No</label><span class="require">*</span>
+                                        <input type="text" class="form-control" id="txtPolicyNo" autocomplete="off" />
+                                    </div>
+                                    <div class="col-4">
+                                        <label>Policy Expiry Date</label><span class="require">*</span>
+                                        <input type="text" class="form-control" id="txtPolicyExpDate" autocomplete="off" />
+                                    </div>
+                                    <div class="col-4">
+                                        <label>Holder Relationship</label><span class="require">*</span>
+                                        <select class="form-control field" id="ddlHolderReleationship" onchange="GetPatientName();">
+                                        </select>
+                                    </div>
+                                    <div class="col-4">
+                                        <label>Holder Name</label><span class="require">*</span>
+                                        <input type="text" class="form-control" id="txtHolderName" autocomplete="off" />
+                                    </div>
+                                    <div class="col-4">
+                                        <label>Authorisation Request Amt</label><span class="require">*</span>
+                                        <input type="text" onkeypress="return onlyNumberKey(event);" class="form-control" id="txtRequestAmt" autocomplete="off" />
+                                    </div>
+                                </div>
+                                <div class="row col-12" id="divInsuranceDetails">
+                                    <div class="col-4">
+                                        <label>Insurance Approval</label><span class="require">*</span>
+                                        <input type="text" onkeypress="return onlyNumberKey(event);" class="form-control" id="txtRecievedAmt" autocomplete="off" />
+                                    </div>
+                                    <div class="col-4">
+                                        <label>Authorisation Reference </label><span class="require">*</span>
+                                        <input type="text" class="form-control" id="txtReference" autocomplete="off" />
+                                    </div>
+                                    <div class="col-4">
+                                        <label>Authorisation Date</label><span class="require">*</span>
+                                        <input type="text" class="form-control" id="txtAuthorisationDate" autocomplete="off">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tab-pane fade col-12" id="tabCompany">
+                                <div class="row">
+                                    <div class="form-group required col-4">
+                                        <label>Company Name</label><span class="require">*</span>
+                                        <input id="txtSearchCompany" type="text" class="form-control" ;"
+                                               placeholder="Choose Company" onkeyup="return SearchGroupMasterForMapping();" />
+                                        <div class="help-block with-errors"></div>
+                                        <input type="hidden" id="hidCompanyID" />
+                                        <input type="hidden" id="txtIpCreditValue" />
+                                    </div>
+                                    <div class="form-group required col-4">
+                                        <label>Staff ID</label><span class="require">*</span>
+                                        <input type="text" id="txtStaffID" class="form-control" ;" placeholder="Staff ID" />
+                                        <div class="help-block with-errors"></div>
+                                    </div>
+                                    <div class="form-group required col-4">
+                                        <label>Department</label><span class="require">*</span>
+                                        <input type="text" id="txtStaffDept" class="form-control" ;" placeholder="Department" />
+                                        <div class="help-block with-errors"></div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="form-group col-4">
+                                        <label>Designation</label>
+                                        <input type="text" id="txtStaffDesignation" class="form-control" ;" placeholder="Designation" />
+                                    </div>
+                                    <div class="form-group col-4">
+                                        <label>Authorized By</label>
+                                        <input type="text" id="txtStaffAuthorized" class="form-control" ;" placeholder="Authorized By" />
+                                    </div>
+                                    <div class="form-group col-4">
+                                        <label>Phone</label>
+                                        <input type="text" id="txtStaffPhone" class="form-control" ;"
+                                               onkeypress="return onlyNumberKey(event);" placeholder="Phone" maxlength="10" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row col-12">
+                        <button class="btn btn-outline-primary mr-2" id="btnAdmitSave" onclick="SaveIPAdmission();">Admit</button>
+                        <button class="btn btn-outline-primary mr-2" hidden id="btnAdmissionUpdate" onclick="UpdateIPAdmission();">Update</button>
+                        <button class="btn btn-outline-primary mr-2" onclick="CancelAdmission();">Cancel</button>
+                    </div>
+                    <div class="modal fade" id="modal-PatientBedDetails">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title">Vacant Bed</h4>
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+                                <div class="modal-body ">
+                                    <div class="table-responsive">
+                                        <table id="tblPateintBed" class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>S.No</th>
+                                                    <th style="display: none">Bed ID</th>
+                                                    <th>Bed</th>
+                                                    <th>Category</th>
+                                                    <th>Rate</th>
+                                                    <th style="display:none">Nurse Rate</th>
+                                                    <th style="display:none">Special Charge</th>
+                                                    <th>Ward</th>
+                                                    <th>Type</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <!-- /.modal-content -->
+                            </div>
+                            <!-- /.modal-dialog -->
+                        </div>
+                    </div>
+                    <div class="modal fade" id="modal-IPOTPGeneration" data-backdrop="static" data-keyboard="false">
+                        <div class="modal-dialog ">
+                            <div class="modal-content">
+                                <div class="modal-header" style="height: 50px;">
+                                    <h4 class="modal-title">Info</h4>
+                                </div>
+                                <div class="modal-body">
+                                    <h6>The Credit limit for the company is exceeded. Request for OTP </h6>
+                                    <label id="lblCreditLimitAuth"></label>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" id="btnOtpYes" class="btn btn-outline-primary" data-dismiss="modal" onclick="GenarateIPOtpforClaim();">Yes</button>
+                                    <button type="button" class="btn btn-outline-primary" data-dismiss="modal" onclick="CancelIPOtpforClaim();">No</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal fade" id="modal-IPCompanyRevisedAmount">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header" style="height: 50px;">
+                                    <h4 class="modal-title">Info</h4>
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="CancelIPOtpforClaim();">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+                                <div class="modal-body">
+                                    <div>
+                                        <label>Enter OTP</label><br />
+                                        <input id="IPPartitioned" type="text" class="form-control col-5" maxlength="4" onkeypress="return onlyNumberKey(event);" />
+                                        <button class="btn btn-outline-primary" value="SUBMIT" onclick="OnSubmitIPOTP();">Submit</button>
+                                        <button id="btnIPResendOTP" class="btn btn-outline-primary" value="RESEND" onclick="GenarateIPOtpforClaim('Resend');" hidden>Resend</button>
+                                    </div>
+                                    <br />
+                                    <div hidden id="divipreverseclaim">
+                                        <div>
+                                            <label>Reversed Claim Amount </label>
+                                            <input class="form-control col-5" id="txtIPReversedAmt" type="text" onkeypress="return onlyNumberKey(event);" />
+                                            <button class="btn btn-outline-primary" onclick="OnIPSumbitClaimAmt();">Submit</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

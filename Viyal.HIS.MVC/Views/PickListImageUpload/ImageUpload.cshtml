@@ -1,0 +1,433 @@
+﻿
+@{
+    ViewData["Title"] = "ImageUpload";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    Dictionary<string, object> htmlAttribute = new Dictionary<string, object>() { { "class", "sidebar-menu e-custom-style" } };
+}
+
+@using Syncfusion.EJ2
+@using Newtonsoft.Json
+@using Syncfusion.EJ2.Navigations;
+@model Emr_web.Models.ImageUpload
+<style type="text/css">
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB;
+        color: white;
+    }
+
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+    .icon{
+        height:32px;
+        width:32px;
+    }
+
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+        cursor: pointer;
+    }
+
+    .form-control {
+        font-family: "Inter", sans-serif;
+        border-radius: 8px;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+   
+
+    .title {
+        text-align: center;
+        font-size: 20px;
+        padding: 15px;
+    }
+
+</style>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        var patientName = sessionStorage.getItem("PatientName");
+        var gender = sessionStorage.getItem("Gender");
+        var GenderImageUrl = '';
+        if (gender === 'Male') {
+            GenderImageUrl = "/images/MALE.png";
+        } else if (gender === 'Female') {
+            GenderImageUrl = "/images/FEMALE.png";
+        } else if (gender === 'Transgender') {
+            GenderImageUrl = "/images/OTHERS.png";
+        }
+
+        $("#lblpatid").text(sessionStorage.getItem("PatientID"));
+        $("#lblpatname").html(patientName + "   <img src='" + GenderImageUrl + "' alt='Gender Image' class='icon' title='" + gender + "'>");
+
+        $("#lblMobile").text(sessionStorage.getItem("MobileNumber"));
+        $("#txtPatinetID").val(sessionStorage.getItem("PatientID"));
+        GetRaiologyTestByPatientID();
+        ScanImagesbyTagName();
+    });
+    function CheckMandatory() {
+        try {
+            var description = document.getElementById('txtDescription').value;
+            var file = document.getElementById('FilePatientDocment').value;
+          
+            if (file == null || file == "") {
+                alert("Please Upload A File");
+                return;
+            }
+        }
+        catch (e) { }
+    }
+    function ScanImagesbyTagName() {
+        var arg = $("#lblpatid").text();
+        $.ajax({
+            url: "/PickListImageUpload/GetLabPatientDocumentsByPatientID/?PatientId=" + arg + "",
+            type: 'Get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: OnsuccessDocument,
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return false;
+    }
+    function OnsuccessDocument(response) {
+        var html = "<table id='tblDocument'  class='table'><thead><th>UHID</th><th>Modality</th><th>Test</th><th>Document</th><th style='display:none;'>Delete</th></thead>";
+        for (var i = 0; i < response.PatDoc.length; i++) {
+            var path = response.PatDoc[i].FileName;
+            var tagname = response.PatDoc[i].TagName;
+            var bytes = response.PatDoc[i].PatientScanDocments;
+            var PatID = response.PatDoc[i].PatientId;
+            var SeqId = response.PatDoc[i].SeqId;
+            var Fname = response.PatDoc[i].FileName;
+            var Description = response.PatDoc[i].DescriptionName;
+            if (Description == null)
+                Description = "-";
+            if (path.indexOf('.pdf') >= 0) {
+                //var url = "http://www.mediviewemr.com/Files/" + Fname;
+                var url = "http://151.106.6.34:2029/Files/" + Fname;
+                html += "<tr>";
+                html += "<td style='display:none;'>" + SeqId + "</td>";
+                html += "<td>" + PatID + "</td>";
+                html += "<td>" + Description + "</td>";
+                html += "<td>" + tagname + "</td>";
+                html += "<td valign='top'><img src='../Images/Pdf.png'  alt='" + url + "'";
+                html += " style='height:60px !important' onclick='PDFView(this)'></td>";
+                html += "<td valign='top' style='display:none;'><img src='../Images/Delete.png'  onclick='DeletePatientDocumentByID(this)'  class='icon' ></td>";
+                html += "</tr>";
+            }
+            else if (path.indexOf('.mp4') >= 0) {
+                //var url = "http://www.mediviewemr.com/Files/" + Fname;
+                var url = "http://151.106.6.34:2029/Files/" + Fname;
+                html += "<tr>";
+                html += "<td style='display:none;'>" + SeqId + "</td>";
+                html += "<td>" + PatID + "</td>";
+                html += "<td>" + tagname + "</td>";
+                html += "<td>" + Description + "</td>";
+                html += "<td valign='top'><img src='../Images/Video.png'  alt='" + url + "'";
+                html += " style='width: 40px !important;height:40px !important' onclick='VideoView(this)'></td>";
+                html += "<td valign='top' style='display:none;'><img src='../Images/Delete.png'  onclick='DeletePatientDocumentByID(this)'  class='icon'></td>";
+                html += "</tr>";
+            }
+            else {
+                //var url = "http://www.mediviewemr.com/Files/" + Fname;
+                var url = "http://151.106.6.34:2029/Files/" + Fname;
+                html += "<tr>";
+                html += "<td style='display:none;'>" + SeqId + "</td>";
+                html += "<td>" + PatID + "</td>";
+                html += "<td>" + Description + "</td>";
+                html += "<td>" + tagname + "</td>";
+                html += "<td><img src='" + url + "' style='width: 40px !important;height:40px !important' onclick='ViewImage(this)'></td>";
+                html += "<td valign='top' style='display:none;'><img src='../Images/Delete.png'  onclick='DeletePatientDocumentByID(this)'  class='icon' ></td>";
+                html += "</tr>";
+            }
+        }
+        html += "</table>";
+        $("#ImageContainer").html(html);
+    }
+    function PDFView(ImgObj) {
+        var imgSrc = $(ImgObj).attr("alt");
+        var url = "<embed src='" + imgSrc + "' type='application/pdf' width='100%' height='100%' />";
+        sessionStorage.setItem("PdfPrint", url);
+        openRequestedPdfPopup();
+        return false;
+    }
+    function VideoView(ImgObj) {
+        var imgSrc = $(ImgObj).attr("alt");
+        var url = "<Video src='" + imgSrc + "' width='100%' height='100%' controls>";
+        url += "<source src=" + imgSrc + " type='video/mp4'></video>";
+        sessionStorage.setItem("PdfPrint", url);
+        openRequestedPdfPopup();
+        return false;
+    }
+    function ViewImage(ImgObj) {
+        var imgSrc = $(ImgObj).attr("src");
+        var url = "<image src='" + imgSrc + "'/>";
+        sessionStorage.setItem("PdfPrint", url);
+        openRequestedPdfPopup();
+        return false;
+    }
+    function openRequestedPdfPopup() {
+            var url = '@Url.Action("PdfView", "Upload")';
+            window.open(url, '_blank');
+    }
+    function GetDocumentBySearch() {
+        var SearchText = $("#txtDocumentSearch").val();
+        var PatientID = $("#lblpatid").text();
+        if (SearchText.length > 0) {
+            $.ajax({
+                url: "/Upload/GetPatientDocumentBySearch?Search=" + SearchText + "&PatientID=" + PatientID + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: OnsuccessDocument,
+            })
+        }
+        else {
+            ScanImagesbyTagName();
+        }
+    }
+    function GetRaiologyTestByPatientID() {
+        var arg = $("#lblpatid").text();
+        $.ajax({
+            url: "/PickListImageUpload/GetRaiologyTestByPatientID",
+            type: "GET",
+            data: {
+                PatientId: arg
+            },
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                $("#tblRadilogyOrder tbody").empty();
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var TestName = response[PCHeader].TestName;
+                        var OrderID = response[PCHeader].OrderID;
+                        var OrderDate = response[PCHeader].OrderDate;
+                        var Radio_Modality = response[PCHeader].Radio_Modality;
+                        
+                        html += "<tr onclick='selectedRow(this);'>";
+                        html += "<td>" + Radio_Modality + "</td>";
+                        html += "<td>" + TestName + "</td>";
+                        html += "<td>" + OrderID + "</td>";//4
+                        html += "<td>" + OrderDate + "</td>";//4
+                        html += "</tr>";
+                    }
+                    $("#tblRadilogyOrder tbody").append(html);
+                }
+                else {
+                    html += "<tr>";
+                    html += "<td style='text-align:center;' colspan='4'>No Records Found</td>";
+                    html += "</tr>";
+                    $("#tblRadilogyOrder tbody").append(html);
+                }
+            }
+        });
+    }
+    function selectedRow(selectedrow) {
+        var index = selectedrow.rowIndex;
+        table = document.getElementById("tblRadilogyOrder");
+      
+        $("#txtDescription").val(selectedrow.cells[0].innerHTML);
+        $("#txtTagName").val(selectedrow.cells[1].innerHTML);
+        $("#txtOrderID").val(selectedrow.cells[2].innerHTML);
+        $("#txtPatinetID").val(sessionStorage.getItem("PatientID"));
+  
+    }
+</script>
+<div class="content-wrapper">
+
+        <div class="container-fluid">
+        <div class="card">
+            <form role="form" autocomplete="off" style="border-color: #17a2b8;border-radius: 0px;padding-top:1px;"
+                  method="post" asp-route="Imageupload" enctype="multipart/form-data">
+                
+                    <div class="card-header registration" >
+                        <h3 class="card-title">Document Upload</h3>
+                        <img src="~/images/ShutdownWhite.png" class="shutdown" onclick="GotoLogin();" />
+                    </div>
+            
+                <div class="card-body">
+                 
+
+                        <div class="d-flex flex-wrap align-item-center justify-content-between  shadow-lg p-3 mb-4 bg-body rounded" style="background-color:#c7e5f6; gap:1rem;">
+
+
+
+                            <div class="form-group">
+                                                <label >UHID:</label>
+                                                <span class="p-1" id="lblpatid"  title="UHID"></span>
+                                            </div>
+                                    
+                               
+                                            <div class="form-group">
+                                                <label >Name:</label>
+                                <span class="p-1" id="lblpatname" title="Patient Name"></span>
+                                            </div>
+                                  
+                                   
+                                            <div class="form-group" style="display:none">
+                                                <label >Gender:</label>
+                                                <span class="p-1" id="lblGender" ></span>
+                                            </div>
+                                   
+                                        <div >
+                                            <label >Mobile:</label>
+                                            <span class="p-1" id="lblMobile" ></span>
+                                        </div>
+                                   </div>
+                             <div class="row">
+                                    <div class="col">
+                        <div class="col-12 table-responsive shadow-lg p-3 mb-4 bg-white rounded">
+                                            <table id="tblRadilogyOrder" class="table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Modality </th>
+                                                        <th>Test</th>
+                                                        <th>Order ID</th>
+                                                        <th>Date</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody></tbody>
+                                            </table>                        
+                                        </div>
+                     
+                                    
+                    <div class="col-12 shadow-lg p-3 mb-4 bg-white rounded">
+                                    <div class="row">
+                                        <div class="col-3">
+                                            <div class="form-group required">
+                                                <input type="text" id="txtDescription" asp-for="DescriptionName" autofocus required placeholder="Modality" class="form-control" />
+                                                <div class="help-block with-errors"></div>
+                                            </div>
+                                        </div>
+                                        <div class="col-3">
+                                            <div class="form-group">
+                                                <input type="text" id="txtTagName"  asp-for="TagName" placeholder="Test" class="form-control" />
+                                                <input type="text" id="txtPatinetID" style="display:none" asp-for="PatientID" />
+                                                <input type="text" id="txtOrderID" style="display:none;" asp-for="OrderID" />
+                                        
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <div class="form-group required">
+                                                <div id="Imghospdiv" style="display:none;">
+                                                    <div class="form-group">
+                                                        <image id="Imghosp" style="width:40%;"></image>
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <label class="control-label" >
+                                                        File Upload
+                                                    </label>
+                                                </div>
+                                                <input type="file" asp-for="FilePatientDocment" id="FilePatientDocment" multiple />
+                                   
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        
+                                            <div class="col-6">
+                                                <div class="form-group">
+                                    <button type="submit" id="btnhospital" onclick="CheckMandatory();" class="btn btn-outline-primary">
+                                                        Upload
+                                                    </button>
+                                                    <button type="button" id="btnhosCancel" onclick="Cancelclick();"
+                                            class="btn btn-outline-primary">
+                                                        Cancel
+                                                    </button>
+                                                </div>
+                                            </div>
+                                      
+                                    </div>
+                    </div>
+                    </div>
+                        <div class="col-6">
+
+                            <div class="form-group">
+                                <input type="text" class="form-control col-3" id="txtDocumentSearch" placeholder="Document Search" onkeyup="GetDocumentBySearch();" />
+                            </div>
+                            <div class="table-responsive shadow-lg p-3 mb-4 bg-white rounded" id="ImageContainer">
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                </div>
+            </form>
+            @if (TempData["Register"] != null)
+            {
+                <p class="alert alert-success">@TempData["Upload"]</p>
+            }
+            </div>
+        </div>
+  
+</div>
+
+

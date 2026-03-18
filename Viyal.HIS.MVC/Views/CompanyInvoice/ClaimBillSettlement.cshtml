@@ -1,0 +1,72 @@
+﻿<script src="~/js/Areas/ClaimBillSettlement/ClaimBillSettlement.js"></script>
+<section class="content">
+    <br />
+    <div class="container-fluid">
+        <div class="row shadow-lg p-3 mb-4 bg-white rounded">
+            <div class="col-3">                
+                    <label>
+                        From
+                    </label>                  
+                        <input id="txtClaimFromDate" onchange="GetCompanyInvoiceDueByID();" autocomplete="off" type="text" class="form-control" />                              
+            </div>
+            <div class="col-3" >
+                <label>
+                    To
+                </label>
+              
+                    <input type="text" onchange="GetCompanyInvoiceDueByID();" id="txtClaimTodate" autocomplete="off" class="form-control" />
+             
+            </div>
+            <div class="col-4">
+                <label>
+                    Company Name
+                </label>
+                <input type="text" id="txtClaimSearchCompany" onkeyup="return ClaimSearchCompany();" autocomplete="off" placeholder="Search Company" class="form-control" />
+                <input type="hidden" id="txtClaimSearchCompanyId" />
+            </div>
+        </div>
+
+        <div class="table-responsive shadow-lg p-3 mb-4 bg-white rounded col-12">
+                <table id="tblClaimBillDue" class="table">
+                    <thead>
+                        <tr>
+                            <th style="width: 2%;"></th>
+                            <th >S.No</th>
+                            <th style="display:none;">Company Name</th>
+                            <th >Batch</th>
+                            <th >Date</th>
+                            <th>Amount</th>
+                            <th>Due</th>
+                            <th>Collected</th>
+                            <th>TDS</th>
+                            <th>Write Off</th>
+                            <th>Balance</th>
+                            <th >Collected Date</th>
+                            <th >Transction</th>
+                            <th >Referance</th>
+                            <th >Status</th>
+                            <th >Print</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+      
+        <div class="row">
+            <div class="col-2">
+                <div class="form-group">
+                    <button class="btn btn-outline-primary" id="btnClaimBillSave" onclick="UpdateCompanyInvoice();">Save</button>
+                    <button class="btn btn-outline-primary" id="btnClaimBillDetSave" onclick="UpdateclaimbillCompanyInvoice();">Save</button>
+                </div>
+            </div>
+            <div class="col-4">
+                <span style="padding-top: 7px;color:darkgreen"></span>
+                <label id="lblTotalClaimBillCollect" style="padding-top: 7px;color:darkgreen;"></label>
+            </div>
+            <div class="col-4">
+                <span style="padding-top: 7px;color:darkgreen"></span>
+                <label id="lblTotalClaimBillDue" style="padding-top: 7px;color:darkred;"></label>
+            </div>
+        </div>
+    </div>
+</section>

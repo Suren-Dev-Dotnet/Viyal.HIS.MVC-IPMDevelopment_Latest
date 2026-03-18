@@ -1,0 +1,547 @@
+﻿@{
+    ViewData["Title"] = "Due";
+}
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+
+    .rows {
+        padding-left: 30rem;
+        height: 38px;
+    }
+
+    .field {
+        font-family: "Inter", sans-serif;
+        border-radius: 8px;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .field:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+        cursor: pointer;
+    }
+
+    #drpRefunddays {
+        width: 5rem;
+    }
+
+    .icon {
+        height: 32px;
+        width: 32px;
+    }
+
+</style>
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+</script>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        var today = new Date();
+        var currentyear = today.getFullYear();
+        var onetwentyyearback = currentyear - 120;
+        var daterange = onetwentyyearback + ':' + currentyear;
+
+        $('#txtRefundFromdate').datepicker({
+            changeMonth: true,
+            changeYear: true,
+            yearRange: daterange,
+            dateFormat: 'dd/mm/yy',
+            endDate: "today",
+            maxDate: today,
+        });
+        $('#txtRefundTodate').datepicker({
+            changeMonth: true,
+            changeYear: true,
+            yearRange: daterange,
+            dateFormat: 'dd/mm/yy',
+            endDate: "today",
+            maxDate: today,
+        });
+        $("#txtRefundFromdate").datepicker('setDate', new Date());
+        $("#txtRefundTodate").datepicker('setDate', new Date());
+    
+        $("#tblIpRefund").hide();
+        BindRefundtable();
+        $("#tblPagenation").hide();
+        $("#hfCurrentPageIndex").hide();
+    });
+    function BindRefundtable() {
+        try {
+            $("#tblPagenation").show();
+            $("#hfCurrentPageIndex").show();
+            var g = document.getElementById("drpRefundrowcount");
+            var RowCount = g.options[g.selectedIndex].text;
+            var ClinicID = $("#drpOrderClinicid").val();
+            var pageIndex = 1;
+            if ($('#hfCurrentPageIndex').val() !== "")
+                pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            // var tData = getValues("/Order/GetTodaRefundPatients");
+            // BindRefundList(tData);
+            var Url = "/Order/GetTodaRefundPatients?RowCount=" + RowCount + " &pageIndex=" + pageIndex + "&ClinicID=" + ClinicID + "";
+            var tData = getValues(Url);
+            BindRefundList(tData);
+        }
+        catch (e) {
+
+        }
+    }
+    function BindRefundList(tData) {
+        try {
+            var html = "";
+            var TotalPageCount = 0;
+            var TotalRecordCount = 0;
+            var pageIndex = 1;
+            if ($('#hfCurrentPageIndex').val() !== "")
+                pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            if (tData != null && tData != '') {
+                $('#tblRefund tbody').empty();
+                for (var i = 0; i < tData.length; i++) {
+                    //var SNO = tData[i].SNO;
+                    var PatSeqID = tData[i].PatSeqID;
+                    var PatientID = tData[i].PatientID;
+                    var FirstName = tData[i].FirstName;
+                    var PatientName = tData[i].PatientName;
+                    var DoctorName = tData[i].DoctorName;
+                    var VisitID = tData[i].VisitID;
+                    var DoctorID = tData[i].DoctorID;
+                    var OrderID = tData[i].OrderID;
+                    var PatOrderID = tData[i].PatOrderID;
+                    var OrderDate = tData[i].OrderDate;
+                    var Refund = tData[i].Refund;
+                    var Ord_Grandtotal = tData[i].GrandTotal;
+                    var Ord_nettotal = tData[i].NetTotal;
+                    TotalPageCount = tData[0].TotalPageCount;
+                    TotalRecordCount = tData[0].TotalRecordCount;
+                    html += "<tr onclick='SelectedRefundBillNo(this);'>";
+                   
+                    html += " <td>" + PatientID + "</td>";//1
+                    html += "<td>" + PatientName + "</td>";//2
+
+                    html += "<td> <img src='/images/opicon.svg' class='icon' title='OP' /></td>";
+                    html += "<td style='display:none;'>" + OrderID + "</td>";//4
+                    html += "<td >" + PatOrderID + "</td>";//5
+                    html += "<td >" + OrderDate + "</td>";//6
+                    html += "<td style='display:none;'>" + Ord_Grandtotal + "</td>";//7
+         
+                    html += "<td >" + Refund + "</td>";//8
+                    html += "<td style='display:none;'>" + DoctorID + "</td>";//9
+                    html += "<td style='display:none;'>" + VisitID + "</td>";//10
+                    html += "<td style='display:none;'>" + PatSeqID + "</td>";//11
+                   
+                    html += "</tr>";
+                    $("#tblPagenation tbody").empty();
+                    var pageHtml = "";
+                    pageHtml += "<tr>";
+                    pageHtml += "<td style='border: none;width: 1%;'><img src='" + rootUrl + "/Images/Chevron-Arrow-Left--Streamline-Plump.png'  onclick='return RefundPreviousClick()' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+                    pageHtml += "<td style='border: none;width:4%;' ><input style='width: 100%;height: 100%;margin: 0px;' value=" + pageIndex + "  type=\"Text\" onchange='RefundPagerClick(this)' class='form-control' onkeypress='return isNumberKey(event)'/></td>";
+                    pageHtml += "<td style='border: none;width:4%;'>of " + TotalPageCount + "</td>";
+                    pageHtml += "<td style='border: none;width: 10%;'><img src='" + rootUrl + "/Images/Chevron-Arrow-Right--Streamline-Plump.png'  onclick='return RefundNextClick(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+                    pageHtml += "<td style='color: #007bff;text-align: center;display:none;'>" + TotalPageCount + "</td>";
+                    pageHtml += "</tr>";
+                    $("#tblPagenation tbody").append(pageHtml);
+                }
+            }
+            else if (tData == '' || tData == null) {
+                $('#tblRefund tbody').empty();
+                html += "<tr class='head1'>";
+                html += "<td style='text-align:center;' colspan='10'>No Records Found</td>";
+                html += "</tr>";
+            }
+            $('#tblRefund tbody').html(html);
+        }
+        catch (e) {
+
+        }
+    }
+    function RefundPagerClick(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var pagenum = 1;
+        var LastPage = parseInt(row.cells[4].innerHTML);
+        if (row.cells[1].getElementsByTagName("input")[0].value != "") {
+            pagenum = parseInt(row.cells[1].getElementsByTagName("input")[0].value);
+            if (pagenum <= LastPage) {
+                document.getElementById("hfCurrentPageIndex").value = pagenum;
+                BindRefundFiltertable();
+            }
+            else {
+                document.getElementById("hfCurrentPageIndex").value = LastPage;
+                BindRefundFiltertable();
+            }
+        }
+    }
+    function RefundPreviousClick() {
+        var pageIndex = 1;
+        if ($('#hfCurrentPageIndex').val() !== "") {
+            pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            if (pageIndex > 1) {
+                pageIndex = parseInt($('#hfCurrentPageIndex').val()) - 1;
+                document.getElementById("hfCurrentPageIndex").value = pageIndex;
+            }
+            BindRefundFiltertable();
+        }
+        else {
+            document.getElementById("hfCurrentPageIndex").value = pageIndex;
+            BindRefundFiltertable();
+        }
+    }
+    function RefundNextClick(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var LastPage = parseInt(row.cells[4].innerHTML);
+        var pageIndex = 2;
+        if ($('#hfCurrentPageIndex').val() !== "")
+            pageIndex = parseInt($('#hfCurrentPageIndex').val());
+        else
+            document.getElementById("hfCurrentPageIndex").value = 1;
+        if (pageIndex <= LastPage) {
+            pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            if (pageIndex != LastPage)
+                pageIndex = parseInt($('#hfCurrentPageIndex').val()) + 1;
+            document.getElementById("hfCurrentPageIndex").value = pageIndex;
+            BindRefundFiltertable();
+        }
+        else {
+            document.getElementById("hfCurrentPageIndex").value = LastPage;
+            BindRefundFiltertable();
+        }
+    }
+    function OnkeyorderrefundSearch() {
+        $('#hfCurrentPageIndex').val("1");
+        BindRefundFiltertable();
+    }
+
+    function BindRefundFiltertable() {
+        try {
+            $("#tblPagenation").show();
+            $("#hfCurrentPageIndex").show();
+            var Fromdatestr = $("#txtRefundFromdate").val();
+            var Todatestr = $("#txtRefundTodate").val();
+            var Search = $("#txtRefundSearch").val();
+            var e = document.getElementById("drpRefunddays");
+            var Days = e.options[e.selectedIndex].text;
+            var f = document.getElementById("drpRefundpatienttype");
+            var PatientType = f.options[f.selectedIndex].text;
+            var g = document.getElementById("drpRefundrowcount");
+            var RowCount = g.options[g.selectedIndex].text;
+            var pageIndex = 1;
+            if ($('#hfCurrentPageIndex').val() !== "")
+                pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            if (PatientType === "OP") {
+                $("#tblIpRefund").hide();
+                $("#tblRefund").show();
+                var Url = "/Order/GetTodayRefundPatientsSearch?Fromdate=" + Fromdatestr + "&Todate=" + Todatestr + "&Search=" + Search + "&Days=" + Days + "&PatientType=" + PatientType + "&RowCount=" + RowCount + " &pageIndex=" + pageIndex + "";
+                var tData = getValues(Url);
+                BindRefundList(tData);
+            }
+            else {
+                $("#tblRefund").hide();
+                $("#tblIpRefund").show();
+                //var tData = getValues(Url);
+                BindIpRefundTable();
+            }
+        }
+        catch (e) {
+
+        }
+    }
+    function SelectedRefundBillNo(SelectedRow) {
+
+        var Refund = parseFloat(SelectedRow.cells[5].innerHTML);
+        sessionStorage.setItem("PatientID", SelectedRow.cells[0].innerHTML);
+        sessionStorage.setItem("FirstName", SelectedRow.cells[1].innerHTML);
+        sessionStorage.setItem("OrderID", SelectedRow.cells[3].innerHTML);
+        sessionStorage.setItem("PatOrderID", SelectedRow.cells[4].innerHTML);
+        sessionStorage.setItem("OrderDate", SelectedRow.cells[5].innerHTML);
+        sessionStorage.setItem("Refund", SelectedRow.cells[7].innerHTML);
+        sessionStorage.setItem("PatSeqID", SelectedRow.cells[9].innerHTML);
+        openRefundOrderEntry();
+    }
+    function openRefundOrderEntry() {
+       var url = '@Url.Action("PatientRefund", "Due")';
+        window.location.href = url;
+        win.focus();
+    }
+    function BindIpRefundTable() {
+        var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+        var Fromdatestr = $("#txtRefundFromdate").val();
+        var Todatestr = $("#txtRefundTodate").val();
+        var Search = $("#txtRefundSearch").val();
+        var g = document.getElementById("drpRefundrowcount");
+        var RowCount = g.options[g.selectedIndex].text;
+        var pageIndex = 1;
+        if ($('#hfCurrentPageIndex').val() !== "")
+            pageIndex = parseInt($('#hfCurrentPageIndex').val());
+        $.ajax({
+            url: "/api/IPFinalBillApi/GetFinalRefundAmountByDate",
+            type: "GET",
+            data: {
+                Fromdate: Fromdatestr,
+                Todate: Todatestr,
+                Search: Search,
+                RowCount: RowCount,
+                pageIndex: pageIndex
+            },
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                if (response.length > 0) {
+                    var html = "";
+                    var SNO = 0;
+                    var TotalPageCount = 0;
+                    var TotalRecordCount = 0;
+                    var pageIndex = 1;
+                    if ($('#hfCurrentPageIndex').val() !== "")
+                        pageIndex = parseInt($('#hfCurrentPageIndex').val());
+                    if (response != null && response != '') {
+                        $('#tblIpRefund tbody').empty();
+                        for (var i = 0; i < response.length; i++) {
+                            //SNO = SNO + 1;
+                            var SNO = response[i].SNO;
+                            var HIS_IP_FinalTransID = response[i].HIS_IP_FinalTransID;
+                            var HIS_IP_Final_PatID = response[i].HIS_IP_Final_PatID;
+                            var HIS_IP_Final_BillID = response[i].HIS_IP_Final_BillID;
+                            var HIS_IP_Final_AdmitID = response[i].HIS_IP_Final_AdmitID;
+                            var HIS_IP_Final_Amount = response[i].HIS_IP_Final_Amount;
+                            var HIS_IP_Final_NetAmt = response[i].HIS_IP_Final_NetAmt;
+                            var HIS_PENDINGTOPAY = response[i].HIS_PENDINGTOPAY;
+                            var HIS_CurrentPendingAmount = response[i].HIS_CurrentPendingAmount;
+                            var HIS_IP_CreateDTtm = response[i].HIS_IP_CreateDTtm;
+                            var HIS_IP_Final_Tot_Disc = response[i].HIS_IP_Final_Tot_Disc;
+                            var PatinetName = response[i].PatinetName;
+                            var HIS_IP_Current_Refund = response[i].HIS_IP_Current_Refund;
+                            TotalPageCount = response[0].TotalPageCount;
+                            TotalRecordCount = response[0].TotalRecordCount;
+                            html += "<tr onclick='SelectedIPRefundBillNo(this);' >";
+                          
+                            html += " <td >" + SNO + "</td>";//0
+                            html += " <td >" + HIS_IP_Final_PatID + "</td>";//1
+                            html += "<td >" + PatinetName + "</td>";//2
+                            html += "<td style='display:none;'>" + HIS_IP_FinalTransID + "</td>";//3
+                            html += "<td >" + HIS_IP_Final_BillID + "</td>";//4
+                            html += "<td >" + HIS_IP_CreateDTtm + "</td>";//5
+                            html += "<td style='display:none;'>" + HIS_IP_Final_Amount + "</td>";//6
+                            html += "<td>" + HIS_IP_Current_Refund + "</td>";//7
+           
+                            html += "</tr>";
+                            $("#tblPagenation tbody").empty();
+                            var pageHtml = "";
+                            pageHtml += "<tr>";
+                            pageHtml += "<td style='border: none;width: 1%;'><img src='" + rootUrl + "/Images/Chevron-Arrow-Left--Streamline-Plump.png'  onclick='return RefundPreviousClick()' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+                            pageHtml += "<td style='border: none;width:4%;' ><input style='width: 100%;height: 100%;margin: 0px;' value=" + pageIndex + "  type=\"Text\" onchange='RefundPagerClick(this)' class='form-control' onkeypress='return isNumberKey(event)'/></td>";
+                            pageHtml += "<td style='border: none;width:4%;'>of " + TotalPageCount + "</td>";
+                            pageHtml += "<td style='border: none;width: 10%;'><img src='" + rootUrl + "/Images/Chevron-Arrow-Right--Streamline-Plump.png'  onclick='return RefundNextClick(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+                            pageHtml += "<td style='color: #007bff;text-align: center;display:none;'>" + TotalPageCount + "</td>";
+                            pageHtml += "</tr>";
+                            $("#tblPagenation tbody").append(pageHtml);
+                        }
+                    }
+                    else if (response == '' || response == null) {
+                        $('#tblIpRefund tbody').empty();
+                        html += "<tr>";
+                        html += "<td style='text-align:center;' colspan='5'>No Records Found</td>";
+                        html += "</tr>";
+                    }
+                    $('#tblIpRefund tbody').html(html);
+                }
+                else {
+                    $('#tblIpRefund tbody').empty();
+                    html += "<tr>";
+                    html += "<td style='text-align:center;' colspan='10'>No Records Found</td>";
+                    html += "</tr>";
+                    $('#tblIpRefund tbody').html(html);
+                }
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return false;
+    }
+    
+    function SelectedIPRefundBillNo(SelectedRow) {
+
+        var Refund = parseFloat(SelectedRow.cells[6].innerHTML);
+        sessionStorage.setItem("PatientID", SelectedRow.cells[1].innerHTML);
+        sessionStorage.setItem("FirstName", SelectedRow.cells[2].innerHTML);
+        sessionStorage.setItem("OrderID", SelectedRow.cells[3].innerHTML);
+        sessionStorage.setItem("OrderDate", SelectedRow.cells[5].innerHTML);
+        sessionStorage.setItem("Refund", SelectedRow.cells[7].innerHTML);
+        sessionStorage.setItem("PatOrderID", SelectedRow.cells[4].innerHTML);
+        openIPRefundOrderEntry();
+    }
+     function openIPRefundOrderEntry() {
+       var url = '@Url.Action("IPPatientRefund", "Due")';
+        window.location.href = url;
+        win.focus();
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+    function RefundDatefilter() {
+        var f = document.getElementById("drpRefunddays");
+        var RefundDatefilter = f.options[f.selectedIndex].text;
+        var today = new Date();
+        var currentyear = today.getFullYear();
+
+        if (RefundDatefilter == "Today") {
+
+            $("#txtRefundFromdate").datepicker('setDate', new Date(currentyear, today.getMonth(), today.getDate()));
+            $("#txtRefundTodate").datepicker('setDate', new Date(currentyear, today.getMonth(), today.getDate()));
+        }
+
+        if (RefundDatefilter == "2 Days") {
+
+            $("#txtRefundFromdate").datepicker('setDate', new Date(currentyear, today.getMonth(), today.getDate() - 2));
+            $("#txtRefundTodate").datepicker('setDate', new Date(currentyear, today.getMonth(), today.getDate() - 0));
+        }
+
+        if (RefundDatefilter == "7 Days") {
+
+            $("#txtRefundFromdate").datepicker('setDate', new Date(currentyear, today.getMonth(), today.getDate() - 7));
+            $("#txtRefundTodate").datepicker('setDate', new Date(currentyear, today.getMonth(), today.getDate() - 0));
+        }
+             BindRefundFiltertable();
+
+    }
+</script>
+
+
+<div class="panel panel-default DivBox">
+    <br/>
+    <div class="d-flex flex-wrap align-item-center justify-content-between shadow-lg p-3 mb-4 bg-body rounded">
+        <div class="d-flex">
+            <label class="mr-2">From:</label>
+            <input type="text" id="txtRefundFromdate" onchange="BindRefundFiltertable();" class="form-control field" style="height:38px" placeholder="DD/MM/YYYY" />
+            </div>
+        <div class="d-flex">
+            <label class ="mr-2">
+                To:</label>
+            <input type="text" id="txtRefundTodate" onchange="BindRefundFiltertable();" class="form-control field " style="height:38px"  placeholder="DD/MM/YYYY" />
+            </div>
+        <div class="d-flex">
+            <input type="text" id="txtRefundSearch" onkeyup="OnkeyorderrefundSearch();" class="form-control field " style="height:38px" placeholder="Search" />
+            </div>
+        <div style="display:none">
+            <select class="form-control field " id="drpRefunddays" style="width:100px;" onchange="RefundDatefilter();">
+                    <option value="today">Today</option>
+                    <option value="2">2 Days</option>
+                    <option value="7">7 Days</option>
+            </select>
+        </div>
+        <div >
+            <select class="form-control field" id="drpRefundpatienttype" onchange="OnkeyorderrefundSearch();">
+                    <option>OP</option>
+                    <option>IP</option>
+                </select>
+        </div>
+    @*     <div class="d-flex">
+            <label class="mr-2" style="white-space: nowrap;">Display Row:</label>
+                <select id="drpRefundrowcount" class="form-control field p-1"  onchange="BindRefundFiltertable();">
+                    <option>10</option>
+                    <option>20</option>
+                    <option>30</option>
+                    <option>40</option>
+                </select>
+            </div>
+        </div> *@
+    <section   id="tblRefund" class=" table-responsive shadow-lg p-3 mb-4 bg-white rounded">
+        <table class="table table-hover table-wrap">
+            <thead>
+                <tr>
+                   
+                    <th>UHID</th>
+                    <th >Patient Name</th>
+                    <th >Type</th>
+                    <th >Order ID</th>
+                    <th >Invoice Date</th>
+                  
+                    <th >Refund</th>
+                    
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+        </section>
+    <section id="tblIpRefund" class=" table-responsive shadow-lg p-3 mb-4 bg-white rounded ">
+        <table class="table table-hover table-wrap">
+            <thead>
+                <tr >
+                    <th >S.No</th>
+          
+                    <th >UHID</th>
+                    <th >Patient Name</th>
+                    <th >Order ID</th>
+                    <th >Invoice Date</th>
+            
+                    <th >Refund</th>
+               
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+        </section>
+        <div class="d-flex align-items-center gap-2">
+            <div>Rows per page</div>
+            <div class="col-2">
+                <select id="drpRefundrowcount" class="form-control form-control-sm" onchange="BindRefundFiltertable();" style="cursor:pointer;width: auto;">
+                    <option>10</option>
+                    <option>20</option>
+                    <option>30</option>
+                    <option>40</option>
+                </select>
+            </div>
+            <div>
+                <table id="tblPagenation" style="cursor:pointer;">
+                    <tbody></tbody>
+                </table>
+                <input type="hidden" id="hfCurrentPageIndex" name="currentPageIndex" class="form-control" />
+            </div>
+        </div>
+</div>
+

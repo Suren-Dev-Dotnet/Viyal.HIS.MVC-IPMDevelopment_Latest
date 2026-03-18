@@ -1,0 +1,164 @@
+﻿@using Viyal.HIS.Resource;
+<script type="text/javascript">
+
+    $(document).ready(function () {
+        var today = new Date();
+        var currentyear = today.getFullYear();
+        var onetwentyyearback = currentyear - 120;
+        var daterange = onetwentyyearback + ':' + currentyear;
+        $('#txtEditFromDate').datepicker({
+            changeMonth: true,
+            changeYear: true,
+            yearRange: daterange,
+            dateFormat: 'dd/mm/yy',
+            endDate: "today",
+            maxDate: today,
+        });
+        $('#txtEditToDate').datepicker({
+            changeMonth: true,
+            changeYear: true,
+            yearRange: daterange,
+            dateFormat: 'dd/mm/yy',
+            endDate: "today",
+            maxDate: today,
+        });
+        $("#txtEditFromDate").datepicker('setDate', new Date());
+        $("#txtEditToDate").datepicker('setDate', new Date());
+    });
+    function BindOrderEdit() {
+        var StartDate = $("#txtEditFromDate").val();
+        var EndDate = $("#txtEditToDate").val();
+        $.ajax({
+            url: "/Order/GetOrderByEdit",
+            type: "GET",
+            dataType: "json",
+            data: {
+                FromDate: StartDate,
+                ToDate: EndDate
+            },
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                var html = "";
+                if (response.length > 0) {
+                    $('#tblIOrderEdit tbody').empty();
+                    for (var i = 0; i < response.length; i++) {
+                        var SNO = i + 1;
+                        var OrderPatID = response[i].OrderPatID;
+                        var PatName = response[i].PatName;
+                        var PatOrderID = response[i].PatOrderID;
+                        var Ord_Grandtotal = response[i].Ord_Grandtotal;
+                        var RECIEVEDAMT = response[i].RECIEVEDAMT;
+                        var CreateDt = response[i].CreateDt;
+                        var OrderID = response[i].OrderID;
+                        html += "<tr style='cursor:pointer;' onclick='OnSelectOrderEdit(this);'>";
+                        html += "<td>" + SNO + "</td>"; //0
+                        html += "<td>" + OrderPatID + "</td>"; //1
+                        html += "<td>" + PatName + "</td>"; //2
+                        html += "<td>" + PatOrderID + "</td>"; //3
+                        html += "<td>" + CreateDt + "</td>"; //4
+                        html += "<td style='text-align:right;'>" + Ord_Grandtotal + "</td>"; //5
+                        html += "<td style='text-align:right;'>" + RECIEVEDAMT + "</td>"; //6
+                        html += "<td style='display:none;'>" + OrderID + "</td>"; //7
+                    }
+                    $('#tblIOrderEdit tbody').html(html);
+                }
+                else {
+                    $('#tblIOrderEdit tbody').empty();
+                }
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function OnSelectOrderEdit(selectedrow) {
+        var row = selectedrow;
+         var ORderNo = row.cells[7].innerHTML;
+         var PatientID = row.cells[1].innerHTML;
+         var PatName = row.cells[2].innerHTML;
+         var BillNo = row.cells[3].innerHTML;
+         sessionStorage.setItem("OrderNo", ORderNo);
+         sessionStorage.setItem("PatID", PatientID);
+         sessionStorage.setItem("PatName", PatName);
+         sessionStorage.setItem("BillNo", BillNo);
+         OpenYesNo();
+    }
+    function openFinalbillEditEntry() {
+       var url = '@Url.Action("OPOrderEdit", "OPOrderEdit")';
+        window.location.href = url;
+        win.focus();
+    }
+    function OpenYesNo() {
+        $("#ModalAdd").dialog(
+            {
+                title: "Disclaimer",
+                width: 400,
+                height: 300,
+                modal: true,
+                buttons: {
+                    "YES": function () {
+                        openFinalbillEditEntry();
+                    },
+                    "NO": function () {
+                        $("#ModalAdd").dialog("close");
+                    }
+                }
+            });
+    }
+</script>
+<div class="col-xs-12 col-sm-12 col-md-12">
+    <div class="row">
+        <div class="col-xs-3 col-sm-3 col-md-3">
+            <div class="form-group">
+                <label>
+                    From Date
+                </label>
+                <input type="text" id="txtEditFromDate" placeholder="From Date" class="form-control" autocomplete="off" onchange="BindOrderEdit();" />
+            </div>
+        </div>
+        <div class="col-xs-3 col-sm-3 col-md-3">
+            <div class="form-group">
+                <label>
+                    To Date
+                </label>
+                <input type="text" id="txtEditToDate" placeholder="To Date" class="form-control" autocomplete="off" onchange="BindOrderEdit();" />
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-xs-12 col-sm-12 col-md-12">
+            <table id="tblIOrderEdit">
+                <thead>
+                    <tr class="head">
+                        <th style="width:5%">S.No</th>
+                        <th style="width:5%">UHID</th>
+                        <th style="width:7%">PATIENT NAME</th>
+                        <th style="width:5%">BILL NO</th>
+                        <th style="width:5%">INV DATE</th>
+                        <th style="width:5%">INV VALUE</th>
+                        <th style="width:5%">COLLECTED AMT</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<div id="ModalAdd" style="display: none; width: 600px;font-family:'Microsoft Sans Serif'; font-size: small;">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                <div class="panel-body">
+                    <div class="row">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <div class="row" style="border:1px solid;">
+                                <div class="col-xs-12 col-sm-12 col-md-12" style="font-family:sans-serif;font-size:12px;">
+                                    Disclaimer: We understand that you have chosen to amend the invoice for a legitimate purpose only. You very well understand that this may affect the quality and genuineness of the data. You understand the risk, loss and legal action may warrant on using this edit function. By amending this you are liable for all actions follow on omission and commissions and indemnify  @BusinessResource.Entity_Name   from any responsibilities, liabilities and legal actions.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

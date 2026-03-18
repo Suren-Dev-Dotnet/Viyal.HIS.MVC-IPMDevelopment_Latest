@@ -1,0 +1,2376 @@
+﻿@using Viyal.HIS.Resource;
+@{
+    ViewData["Title"] = "LoginUser";
+}
+@using Syncfusion.EJ2.Navigations;
+<link href="~/AutoComplete/jquery-ui_1.11.4.css" rel="stylesheet" />
+<script src="~/AutoComplete/jquery-1.10.2.js"></script>
+<script src="~/AutoComplete/jquery-ui_1.11.4.js"></script>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        var tabObj = new ej.navigations.Tab({
+            heightAdjustMode: "Auto"
+        });
+        tabObj.appendTo('#wholetabs');
+        GetHospitalName();
+
+         $("#drpOTSRole").hide();
+          $("#labelOTSRole").hide();
+         $("#drpOTSRole1, #labelmodifyOTSRole").hide();
+
+
+        Rolebind();
+        Departmentbind();
+        Specialitybind();
+        UserTypebind();
+        Hospitalbind();
+        Doctorbind();
+        RoleModifybind();
+        Departmentmodifybind();
+        SpecialityModifybind();
+        UserTypeModifybind();
+        HospitalModifybind();
+        DoctorModifybind();
+        onChangeOTSRole1();
+        onChangeOTSRole3();
+
+        OTSRoleuserdetails();
+       
+    });
+
+
+
+    function OTSRoleuserdetails() {
+        try { //var userid = $("#txtuserid").val();
+            $.ajax({
+                url: rootUrl + "/api/LabSetupApi/OTSRoleNameuserdetails",
+                //url: rootUrl + "/api/LabSetupApi/OTSRoleNameuserdetails/?UserID=" + userid,
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    if (response && response.UserSeqid) {
+                        console.log(response.UserSeqid);
+                    } else {
+                        console.log("No UserSeqid found in the response.");
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error occurred: ", status, error);
+                }
+            });
+        } catch (e) {
+            console.error("An exception occurred: ", e);
+        }
+    }
+
+
+      function AddOTSRolePopup() {
+        $('#modal-AddOTSRoleName').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+    }
+
+
+      function UpdateOTSRolePopup() {
+        $('#modal-UpdateOTSRoleName').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+    }
+
+
+        function CancelOTSRole() {
+        $('#txtOTSRoleName').val('');
+        $('#txtUpdateOTSRoleName').val('');
+    }
+
+
+
+    function SaveOTSRole() {
+        var OTSRoleName = $("#txtOTSRoleName").val();
+        if (OTSRoleName.length > 0) {
+            var sendJsonData = {
+                RoleName: $("#txtOTSRoleName").val(),
+                IsActive: true,
+                HospitalID: 0
+            };
+            $.ajax({
+                url: "/api/LabSetupApi/OTSRoleName",
+                type: 'POST',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    if (response === 'OTS Role Name Already Exists')
+                        $('#modal-AddOTSRoleName').modal('show');
+                    else {
+                        $('#modal-AddOTSRoleName').modal('hide');
+                        $("#txtOTSRoleName").val('');
+                        //GetServiceCategoryName();
+                    }
+                    alert(response);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+
+
+
+    //OTS dropdown work
+
+        function onChangeOTSRole1() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetAllRoleName",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#drpOTSRole').empty();
+                      $("#drpOTSRole").append($("<option></option>").val(0).html('-Select-'));
+
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var SeqId = response[PCHeader].SeqId;
+                        var RoleName = response[PCHeader].RoleName;
+                        $('#drpOTSRole')
+                            .append($("<option></option>").val(SeqId).text(RoleName));
+                    }
+                }
+                onChangeOTSRole();
+               // GetAllServiceMasterByHospitalID();
+            }
+        });
+    }
+
+
+     function onChangeOTSRole() {
+        var OTSRoleName = $('#drpOTSRole :selected').text();
+
+     }
+
+
+    function onChangeOTSRole3() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetAllRoleName1",
+            type: "GET",
+            dataType: "json",
+             async: true,
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#drpOTSRole1').empty();
+                      $("#drpOTSRole1").append($("<option></option>").val(0).html('-Select-'));
+
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var SeqId = response[PCHeader].SeqId;
+                        var RoleName = response[PCHeader].RoleName;
+                        $('#drpOTSRole1').append($("<option></option>").val(SeqId).text(RoleName));
+                       
+                    }
+                }
+                onChangeOTSRole2();               
+            }
+        });
+    }
+
+
+     function onChangeOTSRole2() {
+        var OTSRoleName = $('#drpOTSRole1 :selected').text();       
+
+     }
+
+
+
+    function GetHospitalName() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetHospitalname",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (response) {
+                    var data = response;
+                    if (data[0].HospitalMobileNo != 0 && data[0].Cityid != 0 && data[0].Countryid != 0 && data[0].Pin != "") {
+                    }
+                    else {
+                        var alerttxt = "You are not Update Hospital Master.Please Update Using \n";
+                        alerttxt += "Setup -> Hospital Master";
+                        alert(alerttxt);
+                    }
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+
+    function CheckExistusername() {
+        try {
+            var username = $("#txtusername").val();
+            if (username == '')
+                alert('Please Enter User Name');
+            else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/CheckLoginUsername/?UserName=" + username,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data == 'success') {
+                            alert('User Name Exist.Please Enter Other User Name');
+                            $("#txtusername").val('');
+                            $("#txtusername").focus();
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+        }
+        catch (e) {
+        }
+    }
+    function CheckExistUserid() {
+        try {
+            var userid = $("#txtuserid").val();
+            if (userid == '')
+                alert('Please Enter User Id');
+            else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/CheckLoginUserid/?UserID=" + userid,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data == 'success') {
+                            alert('User Id Exist.Please Enter Other User Id');
+                            $("#txtuserid").val('');
+                            $("#txtuserid").focus();
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+        }
+        catch (e) {
+        }
+    }
+    function Checkconfirmpwd() {
+        try {
+            var Pwd = $("#txtpassword").val();
+            var ConfirmPwd = $("#txtcnfpwd").val();
+            if (Pwd == '') {
+                alert('Please Enter Password First');
+                $("#txtcnfpwd").val('');
+            }
+            else {
+                if (Pwd != ConfirmPwd) {
+                    alert('Password Not Match.Please Enter Correct Password');
+                    $("#txtcnfpwd").val('');
+                }
+            }
+        }
+        catch (e) {
+        }
+    }
+    function CheckPwd() {
+        try {
+            var Pwd = $("#txtpassword").val();
+            var ConfirmPwd = $("#txtcnfpwd").val();
+            if (ConfirmPwd == '')
+                return;
+            else {
+                if (Pwd != ConfirmPwd) {
+                    alert('Password Not Match.Please Enter Correct Password');
+                    $("#txtpassword").val('');
+                }
+            }
+        }
+        catch (e) {
+        }
+    }
+
+    //correct code
+    // function Rolebind() {
+    //     try {
+    //         $.ajax({
+    //             type: "GET",
+    //             url: rootUrl + "/api/UserRoleApi/GetRoles",
+    //             contentType: "application/json; charset=utf-8",
+    //             dataType: "json",
+    //             async: true,
+    //             success: function (data) {
+    //                 $("#drproleselect").empty();
+    //                 $("#drproleselect").append($("<option></option>").val(0).html('-Select-'));
+    //                 $.each(data, function (key, value) {
+    //                     $("#drproleselect").append($("<option></option>").val(value.Roleseqid).html(value.Rolename));
+                        
+    //                     // var Rolename = value.Rolename;
+    //                     // RolebindwithOTROle(Rolename);
+    //                 });
+    //             },
+    //             failure: function (response) {
+    //             },
+    //             error: function (response) {
+    //             }
+    //         });
+    //     }
+    //     catch (e) {
+    //     }
+    // }
+
+
+
+
+
+
+    
+    function Rolebind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/UserRoleApi/GetRoles",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    var $roleSelect = $("#drproleselect");
+                    $roleSelect.empty();
+                    $roleSelect.append($("<option></option>").val(0).html('-Select-'));
+
+                    var hospitalID = data.length > 0 ? data[0].HospitalID : null;
+
+                    //var Roleseqid = data.length > 0 ? data[0].Roleseqid : null;
+                        
+                    $.each(data, function (key, value) {
+                        $roleSelect.append($("<option></option>").val(value.Roleseqid).html(value.Rolename));
+                    });
+
+                    // Attach change event after populating dropdown
+                    $roleSelect.off("change").on("change", function () {
+                        var selectedRole = $(this).find("option:selected").text();
+                        if (selectedRole !== "-Select-") {
+                           // RolebindwithOTROle(selectedRole);
+                           
+                          RolebindwithOTROle(selectedRole, hospitalID);
+
+                             //RolebindwithOTROle(selectedRole, Roleseqid);
+
+
+
+                        } else {
+                            $("#drpOTSRole").hide();
+                        }
+                    });
+                },
+                error: function (response) {
+                    console.log("Error in Rolebind: ", response);
+                }
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+    function RolebindwithOTROle(Rolename,HospitalID) 
+     //function RolebindwithOTROle(Rolename,Roleseqid)
+     {
+        try {
+            //var HospitalID = 0;
+
+            $.ajax({
+                type: 'GET',
+                // url: rootUrl + "/api/UserRoleApi/GetRoleswithOTName?Rolename=" + encodeURIComponent(Rolename),
+                url: rootUrl + "/api/UserRoleApi/GetRoleswithOTName?Rolename=" + encodeURIComponent(Rolename) + "&HospitalID=" + HospitalID ,
+                //url: rootUrl + "/api/UserRoleApi/GetRoleswithOTName?Rolename=" + encodeURIComponent(Rolename) + "&Roleseqid=" + Roleseqid ,
+
+                // type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    if (response.length > 0) {
+                           //var roleExists = response.some(role => role.Rolename === Rolename && role.IsActive === true && role.MenuName === 'Operation Theatre');
+
+                            var roleExists = response.some(role => role.Rolename == Rolename && role.IsActive == true 
+                                && role.MenuName == 'Operation Theatre' && role.HospitalID == HospitalID );
+                            
+                                // var roleExists = response.some(role => role.Rolename == Rolename && role.IsActive == true
+                            //     && role.MenuName == 'Operation Theatre' && role.Roleseqid == Roleseqid );
+
+
+                    if (roleExists) {
+                        $("#drpOTSRole").show();
+                        $("#labelOTSRole").show();
+                    } else {
+                        $("#drpOTSRole").hide();
+                        $("#labelOTSRole").hide();
+                    }
+
+                    } else {
+                        $("#drpOTSRole").hide();
+                         $("#labelOTSRole").hide();
+                    }
+                },
+                error: function (response) {
+                    console.log("Error in RolebindwithOTROle: ", response);
+                }
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+
+    function Departmentbind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetDepartment",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpdepartment").empty();
+                    $("#drpdepartment").append($("<option></option>").val(0).html('-Select-'));
+                    $.each(data, function (key, value) {
+                        $("#drpdepartment").append($("<option></option>").val(value.DeptSeqID).html(value.DepartmentName));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function Doctorbind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetDoctors",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpdoctor").empty();
+                    $("#drpdoctor").append($("<option></option>").val(0).html('-Select-'));
+                    if (data.length == 0) {
+                        var alerttxt = "Please Create at least one doctor in the Doctor master \n";
+                        alerttxt += "Setup -> Doctor Master";
+                        alert(alerttxt);
+                    }
+                    $.each(data, function (key, value) {
+                        $("#drpdoctor").append($("<option></option>").val(value.DoctorSeqID).html(value.DoctorName));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function Specialitybind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetSpeciality",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpspeciality").empty();
+                    $("#drpspeciality").append($("<option></option>").val(0).html('-Select-'));
+                    $.each(data, function (key, value) {
+                        $("#drpspeciality").append($("<option></option>").val(value.SpecialityID).html(value.Speciality_Name));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function UserTypebind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetUserType",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpdtype").empty();
+                    $("#drpdtype").append($("<option></option>").val(0).html('-Select-'));
+                    $.each(data, function (key, value) {
+                        $("#drpdtype").append($("<option></option>").val(value.Type_Seqid).html(value.Type_Name));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function Hospitalbind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/UserRoleApi/GetHospitals",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drphospital").empty();
+                    //$("#drphospital").append($("<option></option>").val(0).html('-Select-'));
+                    $.each(data, function (key, value) {
+                        $("#drphospital").append($("<option></option>").val(value.HospitalID).html(value.HospitalName));
+                        Clinicbind(value.HospitalID);
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function Clinicbind(Hosid) {
+        try {
+            //var e = document.getElementById("drphospital");
+            //var Hosid = e.options[e.selectedIndex].value;
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetClinic/?hospitalid=" + Hosid,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpdclinic").empty();
+                    $("#drpdclinic").append($("<option></option>").val(0).html('-Select-'));
+                    $.each(data, function (key, value) {
+                        $("#drpdclinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function hospital_change() {
+        try {
+            Clinicbind();
+        }
+        catch (e) {
+        }
+    }
+    function ValidateEmail() {
+        try {
+            var email = document.getElementById("txtuserid").value;
+            var expr = /^([\w-\.]+)@@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.)|(([\w-]+\.)+))([a-zA-Z]{2,4}|[0-9]{1,3})(\]?)$/;
+            if (!expr.test(email)) {
+                alert("Invalid email address.");
+                $("#txtuserid").val('');
+                $("#txtuserid").focus();
+                return;
+            }
+            //$.ajax({
+            //    type: "GET",
+            //    url: rootUrl + "/api/Patient/Checkemail?useremail=" + email,
+            //    contentType: "application/json; charset=utf-8",
+            //    dataType: "json",
+            //    async: true,
+            //    success: function (response) {
+            //        var data = response;
+            //        if (data == 'success') {
+            //            alert('Email already Exist.!');
+            //            $("#txtuserid").focus();
+            //            $("#txtuserid").val('');
+            //        }
+            //    },
+            //    failure: function (response) {
+            //    },
+            //    error: function (response) {
+            //    }
+            //});
+        }
+        catch (e) {
+        }
+    }
+    var a = "";
+    function getBase64(file) {
+        var readers = new FileReader();
+        readers.readAsDataURL(file);
+        readers.onload = function (e) {
+            $('#cht').val(e.target.result);
+            var aaa = $('#cht').val().split('base64,');
+            $('#cht').val(aaa[1]);
+            return true;
+
+        };
+        reader.onerror = function (error) {
+            console.log('Error: ', error);
+        };
+
+    }
+    //$("#UserSignature").on('change', function() {
+    //getBase64(this);
+
+    //});
+
+    function SaveCheckSignature() {
+        var reader = new FileReader();
+        var selectedFile = document.querySelector('#UserSignature').files[0];
+        var bytes = []
+        reader.onload = function () {
+            var comma = this.result.indexOf(',');
+            var base64 = this.result.substr(comma + 1);
+            /*bytes = System.Convert.FromBase64String(base64);*/
+            sessionStorage.setItem('base64', base64);
+            console.log(base64);
+        }
+        reader.readAsDataURL(selectedFile);
+    }
+
+    function UpdateCheckSignature() {
+        var reader = new FileReader();
+        var selectedFile = document.querySelector('#UserSignatures').files[0];
+        var bytes = []
+        reader.onload = function () {
+            var comma = this.result.indexOf(',');
+            var base64 = this.result.substr(comma + 1);
+            /*bytes = System.Convert.FromBase64String(base64);*/
+            sessionStorage.setItem('base64', base64);
+            console.log(base64);
+        }
+        reader.readAsDataURL(selectedFile);
+    }
+    //document.getElementById('UserSignature').addEventListener('change', function () {
+
+    //    var reader = new FileReader();
+    //    var selectedFile = this.files[0];
+
+    //    reader.onload = function () {
+    //        var comma = this.result.indexOf(',');
+    //        var base64 = this.result.substr(comma + 1);
+    //        console.log(base64);
+    //    }
+    //    reader.readAsDataURL(selectedFile);
+    //}, false);
+    function SaveClick() {
+        try {
+            $('#btnsave').prop("disabled",true);
+            var file = document.querySelector('#UserSignature').files[0];
+            var Signature = sessionStorage.getItem('base64');
+            /*var signature =  $('#cht').val();*/
+            var Username = $("#txtusername").val();
+            var Userid = $("#txtuserid").val();
+            //if (CheckExistUserid()) {
+            //    alert('Enter');
+            //}
+            //else
+            //    alert('Not in');
+            $('#btnsave').prop("disabled", false);
+            var Password = $("#txtpassword").val();
+            var Cnfpwd = $("#txtcnfpwd").val();
+            var e = document.getElementById("drproleselect");
+            var roleid = e.options[e.selectedIndex].value;
+            var rolename = e.options[e.selectedIndex].text;
+
+            var f = document.getElementById("drpdepartment");
+            var deptid = f.options[f.selectedIndex].value;
+            var deptname = f.options[f.selectedIndex].text;
+
+            var g = document.getElementById("drpspeciality");
+            var specid = g.options[g.selectedIndex].value;
+            var specname = g.options[g.selectedIndex].text;
+
+            var i = document.getElementById("drpdtype");
+            var usertypeid = i.options[i.selectedIndex].value;
+            var usertypename = i.options[i.selectedIndex].text;
+
+            var j = document.getElementById("drphospital");
+            var hosid = j.options[j.selectedIndex].value;
+            var hosname = j.options[j.selectedIndex].text;
+
+            var k = document.getElementById("drpdclinic");
+            var clinicid = k.options[k.selectedIndex].value;
+
+            var l = document.getElementById("drpdoctor");
+            var Doctorid = l.options[l.selectedIndex].value;
+            var Doctorname = l.options[l.selectedIndex].text;
+
+             var M = document.getElementById("drpOTSRole");
+            // var OTSRoleID = M.options[M.selectedIndex].value;
+            // var OTSRoleName = M.options[M.selectedIndex].text;
+            
+            var OTSRoleID = M?.options[M.selectedIndex]?.value || null;
+            var OTSRoleName = M?.options[M.selectedIndex]?.text || null;
+
+
+            if (specname == '-Select-')
+                specname = null;
+
+            var Email = $("#txtemail").val();
+            var Mobno = $("#txtmobno").val();
+            if (Username == '')
+                alert('Please Enter User Name');
+            else if (Userid == '')
+                alert('Please Enter User Id');
+            //else if (Password == '')
+            //    alert('Please Enter Password');
+            //else if (Cnfpwd == '')
+            //    alert('Please Enter Conform Password');
+            else if (rolename == '-Select-')
+                alert('Please Enter Role Name');
+            //else if (deptname == '-Select-')
+            //    alert('Please Enter Department Name');
+            //else if (specname == '-Select-')
+            //    alert('Please Enter Speciality Name');
+            //else if (usertypename == '-Select-')
+            //    alert('Please Enter User Type Name');
+            else if (hosname == '-Select-')
+                alert('Please Enter Hospital Name');
+            //else if (Doctorname == '-Select-')
+            //    alert('Please Enter Doctor Name');
+            else if (Mobno == '')
+                alert('Please Enter Mobile Number');
+            else {
+                var Login = new Object();
+                Login.UserName = Username;
+                Login.Userid = Userid;
+                Login.Password = Password;
+                Login.RoleID = parseInt(roleid);
+                Login.DoctorID = 0;
+                Login.DepartmentID = parseInt(deptid);
+                Login.SpecialityID = parseInt(specid);
+                Login.UserType = 2;
+                Login.HospitalID = parseInt(hosid);
+                Login.ClinicID = parseInt(clinicid);
+                Login.ForgotPwdEmail = Email;
+                Login.MobileNumber = parseInt(Mobno);
+                Login.Signature = Signature;
+                Login.IsActive = true;
+                //Login.OTSRoleID = parseInt(OTSRoleID);
+
+                Login.OTSRoleID = OTSRoleID ? parseInt(OTSRoleID) : null;
+                //console.log(Login);
+                $.ajax({
+                    url: "/User/InsertNewUser",
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    data: JSON.stringify(Login),
+                    dataType: 'json',
+                    success: function (data) {
+                        if (data == true) {
+                            Clear();
+                            alert('@ErrorResource.Login_User_CountExceed');
+                        }
+                        else
+                            alert('@string.Format(@ErrorResource.Login_User_CountExceed, BusinessResource.Entity_Name)');
+                    },
+                    failure: function (response) {
+                        alert(response);
+                    },
+                    error: function (response) {
+                        alert(response);
+                    }
+                });
+            }
+        }
+        catch (e) {
+        }
+    }
+    function Clear() {
+        try {
+            Rolebind();
+            Departmentbind();
+            Specialitybind();
+            UserTypebind();
+            Hospitalbind();
+            Doctorbind();
+            $("#txtusername").val('');
+            $("#txtuserid").val('');
+            $("#txtpassword").val('');
+            $("#txtcnfpwd").val('');
+            $("#txtemail").val('');
+            $("#txtmobno").val('');
+            $("#drproleselect")[0].selectedIndex = 0;
+            $("#drpdepartment")[0].selectedIndex = 0;
+            $("#drpspeciality")[0].selectedIndex = 0;
+            $("#drpdtype")[0].selectedIndex = 0;
+            $("#drphospital")[0].selectedIndex = 0;
+            $("#drpdclinic")[0].selectedIndex = 0;
+            $("#drpdoctor")[0].selectedIndex = 0;
+        }
+        catch (e) {
+        }
+    }
+    function Cancelclick() {
+        try {
+            window.location.href = "/User/LoginUser";
+        }
+        catch (e) {
+        }
+    }
+    function ValidateEmailMod() {
+        try {
+            var email = document.getElementById("txtemailmod").value;
+            var expr = /^([\w-\.]+)@@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.)|(([\w-]+\.)+))([a-zA-Z]{2,4}|[0-9]{1,3})(\]?)$/;
+            if (!expr.test(email)) {
+                alert("Invalid email address.");
+                $("#txtemailmod").val('');
+                return;
+            }
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/Checkemail?useremail=" + email,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (response) {
+                    var data = response;
+                    if (data == 'success') {
+                        alert('Email already Exist.!');
+                        $("#txtemailmod").focus();
+                        $("#txtemailmod").val('');
+                    }
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function RoleModifybind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/UserRoleApi/GetRoles",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    if (data.length > 0) {
+                        $("#drprolemodify").empty();
+                        $("#drprolemodify").append($("<option></option>").val(0).html('-Select-'));
+                        $.each(data, function (key, value) {
+                            $("#drprolemodify").append($("<option></option>").val(value.Roleseqid).html(value.Rolename));
+                        });
+                    }
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    // function UseridModifybind() {
+    //     try {
+    //         var e = document.getElementById("drprolemodify");
+    //         var roleid = e.options[e.selectedIndex].value;
+    //         var rolevalue = e.options[e.selectedIndex].text;
+    //         $.ajax({
+    //             type: "GET",
+    //             url: rootUrl + "/api/Patient/GetUserid/?Roleid=" + roleid,
+    //             contentType: "application/json; charset=utf-8",
+    //             dataType: "json",
+    //             async: true,
+    //             success: function (data) {
+    //                 setSelectedIndex(document.getElementById("drpdeptmodify"), '-Select-');
+    //                 setSelectedIndex(document.getElementById("drpspecialitymod"), '-Select-');
+    //                 setSelectedIndex(document.getElementById("drpdtypemod"), '-Select-');
+    //                 setSelectedIndex(document.getElementById("drphospitalmod"), '-Select-');
+    //                 setSelectedIndex(document.getElementById("drpdoctormod"), '-Select-');
+    //                 setSelectedIndex(document.getElementById("drpdclinicmod"), '-Select-');
+    //                 setSelectedIndex(document.getElementById("drpOTSRole1"), '-Select-');
+
+    //                 document.getElementById('txtmobnomodify').value = '';
+    //                 if (data.length > 0) {
+    //                     $("#drpuseridmodify").empty();
+    //                     $("#drpuseridmodify").append($("<option></option>").val(0).html('-Select-'));
+    //                     $.each(data, function (key, value) {
+    //                         $("#drpuseridmodify").append($("<option></option>").val(value.UserSeqid).html(value.Userid));
+    //                     });
+    //                 }
+    //                 else {
+    //                     $("#drpuseridmodify").empty();
+    //                     $("#drpuseridmodify").append($("<option></option>").val(0).html('-Select-'));
+    //                     if (rolevalue != '-Select-')
+    //                         alert('No User Name found under this role');
+    //                 }
+
+    //             },
+    //             failure: function (response) {
+    //             },
+    //             error: function (response) {
+    //             }
+    //         });//ModifyRolebindwithOTROle(Rolename,Roleseqid);
+    //     }
+    //     catch (e) {
+    //     }
+    // }
+
+
+
+
+        function UseridModifybind() {
+        try {
+            var e = document.getElementById("drprolemodify");
+            var roleid = e.options[e.selectedIndex].value;
+            var rolevalue = e.options[e.selectedIndex].text;
+
+            var Rolename = rolevalue;
+            var Roleseqid = roleid;
+
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetUserid/?Roleid=" + roleid,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    setSelectedIndex(document.getElementById("drpdeptmodify"), '-Select-');
+                    setSelectedIndex(document.getElementById("drpspecialitymod"), '-Select-');
+                    setSelectedIndex(document.getElementById("drpdtypemod"), '-Select-');
+                    setSelectedIndex(document.getElementById("drphospitalmod"), '-Select-');
+                    setSelectedIndex(document.getElementById("drpdoctormod"), '-Select-');
+                    setSelectedIndex(document.getElementById("drpdclinicmod"), '-Select-');
+                    setSelectedIndex(document.getElementById("drpOTSRole1"), '-Select-');
+
+                    document.getElementById('txtmobnomodify').value = '';
+
+                    $("#drpuseridmodify").empty();
+                    $("#drpuseridmodify").append($("<option></option>").val(0).html('-Select-'));
+
+                    if (data.length > 0) {
+                        $.each(data, function (key, value) {
+                            $("#drpuseridmodify").append($("<option></option>").val(value.UserSeqid).html(value.Userid));
+                        });
+                    } else {
+                        if (rolevalue !== '-Select-') {
+                            alert('No User Name found under this role');
+                        }
+                    }
+
+                    // Call ModifyRolebindwithOTROle after AJAX success
+                    ModifyRolebindwithOTROle(Rolename, Roleseqid);
+                },
+                error: function (response) {
+                    console.error("Error fetching user data:", response);
+                }
+            });
+        } catch (e) {
+            console.error("Error in UseridModifybind:", e);
+        }
+    }
+
+
+
+
+        function ModifyRolebindwithOTROle(Rolename, Roleseqid) {
+        try {
+            $.ajax({
+                type: 'GET',
+                url: rootUrl + "/api/UserRoleApi/GetModifyRoleswithOTName?Rolename=" + encodeURIComponent(Rolename) + "&Roleseqid=" + Roleseqid,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    let roleExists = false; // Ensure roleExists is explicitly defined
+
+                    if (response.length > 0) {
+                        roleExists = response.some(role =>
+                            role.Rolename == Rolename &&
+                            role.IsActive == true &&
+                            role.MenuName == 'Operation Theatre' &&
+                            role.Roleseqid == Roleseqid
+                        );
+                    }
+
+                    // Show or hide elements based on roleExists condition
+                    if (roleExists) {
+                        $("#drpOTSRole1, #labelmodifyOTSRole").show();
+                    } else {
+                        $("#drpOTSRole1, #labelmodifyOTSRole").hide();
+                    }
+                },
+                error: function (response) {
+                    console.error("Error in ModifyRolebindwithOTROle:", response);
+                }
+            });
+        } catch (e) {
+            console.error("Error in ModifyRolebindwithOTROle:", e);
+        }
+    }
+
+
+    function Departmentmodifybind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetDepartment",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpdeptmodify").empty();
+                    $("#drpdeptmodify").append($("<option></option>").val(0).html('-Select-'));
+                    $.each(data, function (key, value) {
+                        $("#drpdeptmodify").append($("<option></option>").val(value.DeptSeqID).html(value.DepartmentName));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function SpecialityModifybind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetSpeciality",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpspecialitymod").empty();
+                    $("#drpspecialitymod").append($("<option></option>").val(0).html('-Select-'));
+                    $.each(data, function (key, value) {
+                        $("#drpspecialitymod").append($("<option></option>").val(value.SpecialityID).html(value.Speciality_Name));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function UserTypeModifybind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetUserType",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpdtypemod").empty();
+                    $("#drpdtypemod").append($("<option></option>").val(0).html('-Select-'));
+                    $.each(data, function (key, value) {
+                        $("#drpdtypemod").append($("<option></option>").val(value.Type_Seqid).html(value.Type_Name));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function HospitalModifybind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/UserRoleApi/GetHospitals",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drphospitalmod").empty();
+                    //$("#drphospitalmod").append($("<option></option>").val(0).html('-Select-'));
+                    $.each(data, function (key, value) {
+                        $("#drphospitalmod").append($("<option></option>").val(value.HospitalID).html(value.HospitalName));
+                        ClinicModifybind(value.HospitalID);
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function DoctorModifybind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetDoctors",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpdoctormod").empty();
+                    $("#drpdoctormod").append($("<option></option>").val(0).html('-Select-'));
+                    $.each(data, function (key, value) {
+                        $("#drpdoctormod").append($("<option></option>").val(value.DoctorSeqID).html(value.DoctorName));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function ClinicModifybind(Hosid) {
+        try {
+            //var e = document.getElementById("drphospitalmod");
+            //var Hosid = e.options[e.selectedIndex].value;
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetClinic/?hospitalid=" + Hosid,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpdclinicmod").empty();
+                    $("#drpdclinicmod").append($("<option></option>").val(0).html('-Select-'));
+                    $.each(data, function (key, value) {
+                        $("#drpdclinicmod").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function UseridchangeModify() {
+        try {
+            var e = document.getElementById("drprolemodify");
+            var roleid = e.options[e.selectedIndex].value;
+            var f = document.getElementById("drpuseridmodify");
+            var userid = f.options[f.selectedIndex].value;
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetuserDetailsByUserid/?Roleid=" + roleid + "&ModUserid=" + userid,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (response) {
+                    var xmlDoc = $.parseXML(response);
+                    var xml = $(xmlDoc);
+                    var BillDetails = xml.find("AllUsers");
+                    if (BillDetails.length > 0) {
+                        $.each(BillDetails, function () {
+                            var Username = ($(this).find("UserName").text());
+                            var Userid = ($(this).find("Userid").text());
+                            var Password = ($(this).find("Password").text());
+                            var Email = ($(this).find("ForgotPwdEmail").text());
+                            var Key = ($(this).find("ActivationKey").text());
+                            var Department = ($(this).find("DepartmentName").text()).trim();
+                            var RoleName = ($(this).find("RoleName").text()).trim();                          
+
+                            var Speciaality = ($(this).find("Speciality_Name").text()).trim();
+                            var UserType = ($(this).find("Type_Name").text()).trim();
+                            var Hospital = ($(this).find("HospitalName").text()).trim();
+                            var Clinicname = ($(this).find("ClinicName").text()).trim();
+                            var Doctorname = ($(this).find("DoctorName").text()).trim();
+                            var Mobilenumber = ($(this).find("MobileNumber").text()).trim();
+                            var IsSuspend = ($(this).find("IsSuspend").text()).trim();
+                            var signature = ($(this).find("SignatureLogo").text());
+                            if (Speciaality == '' || Speciaality == null)
+                                Speciaality = "-Select-";
+                            if (Clinicname == '' || Clinicname == null)
+                                Clinicname = '-Select-';
+                            if (Department == '' || Department == null)
+                                Department == '-Select';
+                            if (Hospital == '' || Hospital == null)
+                                Hospital = '-Select-';
+                            if (Doctorname == '' || Doctorname == null)
+                                Doctorname = '-Select-';
+                            if (UserType == '' || UserType == null)
+                                UserType = '-Select-';
+
+                                if (RoleName == '' || RoleName == null)
+                                RoleName = '-Select-';
+
+                            $("#txtusernamemod").val(Username);
+                            $("#txtemailmod").val(Email);
+                            $("#txtmobnomodify").val(Mobilenumber);
+
+                            setSelectedIndex(document.getElementById("drpdeptmodify"), Department);
+                            setSelectedIndex(document.getElementById("drpspecialitymod"), Speciaality);
+                            setSelectedIndex(document.getElementById("drpdtypemod"), UserType);
+                            setSelectedIndex(document.getElementById("drphospitalmod"), Hospital);
+                            setSelectedIndex(document.getElementById("drpdoctormod"), Doctorname);
+                            setSelectedIndex(document.getElementById("drpdclinicmod"), Clinicname);
+                            setSelectedIndex(document.getElementById("drpOTSRole1"), RoleName);
+                            $("#Imgsigdiv").css("display", "block");
+                            $("#Imgsig").attr("src", "data:image/png;base64," + signature);
+                            if (IsSuspend == "true") {
+                                $("#btnSuspend").prop('hidden', true);
+                                $("#btnRevoke").prop('hidden', false);
+                            }
+                            else if (IsSuspend == "false") {
+                                $("#btnSuspend").prop('hidden', false);
+                                $("#btnRevoke").prop('hidden', true);
+                            }
+                            $("#btnInactive").prop('hidden', false);
+                        });
+                    }
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function setSelectedIndex(s, v) {
+        try {
+            for (var i = 0; i < s.options.length; i++) {
+                if (s.options[i].text == v) {
+                    s.options[i].selected = true;
+                    return;
+                }
+            }
+        }
+        catch (e) {
+        }
+    }
+    function Updatelick() {
+        try {
+            var Username = $("#txtusernamemod").val();
+            var Signature = sessionStorage.getItem('base64');
+           /* var signature = document.getElementById('UserSignatures').value;*/
+            var d = document.getElementById("drpuseridmodify");
+            var UserSeqid = d.options[d.selectedIndex].value;
+            var Userid = d.options[d.selectedIndex].text;
+
+            var e = document.getElementById("drprolemodify");
+            var roleid = e.options[e.selectedIndex].value;
+            var rolename = e.options[e.selectedIndex].text;
+
+            var f = document.getElementById("drpdeptmodify");
+            var deptid = f.options[f.selectedIndex].value;
+            var deptname = f.options[f.selectedIndex].text;
+
+            var g = document.getElementById("drpspecialitymod");
+            var specid = g.options[g.selectedIndex].value;
+            var specname = g.options[g.selectedIndex].text;
+
+            var i = document.getElementById("drpdtypemod");
+            var usertypeid = i.options[i.selectedIndex].value;
+            var usertypename = i.options[i.selectedIndex].text;
+
+            var j = document.getElementById("drphospitalmod");
+            var hosid = j.options[j.selectedIndex].value;
+            var hosname = j.options[j.selectedIndex].text;
+
+            var k = document.getElementById("drpdclinicmod");
+            var clinicid = k.options[k.selectedIndex].value;
+
+            var l = document.getElementById("drpdoctormod");
+            var Doctorid = l.options[l.selectedIndex].value;
+            var Doctorname = l.options[l.selectedIndex].text;
+
+
+             var M = document.getElementById("drpOTSRole1");
+           // var OTSRoleID = M.options[M.selectedIndex].value;
+             //var RoleName = M.options[M.selectedIndex].text;
+             var OTSRoleID = M?.options[M.selectedIndex]?.value || null;            
+             var RoleName = M?.options[M.selectedIndex]?.text || null;
+
+            var Email = $("#txtemailmod").val();
+            var Mobno = $('#txtmobnomodify').val();
+            if (specname == '-Select-')
+                specname = null;
+
+            if (Username == '')
+                alert('Please Enter User Name');
+            else if (UserSeqid == '-Select-')
+                alert('Please Enter User ID');
+            else if (rolename == '-Select-')
+                alert('Please Enter Role Name');
+            //else if (deptname == '-Select-')
+            //    alert('Please Enter Department Name');
+            //else if (specname == '-Select-')
+            //    alert('Please Enter Speciality Name');
+            //else if (usertypename == '-Select-')
+            //    alert('Please Enter User Type Name');
+            else if (hosname == '-Select-')
+                alert('Please Enter Hospital Name');
+            //else if (Doctorname == '-Select-')
+            //    alert('Please Enter Doctor Name');
+            else if (Mobno == '')
+                alert('Please Enter Mobile Number');
+            else {
+                var Login = new Object();
+                Login.UserName = Username;
+                Login.UserSeqid = parseInt(UserSeqid);
+                Login.RoleID = parseInt(roleid);
+                Login.DoctorID = parseInt(Doctorid);
+                Login.DepartmentID = parseInt(deptid);
+                Login.SpecialityID = parseInt(specid);
+                Login.UserType = 2;
+                Login.HospitalID = parseInt(hosid);
+                Login.ClinicID = parseInt(clinicid);
+                Login.ForgotPwdEmail = Email;
+                Login.MobileNumber = parseInt(Mobno);
+                Login.Signature = Signature;
+                Login.IsActive = true;
+                //Login.OTSRoleID = parseInt(OTSRoleID);
+
+                Login.OTSRoleID = OTSRoleID ? parseInt(OTSRoleID) : null;
+                 //OTSRoleID: OTSRoleID ? parseInt(OTSRoleID) : null // Ensure null for blank OTSRoleID
+
+
+                //console.log(Login);
+                $.ajax({
+                    url: "/User/UpdateUser",
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    data: JSON.stringify(Login),
+                    dataType: 'json',
+                    success: function (data) {
+                        if (data != 0) {
+                            alert('Successfully Updated');
+                            Cancelclick();
+                        }
+                        else
+                            alert('Update Failed');
+                    },
+                    failure: function (response) {
+                        alert(response);
+                    },
+                    error: function (response) {
+                        alert(response);
+                    }
+                });
+            }
+        }
+        catch (e) {
+        }
+    }
+    function statusbtnclick() {
+        try {
+            document.getElementById('specialitydialogue').ej2_instances[0].show();
+        }
+        catch (e) {
+
+        }
+    }
+    function CancelAllclick() {
+        try {
+            document.getElementById('specialitydialogue').ej2_instances[0].hide();
+        }
+        catch (e) {
+
+        }
+    }
+    function SpecialityCheck() {
+        try {
+            var specname = $("#txtspeciality").val();
+
+            if (specname == "")
+                alert('Please Enter Speciality Name');
+            else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/CheckSpeciality/?Speciality=" + specname,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data != "" && data != null) {
+                            alert('Speciality Name Already Exist');
+                            $("#txtspeciality").val("");
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+        }
+        catch (e) {
+
+        }
+    }
+    function SpecialitySave() {
+        try {
+            var specname = $("#txtspeciality").val();
+            var desc = $("#txtdescription").val();
+            if (specname == "")
+                alert('Please Enter Speciality Name');
+            else {
+                if (desc == "")
+                    alert('Please Enter Description');
+                else {
+                    var sendJSONData = {
+                        Speciality_Name: specname,
+                        Description: desc
+                    }
+                    $.ajax({
+                        url: "/User/InsertSpeciality",
+                        type: "POST",
+                        contentType: "application/json; charset=utf-8",
+                        data: JSON.stringify(sendJSONData),
+                        dataType: 'json',
+                        success: function (data) {
+                            if (data != 0) {
+                                alert('Successfully Updated');
+                                document.getElementById('specialitydialogue').ej2_instances[0].hide();
+                                SpecialityModifybind();
+                                Specialitybind();
+                            }
+                            else
+                                alert('Update Failed');
+                        },
+                        failure: function (response) {
+                            alert(response);
+                        },
+                        error: function (response) {
+                            alert(response);
+                        }
+                    });
+                }
+            }
+        }
+        catch (e) {
+
+        }
+    }
+    function DoctorChange() {
+        var l = document.getElementById("drpdoctor");
+        var Doctorid = l.options[l.selectedIndex].value;
+        var Doctorname = l.options[l.selectedIndex].text;
+        if (Doctorid !== null) {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/DepartmentByDocId/?DocID=" + Doctorid,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (response) {
+                    setSelectedIndex(document.getElementById("drpdepartment"), response.DepartmentName);
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+    }
+    function DoctorChangeModify() {
+        var l = document.getElementById("drpdoctormod");
+        var Doctorid = l.options[l.selectedIndex].value;
+        var Doctorname = l.options[l.selectedIndex].text;
+        if (Doctorid !== null) {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/DepartmentByDocId/?DocID=" + Doctorid,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (response) {
+                    setSelectedIndex(document.getElementById("drpdeptmodify"), response.DepartmentName);
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+    function onlyNumberKey(evt) {
+        var ASCIICode = (evt.which) ? evt.which : evt.keyCode
+        if (ASCIICode > 31 && (ASCIICode < 48 || ASCIICode > 57))
+            return false;
+        return true;
+    }
+    function SuspendClick(Action) {
+        try {
+            var l = document.getElementById("drpuseridmodify");
+            var UserSeqid = l.options[l.selectedIndex].value;
+            var UserId = l.options[l.selectedIndex].text;
+            var Username = $("#txtusernamemod").val();
+
+            if (UserSeqid == 0 || UserSeqid == null) {
+                alert('Please Select User ID');
+                return false;
+            }
+            $("#txtButtonAction").val(Action);
+            $("#modal-SuspendReason").modal({
+                backdrop: 'static',
+                keyboard: false
+            });
+        }
+        catch (e) { console.log(e.toString()); }
+    }
+    function SaveSuspendReason() {
+        try {
+            $("#lblSuspendErrorMsg").val('');
+            var l = document.getElementById("drpuseridmodify");
+            var UserSeqid = l.options[l.selectedIndex].value;
+            var UserId = l.options[l.selectedIndex].text;
+            var Username = $("#txtusernamemod").val();
+            var SuspendReason = $("#txtSuspendReason").val();
+            var Action = $("#txtButtonAction").val();
+
+            if (SuspendReason == "" || SuspendReason == null) {
+                $("#lblSuspendErrorMsg").text('Please Enter Any Reason');
+                return false;
+            }
+            var Login = new Object();
+            Login.UserName = Username;
+            Login.UserSeqid = parseInt(UserSeqid);
+            if (Action == 'Suspend') {
+                Login.IsSuspend = true;
+                Login.SuspendReason = SuspendReason;
+            }
+            else if (Action == 'Revoke') {
+                Login.IsSuspend = false;
+                Login.RevokeReason = SuspendReason;
+            }
+            Login.Action = Action;
+
+            $.ajax({
+                url: "/User/SuspendUser",
+                type: "POST",
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(Login),
+                dataType: 'json',
+                success: function (data) {
+                    if (data != 0) {
+                        if (Action == "Suspend") {
+                            alert('Successfully Suspended');
+                        }
+                        else if (Action == 'Revoke') {
+                            alert('Successfully Revoked');
+                        }
+                        Cancelclick();
+                    }
+                    else {
+                        if (Action == "Suspend") {
+                            alert('Suspend Failed');
+                        } else if (Action == 'Revoke') {
+                            alert('Revoke Failed');
+                        }
+                    }
+                },
+                failure: function (response) {
+                    alert(response);
+                },
+                error: function (response) {
+                    alert(response);
+                }
+            });
+        } catch (e) { console.log(e); }
+    }
+    function CancelSuspendReason() {
+        try {
+            $("#txtButtonAction").val('');
+            $("#txtSuspendReason").val('');
+            $("#lblSuspendErrorMsg").val('');
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function InActiveClick() {
+        try {
+            var l = document.getElementById("drpuseridmodify");
+            var UserSeqid = l.options[l.selectedIndex].value;
+            var UserId = l.options[l.selectedIndex].text;
+            var Username = $("#txtusernamemod").val();
+
+            if (UserSeqid == 0 || UserSeqid == null) {
+                alert('Please Select User ID');
+                return false;
+            }
+            $("#modal-InActiveReason").modal({
+                backdrop: 'static',
+                keyboard: false
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+    function SaveInActiveReason() {
+        try {
+            $("#lblInActiveErrorMsg").val('');
+            var l = document.getElementById("drpuseridmodify");
+            var UserSeqid = l.options[l.selectedIndex].value;
+            var UserId = l.options[l.selectedIndex].text;
+            var Username = $("#txtusernamemod").val();
+            var Reason = $("#txtInActiveReason").val();
+
+            if (Reason == "" || Reason == null) {
+                $("#lblInActiveErrorMsg").text('Please Enter Any Reason');
+                return false;
+            }
+            var Login = new Object();
+            Login.UserName = Username;
+            Login.UserSeqid = parseInt(UserSeqid);
+            Login.InActiveReason = Reason;
+            Login.IsActive = false;
+
+            $.ajax({
+                url: "/User/InActiveUser",
+                type: "POST",
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(Login),
+                dataType: 'json',
+                success: function (data) {
+                    if (data != 0) {
+                        alert('Successfully InActivated The User');
+                        Cancelclick();
+                    }
+                    else {
+                        alert('InActivation Failed');
+                    }
+                },
+                failure: function (response) {
+                    alert(response);
+                },
+                error: function (response) {
+                    alert(response);
+                }
+            });
+        } catch (e) { console.log(e); }
+    }
+    function CancelInActiveReason() {
+        try {
+            $("#txtInActiveReason").val('');
+            $("#lblInActiveErrorMsg").val('');
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function SignImageClick() {
+        try {
+            $("#Imgsigndiv").css("display", "none");
+        }
+        catch (e) {
+        }
+    }
+</script>
+<style>
+    .main-page {
+        background: linear-gradient(-141deg, #FBFAFF 14%, #FBFAFF 100%);
+        margin: 0;
+    }
+
+    body,
+    text {
+        font-family: "Helvetica Neue", "Helvetica", "Arial", sans-serif, "-apple-system", "BlinkMacSystemFont";
+    }
+
+    .form-group.required .control-label:after {
+        content: "*";
+        color: red;
+    }
+
+    /* Hide default HTML checkbox */
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 19px;
+    }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    /*slider style*/
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 23px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+
+    .e-tab .e-content {
+        background: inherit;
+        height: 510px;
+    }
+</style>
+<div class="content-wrapper">
+    <section class="content">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card card-primary">
+                        <div class="card-header" style="margin-top:15px;">
+                            <h3 class="card-title">User</h3>
+                            <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+                        </div>
+                        <form autocomplete="off">
+                            <div class="card-body">
+                                <div id="wholetabs">
+                                    <div class="e-tab-header">
+                                        <div>New User </div>
+                                        <div>Modify User </div>
+                                    </div>
+                                    <div class="e-content" style="height:510px">
+                                        <div id="newuser">
+                                            <br />
+                                            <div class="row">
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group required">
+                                                        <label class="control-label" style="color: black;">
+                                                            User Role
+                                                        </label>
+                                                        <select id="drproleselect" class="form-control" style="cursor:pointer;">
+                                                            <option value="-Select-">-Select-</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group required">
+                                                        <label class="control-label" style="color: black;">
+                                                            User Id (Email Id)
+                                                        </label>
+                                                        <input type="text" id="txtuserid" class="form-control" onchange="CheckExistUserid(); ValidateEmail();"
+                                                               placeholder="User Id" autocomplete="off" autofocus required />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group required">
+                                                        <label class="control-label" style="color: black;">
+                                                            User Name
+                                                        </label>
+                                                        <input type="text" id="txtusername" class="form-control"
+                                                               placeholder="User Name" autocomplete="off" autofocus required />
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group required">
+                                                        <label class="control-label" style="color: black;">
+                                                            Mobile Number
+                                                        </label>
+                                                        <input type="text" id="txtmobno" class="form-control" onkeypress="return onlyNumberKey(event)"
+                                                               placeholder="Mobile Number" autocomplete="off" autofocus required maxlength="10" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row" style="display:none;">
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group required">
+                                                        <label class="control-label" style="color: black;">
+                                                            Password
+                                                        </label>
+                                                        <input type="password" id="txtpassword" class="form-control" onchange="CheckPwd();"
+                                                               placeholder="Password" autocomplete="off" autofocus required />
+                                                    </div>
+                                                </div>
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group required">
+                                                        <label class="control-label" style="color: black;">
+                                                            Confirm Password
+                                                        </label>
+                                                        <input type="password" id="txtcnfpwd" class="form-control" onchange="Checkconfirmpwd();"
+                                                               placeholder="Confirm Password" autocomplete="off" autofocus required />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="control-label" style="color: black;">
+                                                            Speciality / Designation
+                                                        </label>
+                                                        <select id="drpspeciality" class="form-control" style="cursor:pointer;">
+                                                            <option value="-Select-">-Select-</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                @*<div class="col-xs-1 col-sm-1 col-md-1">
+                                                        <div class="form-group">
+                                                            <img src="../images/Add_button.png" width="25" height="25" onclick="statusbtnclick()"
+                                                                 style="cursor:pointer;margin-top:32px;" />
+                                                        </div>
+                                                    </div>*@
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="control-label" style="color: black;">
+                                                            Department
+                                                        </label>
+                                                        <select id="drpdepartment" class="form-control">
+                                                            <option value="-Select-">-Select-</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="control-label" style="color: black;">
+                                                            Hospital Name
+                                                        </label>
+                                                        <select id="drphospital" onchange="hospital_change()" disabled class="form-control">
+                                                            <option value="-Select-">-Select-</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="control-label" style="color: black;">
+                                                            Clinic Name
+                                                        </label>
+                                                        <select id="drpdclinic" class="form-control" style="cursor:pointer;">
+                                                            <option value="-Select-">-Select-</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                                    <div class="form-group">
+                                                        @*<div id="Imgsigndiv">
+                                                                <div class="form-group">
+                                                                    <image id="Imgsign" style="width:40%;"></image>
+                                                                </div>
+                                                            </div>*@
+                                                        <div>
+                                                            <label class="control-label" style="color: black;">
+                                                                Signature
+                                                            </label>
+                                                        </div>
+                                                        @*<ejs-uploader id="UserSignature" multiple="false" `onchange="SignImageClick();"
+                                                            autoUpload="false" allowedExtensions=".jpg,.png,.jpeg'"></ejs-uploader>*@
+                                                        <input type="file" id="UserSignature" onchange="SaveCheckSignature();" />
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                                    <div>
+                                                        <label class="control-label" id="labelOTSRole" style="color: black;">
+                                                            OTS Role
+                                                        </label>
+
+                                                    </div>
+                                                    <div>
+                                                        @* <select id="drpOTSRole" style=" margin-left: 10px;" class="form-control" onchange="onChangeOTSRole();">*@
+                                                            <select id="drpOTSRole" style=" margin-left: 10px;" class="form-control" onchange="onChangeOTSRole();">
+                                                            </select>
+                                                    </div>
+                                                </div>
+
+
+                                                <div class="col-xs-1 col-sm-1 col-md-1">
+                                                    <div class="mt-4">
+                                                        <img style="height: 30px; margin-top: 3px;display:none;" src="~/images/Add.png" onclick="AddOTSRolePopup();" />
+                                                    </div>
+                                                </div>
+
+
+
+                                            </div>
+
+
+
+                                            <div class="modal fade" id="modal-AddOTSRoleName">
+                                                <div class="modal-dialog ">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header" style="height: 50px;">
+                                                            <h4 class="modal-title">Add OTS Role</h4>
+                                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                                <span aria-hidden="true">&times;</span>
+                                                            </button>
+                                                        </div>
+                                                        <div class="modal-body ">
+                                                            <div class="row">
+                                                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                                                    <input type="text" class="form-control" placeholder="OTS Role" autocomplete="off" id="txtOTSRoleName" />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        @*  <div class="modal-footer"> *@
+                                                        <div class="modal-footer justify-content-between">
+
+                                                            <button class="btn btn-primary" onclick="SaveOTSRole();">Save</button>
+                                                            @* <button class="btn btn-primary" onclick="CancelOTSRole();">cancel</button> *@
+                                                        </div>
+
+                                                    </div>
+                                                    <!-- /.modal-content -->
+                                                </div>
+                                                <!-- /.modal-dialog -->
+                                            </div>
+
+
+
+                                            <div class="row">
+                                                <div class="col-xs-6 col-sm-6 col-md-6" style="display:none;">
+                                                    <div class="form-group">
+                                                        <label class="control-label" style="color: black;">
+                                                            User Type
+                                                        </label>
+                                                        <select id="drpdtype" class="form-control" style="cursor:pointer;width:580px;">
+                                                            <option value="-Select-">-Select-</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                @*<div class="col-xs-1 col-sm-1 col-md-1">
+                                                        <div class="form-group">
+                                                            <img src="../images/Add_button.png" width="25" height="25"
+                                                                    style="cursor:pointer;margin-left:52px;margin-top:25px;"  />
+                                                        </div>
+                                                    </div>*@
+                                                <div class="col-xs-6 col-sm-6 col-md-6" style="display:none;">
+                                                    <div class="form-group">
+                                                        <label class="control-label" style="color: black;">
+                                                            Email
+                                                        </label>
+                                                        <input type="email" id="txtemail" class="form-control" onchange="ValidateEmail();"
+                                                               placeholder="Email" autocomplete="off" autofocus required />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row" style="display:none;">
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="control-label" style="color: black;">
+                                                            Doctor Name
+                                                        </label>
+                                                        <select id="drpdoctor" class="form-control" onchange="DoctorChange();" style="cursor:pointer;">
+                                                            <option value="-Select-">-Select-</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <ejs-button id="btnsave" content="Save" onclick="SaveClick();" isPrimary="true"></ejs-button>
+                                                    <ejs-button id="btnCancel" content="Cancel" onclick="Cancelclick();" isPrimary="true"></ejs-button>
+                                                </div>
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    @if (TempData["UserFailed"] != null)
+                                                    {
+                                                        <label class="alert alert-danger">@TempData["UserFailed"]</label>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div id="updateuser">
+                                            <br />
+                                            <div class="row">
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group required">
+                                                        <label class="control-label" style="color: black;">
+                                                            User Role
+                                                        </label>
+                                                        <select id="drprolemodify" class="form-control" onchange="UseridModifybind();" style="cursor:pointer;">
+                                                            <option value="-Select-">-Select-</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group required">
+                                                        <label class="control-label" style="color: black;">
+                                                            User Id
+                                                        </label>
+                                                        <select id="drpuseridmodify" class="form-control" onchange="UseridchangeModify();" style="cursor:pointer;"></select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group required">
+                                                        <label class="control-label" style="color: black;">
+                                                            User Name
+                                                        </label>
+                                                        <input type="text" id="txtusernamemod" class="form-control"
+                                                               placeholder="User Name" autocomplete="off" autofocus required />
+                                                    </div>
+                                                </div>
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group required">
+                                                        <label class="control-label" style="color: black;">
+                                                            Mobile Number
+                                                        </label>
+                                                        <input type="text" id="txtmobnomodify" class="form-control" onkeypress="return onlyNumberKey(event)"
+                                                               placeholder="Mobile Number" autocomplete="off" autofocus required />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="control-label" style="color: black;">
+                                                            Speciality / Designation
+                                                        </label>
+                                                        <select id="drpspecialitymod" class="form-control" style="cursor:pointer;">
+                                                            <option value="-Select-">-Select-</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                @*<div class="col-xs-1 col-sm-1 col-md-1">
+                                                        <div class="form-group">
+                                                            <img src="../images/Add_button.png" width="25" height="25" onclick="statusbtnclick()"
+                                                                 style="cursor:pointer;margin-top:32px;" />
+                                                        </div>
+                                                    </div>*@
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="control-label" style="color: black;">
+                                                            Department
+                                                        </label>
+                                                        <select id="drpdeptmodify" class="form-control">
+                                                            <option value="-Select-">-Select-</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="control-label" style="color: black;">
+                                                            Hospital Name
+                                                        </label>
+                                                        <select id="drphospitalmod" disabled class="form-control">
+                                                            <option value="-Select-">-Select-</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="control-label" style="color: black;">
+                                                            Clinic Name
+                                                        </label>
+                                                        <select id="drpdclinicmod" class="form-control" style="cursor:pointer;">
+                                                            <option value="-Select-">-Select-</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+
+                                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                                    <div class="form-group">
+                                                        <label style="color: black;">
+                                                            Signature
+                                                        </label>
+                                                        <div class="col-xs-4 col-sm-4 col-md-4">
+
+                                                            <input type="file" id="UserSignatures" onchange="UpdateCheckSignature();" />
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                                    <div>
+                                                        <div id="Imgsigdiv" style="display:none">
+                                                            <div>
+                                                                <image id="Imgsig" style="width:20%;"></image>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+
+                                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                                    <div>
+                                                        <label class="control-label" id="labelmodifyOTSRole" style="color: black;">
+                                                            OTS Role
+                                                        </label>
+
+                                                    </div>
+                                                    <div>
+                                                        @* <select id="drpUpdateOTSRole" style=" margin-left: 10px;" class="form-control" onchange="onChangeUpdateOTSRole();"> *@
+                                                        <select id="drpOTSRole1" style=" margin-left: 10px;" class="form-control" onchange="onChangeOTSRole2();">
+                                                        </select>
+                                                    </div>
+                                                </div>
+
+
+                                                <div class="col-xs-1 col-sm-1 col-md-1">
+                                                    <div class="mt-4">
+                                                        <img style="height: 30px; margin-top: 3px;display:none;" src="~/images/Add.png" onclick="UpdateOTSRolePopup();" />
+                                                    </div>
+                                                </div>
+
+
+
+                                            </div>
+
+
+
+                                            <div class="modal fade" id="modal-UpdateOTSRoleName">
+                                                <div class="modal-dialog ">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header" style="height: 50px;">
+                                                            <h4 class="modal-title">Update OTS Role</h4>
+                                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                                <span aria-hidden="true">&times;</span>
+                                                            </button>
+                                                        </div>
+                                                        <div class="modal-body ">
+                                                            <div class="row">
+                                                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                                                    <input type="text" class="form-control" placeholder="OTS Role" autocomplete="off" id="txtUpdateOTSRoleName" />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="modal-footer">
+                                                            <button class="btn btn-primary" onclick="UpdateOTSRole();">Update</button>
+                                                            <button class="btn btn-primary" onclick="CancelOTSRole();">cancel</button>
+                                                        </div>
+
+                                                    </div>
+                                                    <!-- /.modal-content -->
+                                                </div>
+                                                <!-- /.modal-dialog -->
+                                            </div>
+
+
+
+
+                                            <!--<div class="row">
+                                            <div class="col-xs-6 col-sm-6 col-md-6">
+                                                <div class="form-group">
+                                                    <label class="control-label" style="color: black;">
+                                                        Active
+                                                    </label>-->
+                                            @*<input type="checkbox" class="form-control" style="width:12px;" />*@
+                                            <!--<label class="switch" style="margin-top: 10px;">
+                                                            <input type="checkbox" id="chkActive">
+                                                            <span class="slider"></span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>-->
+                                            <div class="row">
+                                                <div class="col-xs-6 col-sm-6 col-md-6" style="display:none;">
+                                                    <div class="form-group">
+                                                        <label class="control-label" style="color: black;">
+                                                            User Type
+                                                        </label>
+                                                        <select id="drpdtypemod" class="form-control" style="cursor:pointer;">
+                                                            <option value="-Select-">-Select-</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-xs-6 col-sm-6 col-md-6" style="display:none;">
+                                                    <div class="form-group">
+                                                        <label class="control-label" style="color: black;">
+                                                            Email
+                                                        </label>
+                                                        <input type="email" id="txtemailmod" class="form-control" onchange="ValidateEmailMod();"
+                                                               placeholder="Email" autocomplete="off" autofocus required />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row" style="display:none;">
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="control-label" style="color: black;">
+                                                            Doctor Name
+                                                        </label>
+                                                        <select id="drpdoctormod" class="form-control" onchange="DoctorChangeModify();" style="cursor:pointer;">
+                                                            <option value="-Select-">-Select-</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                                    <ejs-button id="btnupdate" content="Update" onclick="Updatelick();" isPrimary="true"></ejs-button>
+                                                    <ejs-button id="btnSuspend" content="Suspend" onclick="SuspendClick('Suspend');" isPrimary="true" hidden></ejs-button>
+                                                    <ejs-button id="btnRevoke" content="Revoke" onclick="SuspendClick('Revoke');" isPrimary="true" hidden></ejs-button>
+                                                    <ejs-button id="btnInactive" content="Inactive" onclick="InActiveClick();" isPrimary="true" hidden></ejs-button>
+                                                    <input type="hidden" id="txtButtonAction" />
+                                                    <ejs-button id="btnModCancel" content="Cancel" onclick="Cancelclick();" isPrimary="true"></ejs-button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div>
+                    <ejs-dialog id="specialitydialogue" showCloseIcon="true" allowDragging="true" cssClass="ejs-dialog"
+                                header="Add Speciality" style="max-height:100px" visible="false" width="820px">
+                        <e-dialog-position X="center" Y="top">
+                            <e-content-template>
+                                <div class="row">
+                                    <div class="col-xs-6 col-sm-6 col-md-6" style="padding:10px;">
+                                        <input type="text" class="form-control" placeholder="Enter Speciality" id="txtspeciality" onchange="SpecialityCheck();" />
+                                    </div>
+                                    <div class="col-xs-6 col-sm-6 col-md-6" style="padding:10px;">
+                                        <input type="text" class="form-control" placeholder="Enter Description" id="txtdescription" />
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-6 col-sm-6 col-md-6">
+                                        <ejs-button id="btnAllsave" content="Save" onclick="SpecialitySave();" isPrimary="true"></ejs-button>
+                                        <ejs-button id="btnAllCancel" content="Cancel" onclick="CancelAllclick();" isPrimary="true"></ejs-button>
+                                    </div>
+                                </div>
+                            </e-content-template>
+                        </e-dialog-position>
+                    </ejs-dialog>
+                </div>
+                <div class="modal fade" id="modal-SuspendReason">
+                    <div class="modal-dialog modal-md" style="margin-top:15%;">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Reason</h4>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        <input type="text" class="form-control" id="txtSuspendReason" placeholder="Enter Reason" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <div class="col-xs-6 col-sm-6 col-md-6" style="float:left;">
+                                    <button class="btn btn-primary" style="width:100px;" onclick="SaveSuspendReason();">Save</button>
+                                    <button class="btn btn-primary" data-dismiss="modal" onclick="CancelSuspendReason();" style="width:100px;">Cancel</button>
+                                </div>
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <label type="text" id="lblSuspendErrorMsg" style="color:red;"></label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal fade" id="modal-InActiveReason">
+                    <div class="modal-dialog modal-md" style="margin-top:15%;">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Reason</h4>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        <input type="text" class="form-control" id="txtInActiveReason" placeholder="Enter Reason" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <div class="col-xs-6 col-sm-6 col-md-6" style="float:left;">
+                                    <button class="btn btn-primary" style="width:100px;" onclick="SaveInActiveReason();">Save</button>
+                                    <button class="btn btn-primary" data-dismiss="modal" onclick="CancelInActiveReason();" style="width:100px;">Cancel</button>
+                                </div>
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <label type="text" id="lblInActiveErrorMsg" style="color:red;"></label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+

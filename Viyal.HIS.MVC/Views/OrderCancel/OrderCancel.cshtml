@@ -1,0 +1,682 @@
+﻿@{
+    ViewData["Title"] = "OrderCancel";
+}
+<style>
+    * {
+        font-family: 'Inter', sans-serif;
+    }
+    img {
+        width: 32px;
+    }
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    th {
+        text-align: left;
+        vertical-align: top;
+    }
+    td {
+        color: #787979;
+        text-align: left;
+        vertical-align: middle !important;
+    }
+    .form-control {
+        border-radius: 8px;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+        width: 100%;
+    }
+</style>
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+</script>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function(){
+        DateRefresh();
+        $(window).on("pageshow", function () {
+            DateRefresh();
+        });
+    }
+
+    );
+    
+
+    function DateRefresh() {
+        var today = new Date();
+        var currentyear = today.getFullYear();
+        var onetwentyyearback = currentyear - 120;
+        var daterange = onetwentyyearback + ':' + currentyear;
+        GetFeaturesByRole();
+        $('#txtFromDate').datepicker({
+            changeMonth: true,
+            changeYear: true,
+            yearRange: daterange,
+            dateFormat: 'dd/mm/yy',
+            endDate: "today",
+            maxDate: today,
+        });
+        $('#txtToDate').datepicker({
+            changeMonth: true,
+            changeYear: true,
+            yearRange: daterange,
+            dateFormat: 'dd/mm/yy',
+            endDate: "today",
+            maxDate: today,
+        });
+        $("#txtFromDate").datepicker('setDate', new Date());
+        $("#txtToDate").datepicker('setDate', new Date());
+        BindFiltertable();
+    }
+    function GetFeaturesByRole() {
+        try {
+            var OrderCancelFeatures = new Array();
+            var newurl = rootUrl + "/api/UserRoleApi/GetAllFeaturesByRoleID";
+            $.ajax({
+                url: newurl,
+                type: 'GET',
+                contentType: "application/json",
+                dataType: "json",
+                success: function (response) {
+                    if (response.length > 0) {
+                        for (var fea = 0; fea < response.length; fea++) {
+                            var FeatureId = response[fea].FeatureId;
+                            var FeatureName = response[fea].FeatureName;
+                            var FeatureGroupName = response[fea].FeatureGroupName;
+                            var IsActive = response[fea].IsActive;
+                            OrderCancelFeatures[fea] = FeatureName;
+                        }
+                        sessionStorage.setItem("OrderCancelFeaturesArray", JSON.stringify(OrderCancelFeatures));
+                    }
+                },
+                failure: function (response) {
+                    alert(response);
+                },
+                error: function (response) {
+                    alert(response);
+                }
+            });
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function BindOrderCanceltable() {
+        try {
+            var tData = getValues("/Order/GetTodayOrderCancelPatients");
+            BindOrderCancelList(tData);
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function BindOrderCancelList(tData) {
+        try {
+            var html = "";
+            var OrderCancelFeatures = JSON.parse(sessionStorage.getItem("OrderCancelFeaturesArray"));
+            var TotalPageCount = 0;
+            var TotalRecordCount = 0;
+            var pageIndex = 1;
+            if ($('#hfCurrentPageIndex').val() !== "")
+                pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            if (tData != null && tData != '') {
+                $('#tblordercancel tbody').empty();
+                for (var i = 0; i < tData.length; i++) {
+                    var SNO = tData[i].SNO;
+                    var PatSeqID = tData[i].PatSeqID;
+                    var PatientID = tData[i].PatientID;
+                    var FirstName = tData[i].FirstName;
+                    var SecondName = tData[i].SecondName;
+                    var PatientName = tData[i].PatientName;
+                    var DoctorName = tData[i].DoctorName;
+                    var VisitID = tData[i].VisitID;
+                    var DoctorID = tData[i].DoctorID;
+                    var OrderID = tData[i].OrderID;
+                    var OrderDate = tData[i].OrderDate;
+                    var Nettotal = tData[i].Nettotal;
+                    var Due = tData[i].Due;
+                    var PatOrderID = tData[i].PatOrderID;
+                    var CancelStatus = tData[i].CancelStatus;
+                    var IsCompanyBill = tData[i].IsCompanyBill;
+                    var GroupId = parseFloat(tData[i].GroupId);
+                    var IsCreditBill = tData[i].IsCreditBill;
+                    var CorporateId = parseFloat(tData[i].CorporateId);
+                    var HIS_Active = tData[i].HIS_Active;
+                    TotalPageCount = tData[0].TotalPageCount;
+                    TotalRecordCount = tData[0].TotalRecordCount;
+
+                    html += "<tr onclick='return RowSelected(this)' style='cursor:pointer;'>";
+                    html += "<td>" + SNO + "</td>"; //0
+                    html += " <td>" + PatientID + "</td>"; //1
+                    html += "<td>" + PatientName + "</td>"; //2
+                    //html += "<td>" + FirstName + " " + SecondName + "</td>"; //2
+                    html += "<td style='display:none;'>" + OrderID + "</td>"; //3
+                    html += "<td>" + PatOrderID + "</td>"; //4
+                    html += "<td>" + OrderDate + "</td>"; //5
+                    html += "<td >" + Nettotal + "</td>"; //6
+                    html += "<td>" + DoctorName + "</td>"; //7
+                    html += "<td style='display:none;'>" + DoctorID + "</td>"; //8
+                    html += "<td style='display:none;'>" + VisitID + "</td>"; //9
+                    html += "<td style='display:none;'>" + PatSeqID + "</td>"; //10
+                    html += "<td style='display:none;'>" + Due + "</td>"; //11
+                    if (CancelStatus == 1) {
+                        html += "<td><img src='../Images/Partially.png' titile='Partially cancelled bill'></td>"; //12
+                    }
+                    else if (CancelStatus == 2) {
+                        html += "<td ><img src='../Images/Cancelled.png' titile='Cancelled bill'></td>"; //12
+                    }
+                    else {
+                        html += "<td ><img src='../Images/Active.png' titile='Active bill'></td>";//12
+                    }
+                    if (OrderCancelFeatures != null && OrderCancelFeatures.includes("Order Delete")) {
+                        html += "<td style='text-align:center;'><img src='../Images/DELETE-32.png' title='Delete' onclick='return DeleteOrder(this)'></td>"; //13
+                        $("#thorderdelete").prop('hidden', false);
+                    }
+                    else {
+                        html += "<td style='display:none;'></td>"; //13
+                        $("#thorderdelete").prop('hidden', true);
+                    }
+                    html += "<td style='display:none;'>" + GroupId + "</td>"; //14
+                    html += "<td style='display:none;'>" + CorporateId + "</td>"; //15
+                    if (IsCompanyBill || IsCreditBill) {
+                        html += "<td><img src='/images/COMPANY32.png' title='Company'></td>"; //16
+                    }
+                    else {
+                        html += "<td><img src='/images/SELF32(1).png' title='Self'></td>"; //16
+                    }
+                        html += "<td style='display:none;'>" + HIS_Active + "</td>"; //17
+
+                    html += "</tr>";
+                    $("#tblPagenation tbody").empty();
+                    var pageHtml = "";
+                    pageHtml += "<tr>";
+                    pageHtml += "<td style='border: none;width: 1%;'><img src='" + rootUrl + "/Images/Chevron-Arrow-Left--Streamline-Plump.png'  onclick='return PreviousClick()' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+                    pageHtml += "<td style='border: none;width:4%;' ><input style='width: 100%;height: 100%;margin: 0px;' value=" + pageIndex + "  type=\"Text\" onchange='PagerClick(this)' class='form-control' onkeypress='return isNumberKey(event)'/></td>";
+                    pageHtml += "<td style='border: none;width:4%;'>of " + TotalPageCount + "</td>";
+                    pageHtml += "<td style='border: none;width: 10%;'><img src='" + rootUrl + "/Images/Chevron-Arrow-Right--Streamline-Plump.png'  onclick='return NextClick(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+                    pageHtml += "<td style='color: #007bff;text-align: center;display:none;'>" + TotalPageCount + "</td>";
+                    pageHtml += "</tr>";
+                    $("#tblPagenation tbody").append(pageHtml);
+                }
+            }
+            else if (tData == '' || tData == null) {
+                $('#tblordercancel tbody').empty();
+                html += "<tr >";
+                html += "<td style='text-align:center;' colspan='10'>No Records Found</td>";
+                html += "</tr>";
+            }
+            if (OrderCancelFeatures != null && OrderCancelFeatures.includes("Order Delete")) {
+                $("#thorderdelete").prop('hidden', false);
+            }
+            else {
+                $("#thorderdelete").prop('hidden', true);
+            }
+            $('#tblordercancel tbody').html(html);
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function PagerClick(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var pagenum = 1;
+        var LastPage = parseInt(row.cells[4].innerHTML);
+        if (row.cells[1].getElementsByTagName("input")[0].value != "") {
+            pagenum = parseInt(row.cells[1].getElementsByTagName("input")[0].value);
+            if (pagenum <= LastPage) {
+                document.getElementById("hfCurrentPageIndex").value = pagenum;
+                onSearchBindFiltertable();
+            }
+            else {
+                document.getElementById("hfCurrentPageIndex").value = LastPage;
+                onSearchBindFiltertable();
+            }
+        }
+    }
+    function PreviousClick() {
+        var pageIndex = 1;
+        if ($('#hfCurrentPageIndex').val() !== "") {
+            pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            if (pageIndex > 1) {
+                pageIndex = parseInt($('#hfCurrentPageIndex').val()) - 1;
+                document.getElementById("hfCurrentPageIndex").value = pageIndex;
+            }
+            onSearchBindFiltertable();
+        }
+        else {
+            document.getElementById("hfCurrentPageIndex").value = pageIndex;
+            onSearchBindFiltertable();
+        }
+    }
+    function NextClick(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var LastPage = parseInt(row.cells[4].innerHTML);
+        var pageIndex = 2;
+        if ($('#hfCurrentPageIndex').val() !== "")
+            pageIndex = parseInt($('#hfCurrentPageIndex').val());
+        else
+            document.getElementById("hfCurrentPageIndex").value = 1;
+        if (pageIndex <= LastPage) {
+            pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            if (pageIndex != LastPage)
+                pageIndex = parseInt($('#hfCurrentPageIndex').val()) + 1;
+            document.getElementById("hfCurrentPageIndex").value = pageIndex;
+            onSearchBindFiltertable();
+        }
+        else {
+            document.getElementById("hfCurrentPageIndex").value = LastPage;
+            onSearchBindFiltertable();
+        }
+    }
+    function RowSelected(SelectedRow) {
+        var PatientID = SelectedRow.cells[1].innerHTML;
+        var FirstName = SelectedRow.cells[2].innerHTML;
+        var PatSeqID = SelectedRow.cells[10].innerHTML;
+        var OrderId = SelectedRow.cells[3].innerHTML;
+        var PatOrderId = SelectedRow.cells[4].innerHTML;
+        var Due = SelectedRow.cells[11].innerHTML;
+        var CompanyId = parseFloat(SelectedRow.cells[14].innerHTML);
+        var CorporateId = parseFloat(SelectedRow.cells[15].innerHTML);
+        var statusImage = $(SelectedRow).find("td:eq(12) img");
+        var CancelStatus = statusImage.attr("title");
+        var HIS_Active = SelectedRow.cells[17].innerHTML.trim();
+        if (HIS_Active.toLowerCase() === "true") {
+            alert("User will not be able to cancel the order.");
+            return false; // Prevent further execution
+        }
+        if (isNaN(CompanyId)) {
+            CompanyId = 0;
+        }
+        if (isNaN(CorporateId)) {
+            CorporateId = 0;
+        }
+        // if (CompanyId == 0 && CorporateId == 0 && Due > 0) {
+        //     alert("Clear The Due Rs." + Due + " For This Order No: " + PatOrderId);
+        //     return;
+        // }
+        // else {
+            sessionStorage.setItem("C_PatSeqID", PatSeqID);
+            sessionStorage.setItem("C_PatientID", PatientID);
+            sessionStorage.setItem("C_FirstName", FirstName);
+            sessionStorage.setItem("C_OrderID", OrderId);
+            sessionStorage.setItem("C_PatOrderID", PatOrderId);
+            sessionStorage.setItem("CompanyId", CompanyId);
+            sessionStorage.setItem("CorporateId", CorporateId);
+            sessionStorage.setItem("CancelStatus", CancelStatus);
+            openOrderCancelEntry();
+        // }
+    }
+    function openOrderCancelEntry() {
+        var url = '@Url.Action("PatientOrderCancel", "OrderCancel")';
+        window.location.href = url;
+        win.focus();
+    }
+    function BindFiltertable() {
+        try {
+            var Fromdatestr = $("#txtFromDate").val();
+            var Todatestr = $("#txtToDate").val();
+            var Search = $("#txtsearch").val();
+            var e = document.getElementById("drpdays");
+            var Days = e.options[e.selectedIndex].text;
+            var f = document.getElementById("drppatienttype");
+            var PatientType = f.options[f.selectedIndex].text;
+            var g = document.getElementById("drprowcount");
+            var RowCount = g.options[g.selectedIndex].text;
+            var ClinicID = $("#drpOrderClinicid").val();
+            var pageIndex = 1;
+            if ($('#hfCurrentPageIndex').val() !== "")
+                pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            $("#loading").css("display", "block");
+            var Url = "/Order/GetTodayOrderCancelPatientsSearch?Fromdate=" + Fromdatestr + "&Todate=" + Todatestr + "&Search=" + Search + "&Days=" + Days + "&PatientType=" + PatientType + "&RowCount=" + RowCount + " &pageIndex=" + pageIndex + "&ClinicID=" + ClinicID + "";
+            var tData = getValues(Url);
+            BindOrderCancelList(tData);
+        }
+        catch (e) {
+        }
+    }
+    function OnkeyordercancelSearch() {
+        $('#hfCurrentPageIndex').val("1");
+        onSearchBindFiltertable();
+    }
+    function onSearchBindFiltertable() {
+        try {
+            var tData = "";
+            var Fromdatestr = $("#txtFromDate").val();
+            var Todatestr = $("#txtToDate").val();
+            var Search = $("#txtsearch").val();
+            var e = document.getElementById("drpdays");
+            var Days = e.options[e.selectedIndex].text;
+            var f = document.getElementById("drppatienttype");
+            var PatientType = f.options[f.selectedIndex].text;
+            var g = document.getElementById("drprowcount");
+            var RowCount = g.options[g.selectedIndex].text;
+            var ClinicID = $("#drpOrderClinicid").val();
+            var pageIndex = 1;
+            if ($('#hfCurrentPageIndex').val() !== "")
+                pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            $.ajax({
+                url: "/Order/GetTodayOrderCancelPatientsSearch?Fromdate=" + Fromdatestr + "&Todate=" + Todatestr + "&Search=" + Search + "&Days=" + Days + "&PatientType=" + PatientType + "&RowCount=" + RowCount + " &pageIndex=" + pageIndex + "&ClinicID=" + ClinicID + "",
+                type: 'get',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: false,
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (data) {
+                    tData = data;
+                    var html = "";
+                    var OrderCancelFeatures = JSON.parse(sessionStorage.getItem("OrderCancelFeaturesArray"));
+                    if (tData != null && tData != '') {
+                        $('#tblordercancel tbody').empty();
+                        var TotalPageCount = 0;
+                        var TotalRecordCount = 0;
+                        var pageIndex = 1;
+                        if ($('#hfCurrentPageIndex').val() !== "")
+                            pageIndex = parseInt($('#hfCurrentPageIndex').val());
+                        for (var i = 0; i < tData.length; i++) {
+                            var SNO = tData[i].SNO;
+                            var PatSeqID = tData[i].PatSeqID;
+                            var PatientID = tData[i].PatientID;
+                            var FirstName = tData[i].FirstName;
+                            var SecondName = tData[i].SecondName;
+                            var PatientName = tData[i].PatientName;
+                            var DoctorName = tData[i].DoctorName;
+                            var VisitID = tData[i].VisitID;
+                            var DoctorID = tData[i].DoctorID;
+                            var OrderID = tData[i].OrderID;
+                            var OrderDate = tData[i].OrderDate;
+                            var Nettotal = tData[i].Nettotal;
+                            var Due = tData[i].Due;
+                            var PatOrderID = tData[i].PatOrderID;
+                            var CancelStatus = tData[i].CancelStatus;
+                            var IsCompanyBill = tData[i].IsCompanyBill;
+                            var GroupId = parseFloat(tData[i].GroupId);
+                            var IsCreditBill = tData[i].IsCreditBill;
+                            var CorporateId = parseFloat(tData[i].CorporateId);
+                            var HIS_Active = tData[i].HIS_Active;
+                            TotalPageCount = tData[0].TotalPageCount;
+                            TotalRecordCount = tData[0].TotalRecordCount;
+                            //var PatientTypeName = tData[i].PatientTypeName;
+                            //var PatientTypeUrl = tData[i].PatientTypeUrl;
+                            html += "<tr onclick='return RowSelected(this)' style='cursor:pointer;'>";
+                            html += "<td>" + SNO + "</td>"; //0
+                            html += " <td>" + PatientID + "</td>"; //1
+                            html += "<td>" + PatientName + "</td>"; //2
+                            //html += "<td>" + FirstName + " " + SecondName + "</td>"; //2
+                            html += "<td style='display:none;'>" + OrderID + "</td>"; //3
+                            html += "<td>" + PatOrderID + "</td>"; //4
+                            html += "<td>" + OrderDate + "</td>"; //5
+                            html += "<td >" + Nettotal + "</td>"; //6
+                            html += "<td>" + DoctorName + "</td>"; //7
+                            html += "<td style='display:none;'>" + DoctorID + "</td>"; //8
+                            html += "<td style='display:none;'>" + VisitID + "</td>"; //9
+                            html += "<td style='display:none;'>" + PatSeqID + "</td>"; //10
+                            html += "<td style='display:none;'>" + Due + "</td>"; //11
+                            if (CancelStatus == 1) {
+                                html += "<td><img src='../Images/Partially.png' title='Partially cancelled bill' ></td>"; //12
+                            }
+                            else if (CancelStatus == 2) {
+                                html += "<td ><img src = '../Images/Cancelled.png' title='Cancelled bill'></td>"; //12
+                            }
+                            else {
+                                html += "<td><img src='../Images/Active.png' title='Active bill' ></td>";
+                            }
+                            if (OrderCancelFeatures != null && OrderCancelFeatures.includes("Order Delete")) {
+                                html += "<td style='text-align:center;'><img src='../Images/DELETE-32.png' title='Delete' onclick='return DeleteOrder(this)'></td>"; //13
+                                $("#thorderdelete").prop('hidden', false);
+                            }
+                            else {
+                                html += "<td style='display:none;'></td>"; //13
+                                $("#thorderdelete").prop('hidden', true);
+                            }
+                            html += "<td style='display:none;'>" + GroupId + "</td>"; //14
+                            html += "<td style='display:none;'>" + CorporateId + "</td>"; //15
+                            if (IsCompanyBill || IsCreditBill) {
+                                html += "<td><img src='/images/COMPANY32.png' title='Company'></td>"; //16
+                            }
+                            else {
+                                html += "<td><img src='/images/SELF32(1).png' title='Self'></td>"; //16
+                            }
+                            html += "<td style='display:none;'>" + HIS_Active + "</td>"; //17
+
+                            html += "</tr>";
+                            $("#tblPagenation tbody").empty();
+                            var pageHtml = "";
+                            pageHtml += "<tr>";
+                            pageHtml += "<td style='border: none;width: 1%;'><img src='" + rootUrl + "/Images/Chevron-Arrow-Left--Streamline-Plump.png'  onclick='return PreviousClick()' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+                            pageHtml += "<td style='border: none;width:4%;' ><input style='width: 100%;height: 100%;margin: 0px;' value=" + pageIndex + "  type=\"Text\" onchange='PagerClick(this)' class='form-control' onkeypress='return isNumberKey(event)'/></td>";
+                            pageHtml += "<td style='border: none;width:4%;'>of " + TotalPageCount + "</td>";
+                            pageHtml += "<td style='border: none;width: 10%;'><img src='" + rootUrl + "/Images/Chevron-Arrow-Right--Streamline-Plump.png'  onclick='return NextClick(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+                            pageHtml += "<td style='color: #007bff;text-align: center;display:none;'>" + TotalPageCount + "</td>";
+                            pageHtml += "</tr>";
+                            $("#tblPagenation tbody").append(pageHtml);
+                        }
+                    }
+                    else if (tData == '' || tData == null) {
+                        $('#tblordercancel tbody').empty();
+                        html += "<tr >";
+                        html += "<td style='text-align:center;' colspan='10'>No Records Found</td>";
+                        html += "</tr>";
+                    }
+                    if (OrderCancelFeatures != null && OrderCancelFeatures.includes("Order Delete")) {
+                        $("#thorderdelete").prop('hidden', false);
+                    }
+                    else {
+                        $("#thorderdelete").prop('hidden', true);
+                    }
+                    $('#tblordercancel tbody').html(html);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function DeleteOrder(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var PatientID = row.cells[1].innerHTML;
+        var FirstName = row.cells[2].innerHTML;
+        var PatSeqID = row.cells[10].innerHTML;
+        var OrderId = row.cells[3].innerHTML;
+        var Due = row.cells[11].innerHTML;
+        sessionStorage.setItem("ORderID", OrderId);
+        $('#modal-RemoveTest').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+    }
+    function DeleteYesFunction() {
+        var OrderID = parseFloat(sessionStorage.getItem("ORderID"));
+        $.ajax({
+            url: rootUrl + "/api/OrderApi/DeleteOrderByOrderID",
+            type: "GET",
+            data: {
+                OrderID: OrderID
+            },
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                BindFiltertable();
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+</script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card ">
+            <div class="card-header card-style">
+                <h3 class="card-title">Order Cancel</h3>
+                <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <div class="shadow-lg p-3 mb-4 bg-body rounded d-flex justify-content-between  flex-wrap align-items-center column-gap-3">
+                    <div class="d-flex align-items-center col-2">
+                        <label class="form-group mr-2">From:</label>
+                        <input class="form-control " type="text" id="txtFromDate" onchange="onSearchBindFiltertable();" placeholder="DD/MM/YYYY" /> 
+                    </div>
+                    <div class="d-flex align-items-center col-2">
+                        <label class="form-group mr-2">To:</label>
+                        <input class="form-control " type="text" id="txtToDate" onchange="onSearchBindFiltertable();" placeholder="DD/MM/YYYY" />
+                    </div>
+                    <div class="d-flex align-items-center col-3">
+                        <input class="form-control " type="text" id="txtsearch" onkeyup="OnkeyordercancelSearch();" placeholder="Search Patient" />
+                        <button class="btn btn-outline-primary" onclick="onSearchBindFiltertable();" hidden>Search</button>
+                    </div>                   
+                    <div style="display:none">
+                        <select class="form-control" id="drpdays" onchange="onSearchBindFiltertable();">
+                            <option>Today</option>
+                            <option>2 Days</option>
+                            <option>7 Days</option>
+                        </select>
+                    </div>
+                    <div style="display:none">
+                        <select class="form-control" id="drppatienttype" onchange="onSearchBindFiltertable();">
+                            <option>Normal</option>
+                            <option>AT Patient</option>
+                        </select>
+                    </div>
+                    <div class="rows" style="display:none">
+                        <label class="form-group">Clinic:</label>
+                        <select id="drpOrderClinicid" onchange="onSearchBindFiltertable();">
+                        </select>
+                    </div>
+                </div>
+                <div class="table-responsive shadow-lg p-3 mb-4 bg-body rounded table-wrap">
+                    <table id="tblordercancel" class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>UHID</th>
+                                <th>Patient Name</th>
+                                <th>Order ID</th>
+                                <th>Invoice Date</th>
+                                <th>Invoice Value</th>
+                                <th>Doctor Name</th>
+                                <th>Status</th>
+                                <th id="thorderdelete" hidden>Delete</th>
+                                <th>Type</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-flex flex-row align-items-center justify-content-start">
+                    <div>Rows per page</div>
+                    <div class="col-1 ">
+                        <select id="drprowcount" class="form-control" onchange=" onSearchBindFiltertable();" style="cursor:pointer;">
+                            <option>10</option>
+                            <option>20</option>
+                            <option>30</option>
+                            <option>40</option>
+                        </select>
+                    </div>
+                    <div>
+                        <table id="tblPagenation" style="cursor:pointer;">
+                            <tbody></tbody>
+                        </table>
+                        <input type="hidden" id="hfCurrentPageIndex" name="currentPageIndex" class="form-control" />
+                    </div>
+                </div>
+                <div class="modal fade" id="modal-RemoveTest">
+                    <div class="modal-dialog ">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Delete Order</h4>
+                            </div>
+                            <div class="modal-body ">
+                                <h6>Do you want delete this order?.. </h6>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-primary" id="btnsave" onclick="DeleteYesFunction();" data-dismiss="modal">Yes</button>
+                                <button type="button" class="btn btn-outline-primary" data-dismiss="modal">No</button>
+                            </div>
+                        </div>
+                        <!-- /.modal-content -->
+                    </div>
+                    <!-- /.modal-dialog -->
+                </div>
+            </div>           
+        </div>   
+    </div>
+</div>

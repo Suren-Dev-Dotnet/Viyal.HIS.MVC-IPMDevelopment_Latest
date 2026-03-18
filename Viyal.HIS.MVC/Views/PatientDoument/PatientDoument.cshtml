@@ -1,0 +1,421 @@
+﻿@{
+    ViewData["Title"] = "Patient Document";
+}
+@using Syncfusion.EJ2
+@using Newtonsoft.Json
+@model Emr_web.Models.UploadModel
+<style>
+    .form-control {
+        border-radius: 8px;
+        font-family: ""Inter"", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .form-control:hover {
+            transform: scale(1); /* Enlarge the image slightly on hover */
+            filter: brightness(1.1); /* Brighten the image on hover */
+            /* Apply a blue border when clicked */
+            box-shadow: 0 0 10px #007bff;
+        }
+
+    .field {
+        border-radius: 8px;
+        font-family: ""Inter"", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .field:hover {
+            transform: scale(1); /* Enlarge the image slightly on hover */
+            filter: brightness(1.1); /* Brighten the image on hover */
+            /* Apply a blue border when clicked */
+            box-shadow: 0 0 10px #007bff;
+        }
+</style>
+<script>
+    var windowObjectReference;
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        ScanImagesbyTagName();
+        BindVisitList();
+    });
+    function GetPatientDetails() {
+        try {
+            var sendJsonData = {};
+            var response = postValues("/Emr/GetPatDetails", sendJsonData);
+            if (response.Pat.length > 0) {
+                var Patientid = response.Pat[0].PatientID;
+                var PatientName = response.Pat[0].FirstName;
+                var Visitid = response.Pat[0].VisitID;
+                var Gender = response.Pat[0].Gender;
+                var Age = response.Pat[0].Age;
+                var Doctor = response.Pat[0].RefDoctor;
+                var VisitDate = response.Pat[0].VisitDate;
+                var Status = response.Pat[0].Status;
+                $("#lblpatid").text(Patientid);
+                $("#lblpatname").text(PatientName);
+                $("#lblvisitid").text(Visitid);
+                $("#lblage").text(Age);
+                $("#GenderText").text(Gender);
+                $("#lblrefdoc").text(Doctor);
+                $("#lblVisitDate").text(VisitDate);
+                $("#lblStatus").text(Status);
+                if (response.Allergy.length > 0) {
+                    var html = "<span style='color:red;'>" + response.Allergy + "</span>";
+                    $("#lblAllergy").html(html);
+                }
+            }
+        }
+        catch (e) {
+        }
+    }
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+    function GetDocumentBySearch() {
+        var SearchText = $("#txtDocumentSearch").val();
+        var PatientID = $("#lblpatid").text();
+        if (SearchText.length > 0) {
+            $.ajax({
+                url: "/Upload/GetPatientDocumentBySearch?Search=" + SearchText + "&PatientID=" + PatientID + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: OnsuccessDocument,
+            });
+        }
+        else {
+            ScanImagesbyTagName();
+        }
+    }
+    function ScanImagesbyTagName() {
+        var arg = $("#lblpatid").text();
+        $.ajax({
+            url: "/Upload/GetPatientDocumentByPatID/?PatientId=" + arg + "",
+            type: 'Get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: OnsuccessDocument,
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return false;
+    }
+    function OnsuccessDocument(response) {
+        var html = "<table id='tblDocument' class='table'><thead><th>Patient ID</th><th>TageName</th><th>Description</th><th>Visit Date</th><th>Document</th><th style='display:none;'>Delete</th></thead>";
+        for (var i = 0; i < response.PatDoc.length; i++) {
+            var path = response.PatDoc[i].FileName;
+            var tagname = response.PatDoc[i].TagName;
+            var bytes = response.PatDoc[i].PatientScanDocments;
+            var PatID = response.PatDoc[i].PatientId;
+            var SeqId = response.PatDoc[i].SeqId;
+            var SeqId = response.PatDoc[i].SeqId;
+            var Fname = response.PatDoc[i].FileName;
+            var Description = response.PatDoc[i].DescriptionName;
+            var VisitDatetime = response.PatDoc[i].VisitDatetime;
+            if (Description == null)
+                Description = "-";
+            if (path.indexOf('.pdf') >= 0) {
+                //var url = "http://www.mediviewemr.com/Files/" + Fname;
+                //var url = "http://151.106.6.34:2010/Files/" + Fname;
+                var url = rootUrl + "/Files/" + Fname;
+                html += "<tr>";
+                html += "<td style='display:none;'>" + SeqId + "</td>";
+                html += "<td>" + PatID + "</td>";
+                html += "<td>" + tagname + "</td>";
+                html += "<td>" + Description + "</td>";
+                html += "<td>" + VisitDatetime + "</td>";
+                html += "<td valign='top'><img src='../Images/Pdf.png'  alt='" + url + "'";
+                html += " style='height:60px !important' onclick='PDFView(this)'></td>";
+                html += "<td valign='top' style='display:none;'><img src='../Images/DELETE-32.png'  onclick='DeletePatientDocumentByID(this)'  class='btnDelete' style='width: 40px !important;height:40px !important'></td>";
+                html += "</tr>";
+            }
+            else if (path.indexOf('.mp4') >= 0) {
+                //var url = "http://www.mediviewemr.com/Files/" + Fname;
+                //var url = "http://151.106.6.34:2010/Files/" + Fname;
+                var url = rootUrl + "/Files/" + Fname;
+                html += "<tr>";
+                html += "<td style='display:none;'>" + SeqId + "</td>";
+                html += "<td>" + PatID + "</td>";
+                html += "<td>" + tagname + "</td>";
+                html += "<td>" + Description + "</td>";
+                html += "<td>" + VisitDatetime + "</td>";
+                html += "<td valign='top'><img src='../Images/Video.png'  alt='" + url + "'";
+                html += " style='width: 40px !important;height:40px !important' onclick='VideoView(this)'></td>";
+                html += "<td valign='top' style='display:none;'><img src='../Images/DELETE-32.png'  onclick='DeletePatientDocumentByID(this)'  class='btnDelete' style='width: 40px !important;height:40px !important'></td>";
+                html += "</tr>";
+            }
+            else {
+                //var url = "http://www.mediviewemr.com/Files/" + Fname;
+                //var url = "http://151.106.6.34:2010/Files/" + Fname;
+                var url = rootUrl + "/Files/" + Fname;
+                html += "<tr>";
+                html += "<td style='display:none;'>" + SeqId + "</td>";
+                html += "<td>" + PatID + "</td>";
+                html += "<td>" + tagname + "</td>";
+                html += "<td>" + Description + "</td>";
+                html += "<td>" + VisitDatetime + "</td>";
+                html += "<td><img src='" + url + "' style='width: 40px !important;height:40px !important' onclick='ViewImage(this)'></td>";
+                html += "<td valign='top' style='display:none;'><img src='../Images/DELETE-32.png'  onclick='DeletePatientDocumentByID(this)'  class='btnDelete' style='width: 40px !important;height:40px !important'></td>";
+                html += "</tr>";
+            }
+        }
+        html += "</table>";
+        $("#ImageContainer").html(html);
+        $("#ImageContainer").append('<button class="btn btn-outline-primary container-flex" onclick="BacktoUploadPage();">Back</button>');
+    }
+    function PDFView(ImgObj) {
+        var imgSrc = $(ImgObj).attr("alt");
+        var url = "<embed src='" + imgSrc + "' type='application/pdf' width='100%' height='100%' />";
+        sessionStorage.setItem("PdfPrint", url);
+        openRequestedPdfPopup();
+        return false;
+    }
+    function VideoView(ImgObj) {
+        var imgSrc = $(ImgObj).attr("alt");
+        var url = "<Video src='" + imgSrc + "' width='100%' height='100%' controls>";
+        url += "<source src=" + imgSrc + " type='video/mp4'></video>";
+        sessionStorage.setItem("PdfPrint", url);
+        openRequestedPdfPopup();
+        return false;
+    }
+    function ViewImage(ImgObj) {
+        var imgSrc = $(ImgObj).attr("src");
+        var url = "<image src='" + imgSrc + "'/>";
+        sessionStorage.setItem("PdfPrint", url);
+        openRequestedPdfPopup();
+        return false;
+    }
+    function DeletePatientDocumentByID(SelectedRow) {
+        var myrow = SelectedRow.parentNode.parentNode;
+        document.getElementById("tblDocument").deleteRow(myrow.rowIndex);
+        var table = document.getElementById("tblDocument");
+        var arg = parseFloat(myrow.cells[0].innerHTML);
+        $.ajax({
+            url: "/Upload/DeletePatinetDocument/?SeqID=" + arg + "",
+            type: 'Get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function () { },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return false;
+    }
+    var windowObjectReference;
+    function openRequestedPdfPopup() {
+        var url = '@Url.Action("PdfView", "Upload")';
+        window.open(url, '_blank');
+    }
+    function ShowMessage(message, messagetype) {
+        var cssclass;
+        switch (messagetype) {
+            case 'Success':
+                cssclass = 'alert-success'
+                break;
+            case 'Error':
+                cssclass = 'alert-danger'
+                break;
+            case 'Warning':
+                cssclass = 'alert-warning'
+                break;
+            default:
+                cssclass = 'alert-info'
+        }
+        $('#alert_container').append('<div id="alert_div"  class="alert fade in ' + cssclass + '"><a href="#" class="close" data-dismiss="alert" aria-label="close">&times;</a><strong>' + messagetype + '!</strong> <span>' + message + '</span></div>');
+        setTimeout(function () {
+            $("#alert_div").fadeTo(2000, 500).slideUp(500, function () {
+                $("#alert_div").remove();
+            });
+        }, 5000);
+    }
+    function Descriptionblur() {
+        try {
+            var Description = document.getElementById('txtDescription').ej2_instances[0].value;
+        }
+        catch (e) {
+        }
+    }
+    function filtering(args) {
+        var dataSource;
+        new ej.data.DataManager({ url: "/api/Patient/GetDescriptionList/", adaptor: new ej.data.WebApiAdaptor }).executeQuery(new ej.data.Query().where('DescriptionName', 'Contains', args.text, true)).then((e) => {
+            dataSource = e.result;
+            var dropdown_query = new ej.data.Query();
+            if (args.text !== '') {
+                dropdown_query = dropdown_query.where('DescriptionName', 'Contains', args.text, true);
+                args.updateData(dataSource, dropdown_query);
+            } else {
+                args.updateData(dataSource);
+            }
+        });
+    }
+    function actionComplete(e) {
+        if (this.suggestionCount) {
+            e.result = e.result.slice(0, this.suggestionCount)
+        }
+    }
+    function openPopup() {
+        var multiselectObj = document.getElementById("txtDescription");
+        multiselectObj.ej2_instances[0].showPopup();
+    }
+    function onCreate() {
+        document.getElementById("txtDescription").addEventListener("click", openPopup);
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+    function Cancelclick() {
+        try {
+            window.location.href = "/Emr/EmrView";
+        }
+        catch (e) {
+        }
+    }
+    function CheckMandatory() {
+        try {
+            var description = document.getElementById('txtDescription').ej2_instances[0].value;
+            var TagName = document.getElementById('txtTagName').value;
+            var VisitDate = document.getElementById('drpVisitDate').value;
+            var file = document.getElementById('FilePatientDocment').value;
+            if (TagName == "") {
+                alert("Please Enter Tag Name");
+                return false;
+            }
+            else if (VisitDate == 0) {
+                alert("Please Select Visit Date");
+                return false;
+            }
+            if (file == null || file == "") {
+                alert("Please Upload A File");
+                return false;
+            }
+            return true;
+        }
+        catch (e) { }
+    }
+    function BindVisitList() {
+        try {
+            var PatientID = $("#lblpatid").text();
+            $.ajax({
+                url: rootUrl + "/api/Patient/GetAllVisitByPatientID?PatientID=" + PatientID,
+                type: 'Get',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    $("#drpVisitDate").append($("<option></option>").val("0").html("Select Visit Date"));
+                    $.each(response, function (key, value) {
+                        $("#drpVisitDate").append($("<option></option>").val(value.VisitID).html(value.VisitConcat));
+                    })
+                },
+                failure: function (response) { alert(response); },
+                error: function (response) { alert(response); },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+    function GetAllPatientDocuments() {
+        $("#documentpage").hide();
+        $("#Alldocumentpage").show();
+    }
+    function BacktoUploadPage() {
+        $("#documentpage").show();
+        $("#Alldocumentpage").hide();
+    }
+</script>
+<div>
+    <div class="row container-flex" style="margin-left:60%; margin-bottom:1%; margin-top:1%;cursor:pointer;">
+        <img src="~/images/More.png" title="More" id="btnmoreDocument" onclick="GetAllPatientDocuments();" />
+    </div>
+    <form role="form" autocomplete="off"
+          method="post" asp-route="UploadNamedRoute" enctype="multipart/form-data">
+        <div class="row">
+            <div class="panel panel-default DivBox col-xs-8 col-sm-8 col-md-8" id="documentpage">
+                <div class="row container-flex">
+                    <div class="form-group required">
+                        <ejs-autocomplete ejs-for="DescriptionName" placeholder="Description Type" cssClass="field" id="txtDescription" filterType="Contains" highlight="true"
+                                          suggestionCount="10" blur="Descriptionblur" filtering="filtering" actionComplete="actionComplete" created="onCreate">
+                            <e-data-manager url="/api/Patient/GetDescriptionList/" adaptor="WebApiAdaptor" crossDomain="true" autofocus required></e-data-manager>
+                            <e-autocomplete-fields value="DescriptionName" autofocus required></e-autocomplete-fields>
+                        </ejs-autocomplete>
+                        <div class="help-block with-errors"></div>
+                    </div>
+                    <div class="form-group">
+                        <input type="text" id="txtTagName" class="form-control required" asp-for="TagName" placeholder="Tag Name" class="form-control" />
+                    </div>
+                    <div class="form-group required">
+                        <select class="form-control" id="drpVisitDate" asp-for="VisitID" required></select>
+                        <div class="help-block with-errors"></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div id="Imghospdiv" style="display:none;">
+                        <div class="form-group">
+                            <image id="Imghosp" class="img"></image>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="control-label required">
+                            File Upload
+                        </label>
+                    </div>
+                    <input type="file" asp-for="FilePatientDocment" id="FilePatientDocment" />
+                </div>
+                <div class="form-group container-flex row">
+                    <button type="submit" id="btnhospital" onclick="return CheckMandatory();" class="btn btn-outline-primary">
+                        Upload
+                    </button>
+                    <button type="button" id="btnhosCancel" onclick="Cancelclick();"
+                            class="btn btn-outline-primary">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+            <div class="panel panel-default DivBox col-xs-8 col-sm-8 col-md-8" style="display:none;" id="Alldocumentpage">
+                <div class="form-group" style="padding:10px;width:40%;">
+                    <input type="text" class="form-control" id="txtDocumentSearch" placeholder="Document Search" onkeyup="GetDocumentBySearch();" />
+                </div>
+                <div class="table-responsive" id="ImageContainer">
+                </div>
+            </div>
+        </div>
+    </form>
+    @if (TempData["Register"] != null)
+    {
+        <p class="alert alert-success">@TempData["Upload"]</p>
+    }
+</div>

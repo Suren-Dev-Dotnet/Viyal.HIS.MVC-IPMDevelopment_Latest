@@ -1,0 +1,187 @@
+﻿<style>
+   
+    .table-wrap {
+        max-height: 500px;
+        overflow-y: auto;
+        
+    }
+
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+
+    * {
+        font-family: "Inter", sans-serif;
+    }
+
+    .profit {
+        width:130px;
+    }
+
+    td {
+        color: #787979;
+        text-align: left;
+        vertical-align: middle !important;
+        background-color: white;
+    }
+
+    .space{
+         gap:18px;
+    }
+
+</style>
+<script src="~/js/Areas/ProfitMargin/ProfitMarginReport.js"></script>
+<div >
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <br />
+        <div >
+            <div class="shadow-lg p-3 mt-3 bg-body rounded d-flex align-items-center justfiy-content-between space">
+                <div class="col-xs-2 col-sm-2 col-md-2">
+                    <label>Client Name:</label>
+                    <select class="form-control " id="drpClientIDPm" onchange="GetStoreNameProfitmargin();">
+                        <option value="0">Select</option>
+                    </select>
+                </div>
+
+                <div class="col-xs-2 col-sm-2 col-md-2">
+                    <label >Warehouse:</label>
+                    <select class="form-control " id="drpPharmacyPm"></select>
+                </div>
+
+                <div  class="profit"  >
+                    <label >From:</label>
+                    <input type="text" id="txtCanfromdate1" placeholder="From Date" class="form-control p-2 " />
+                </div>
+
+                <div class="profit"   >
+                    <label >To:</label>
+                    <input type="text" id="txtCantodate1" placeholder="To Date" class="form-control p-2" />
+                </div>
+
+                <div    >
+                    <label >Drug:</label>
+                    <input type="text" id="txtDrugSearchPm" placeholder="Drug Search" class="form-control " />
+                    <input type="hidden" id="hidDrugCode1" />
+                </div>
+
+                <div    >
+                    <label >Top:</label>
+                    <select class="form-control " id="idTopnumber">
+                        <option value="0">select</option>
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+
+                <div class="d-flex mt-4">
+                    <button id="btnSearchPm" class="btn btn-outline-primary mr-2" onclick="GetProfitMarginDetailsBySearch();">
+                        Search
+                    </button>
+                    <button id="btnPrintPm" class="btn btn-outline-primary" onclick="GetProfitMarginPrint();">
+                        Print
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+
+
+
+        <br />
+        <div class="row col-6 float-right">
+            <div class="card-body p-2">
+                <div class="shadow-lg bg-white rounded ">
+                    <table class="table  table" id="tblProfitMargintotal">
+                        <thead>
+                            <tr >
+                                <th></th>
+                                <th>P.Value</th>
+                                <th>S. Value</th>
+                                <th>Disc Value</th>
+                                <th>T.Margin</th>
+                                <th>Margin %</th>
+                            </tr>
+
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+                
+            </div>
+           
+        </div>
+        <br />
+        <br />
+        <br />
+        <br />
+        <br />
+       
+           
+             <div class="table">
+                  <div class="card-body p-2">
+                     <div class="shadow-lg bg-white rounded">
+                       <div class="table-wrap">
+                        <table class="table-striped datatable table-reflow tableHB " role="tab"
+                               id="tblProfitMargin" style="width:100%;">
+                            <thead>
+                                <tr>
+                                    <th>S.No</th>
+                                    <th>Drug Name</th>
+                                    <th>Batch</th>
+                                    <th><span title="Expiry Date">Exp.Dt</span></th>
+                                    <th><span title="Sale Quantity">S.Qty</span></th>
+                                    <th><span title="Purchase Rate Per Unit">PR/Unit</span></th>
+                                    <th><span title="Purchase Value">P.Value</span></th>
+                                    <th><span title="Sales Rate Per Unit">SP/Unit</span></th>
+                                    <th><span title="Sales Value">S.Value</span></th>
+                                    <th><span title="Discount Value">Disc Value</span></th>
+                                    <th><span title="Net Sale Value">NS Value</span></th>
+                                    <th><span title="Margin Rate Per Unit">M/unit</span></th>
+                                    <th><span title="Total Margin">T.Margin</span></th>
+                                    <th><span title="Margin Percentage">Margin %</span></th>
+                                </tr>
+
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                       </div>
+                           
+                     </div>
+                       
+                  </div>
+                   
+
+             </div>
+ 
+        <div class=" alert ">
+            <div class="col-xs-12 col-sm-12 col-md-12 ">
+                <div class="card-body p-2">
+                    <div class="shadow-lg p-2 bg-body rounded ">
+                       <label>
+
+                            Exp.Dt:Expiry Date;&nbsp&nbsp
+                            S.Qty: Sale Quantity; &nbsp&nbsp
+                            PR/Unit: Purchase Rate Per Unit; &nbsp&nbsp
+                            P.Value: Purchase Value; &nbsp&nbsp
+                            SP/Unit: Sales Price Per Unit; &nbsp&nbsp
+                            S.Value: Sales Value; &nbsp&nbsp
+                            Disc Value: Discount Value; &nbsp&nbsp
+                            NS Value: Net Sale Value; &nbsp&nbsp
+                            M/unit: Margin Rate Per Unit; &nbsp&nbsp
+                            T.Margin: Total Margin; &nbsp&nbsp
+                            Margin %: Margin Percentage; &nbsp&nbsp
+                        </label>
+                    </div>
+                </div>
+              
+            </div>
+         
+          </div>  
+       
+    </div>
+</div>

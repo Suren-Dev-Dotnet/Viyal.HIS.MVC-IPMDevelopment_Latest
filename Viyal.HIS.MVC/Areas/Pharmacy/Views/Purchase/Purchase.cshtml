@@ -1,0 +1,543 @@
+﻿<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    
+
+    .modal-lg {
+        width: 1000px;
+        margin: auto;
+    }
+
+    .table-wrap {
+        height: 350px;
+        overflow-y: auto;
+    }
+
+    .icon {
+        height: 32px;
+        width: 32px;
+    }
+
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+      
+    }
+
+    .form-control {
+        font-family: "Inter", sans-serif;
+        border-radius: 8px;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+        .draft{
+            margin-top:30px;
+        }
+</style>
+<script src="~/js/Areas/Purchase/Purchase.js" asp-append-version="true"></script>
+                 
+                <div class="panel panel-default DivBox" >
+                    <div class="panel-heading"
+                        style="background-color: #007bff;color: white;margin-top: 6px;height:50px;display:none;">
+                        <div class="row">
+                            <div class="col-2">
+                                <h3 class="card-title">Purchase Order</h3>
+                            </div>               
+                            <div class="col-3">
+                                <h6  id="lblSupplierName">
+                                </h6>
+                            </div>                                                 
+                            <div class="col-3">
+                                <img src="~/images/ShutdownWhite.png"                                    
+                                    onclick="GotoLogin();" />
+                            </div>
+                        </div>
+                    </div>
+                    <br />
+                <div class="row shadow-lg p-3 mb-4 bg-white rounded" style="gap:1rem;">                            
+                        <div class="form-group col-2">
+                                    <label>
+                                        Search Supplier
+                                    </label>
+                                    <input type="text" id="txtSearchPoList" onclick="SearchSupplierDetailsClick();"
+                                        class="form-control" />
+                                    <input type="hidden" id="hidSupplierID" />
+                                    <input type="hidden" id="hidPoNumber" />
+                                    <input type="hidden" id="hidHeadSeqID" />
+                                </div>
+                    <div class="form-group col-2">
+                                    <label>
+                                        Brand Name
+                                    </label>
+                                    <input type="text" id="txtPurchaseBrandSearch"
+                                        onkeypress="return GetPurchaseDrugBySearch();" class="form-control" />
+                                    <input type="hidden" id="hidPurSeqID" />
+                                </div>
+                    <div class="form-group col-2">
+                                    <label>
+                                        Quotation No
+                                    </label>
+                                    <input type="text" id="txtQuotationNo" class="form-control" />
+                                </div>
+                    <div class="form-group col-2">
+                                            <label>
+                                                Delivery Date
+                                            </label>
+                                            <input type="text" id="txtDeliveryDate" class="form-control" />
+                                        </div>
+
+                    <div class="form-group col-2">
+                                        <label>Warehouse</label>
+                                        <select id="ddlPOWarehouse" class="form-control"></select>
+                                    </div>                                                                         
+                                        <div class="form-group draft">                                          
+                                            <button class="btn btn-outline-primary" onclick="OpenPurchase();">Draft PO</button>
+                                        </div>                                                                                           
+                        </div>
+                <div class="table-wrap table-responsive shadow-lg p-3 mb-4 bg-white rounded">
+                                    <table class="table" id="tblPurchaseDrugBind">
+                                        <thead>
+                                            <tr>
+                                                <th>Name</th>
+                                                <th style="display:none;">Generic Name</th>
+                                                <th>Stock</th>
+                                                <th>HSN</th>
+                                                <th>GST</th>
+                                                <th>AVG Purchase Cost</th>
+                                                 <th>Quantity/Pack Type</th>
+                                                 <th>Order Quantity</th>
+                                                <th></th>
+                                                <th>Total Units</th>
+                                                <th>Rate</th>
+                                                <th>Tax</th>
+                                                <th>Total Price</th>
+                                                <th>Delete</th>
+                                            </tr>
+                                        </thead>
+                                      <tbody >
+                                        </tbody>
+                                    </table>
+                                </div>
+                            
+                        <div class="row">
+                            <div class="col-5">
+                                <button class="btn btn-outline-primary" id="btnSave"
+                                    onclick="SavePurchaseOrder(false);">Save</button>
+                <button class="btn btn-outline-primary" id="btnApproveSave"
+                                    onclick="SavePurchaseOrder(true);">Save & Approve </button>
+                <button class="btn btn-outline-primary" onclick="PurchaseViewCancel();">Cancel</button>
+                            </div>
+                         
+                            <div class="col-1" style="display:none;">
+                                <label>Total Items:</label>
+                            </div>
+                            <div class="col-1" style="display:none;">
+                                <input type="text" id="txtTotalItems" class="form-control" />
+                            </div>
+                            <div class="col-2">
+                                <label>Estimated Total Value:</label>
+                            </div>
+                            <div class="col-1">
+                                <input type="text" id="txtTotalamt" class="form-control" />
+                            </div>
+
+                        </div>
+           
+                </div>
+                <div class="modal fade" id="modal-default">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Add Drug</h4>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="card-body ">
+                                <div class="row">
+                                    <div class="col-5">
+                                        <input type="text" id="txtdrugSearch" class="form-control"
+                                            onkeyup="SearchDrugDetails();" placeholder="Search" />
+                                    </div>
+                                    <div class="col-5">
+
+                                    </div>
+                                    <div class="col-2">
+                                        <button class="btn btn-outline-primary" onclick="CategoryUOMPopup();">Add New</button>
+                                    </div>
+                                </div>
+                                <div class="table-wrap">
+                                    <table class="table table-bordered table-striped dataTable table-reflow"
+                                        id="tblDrug">
+                                        <thead>
+                                            <tr >
+                                                <th>Drug Name</th>
+                                                <th>Generic Name</th>
+                                                <th>Drug Form</th>
+                                                <th>Schedule Type</th>
+                                                <th>Strength</th>
+                                                <th>
+                                                    @*<input type="checkbox" id="selectall" style="text-align:center"
+                                                    onclick="SelectAll();" />*@
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-primary"
+                                    onclick="GetDrugDeatilsForpurchaseOrder();" data-dismiss="modal">Save</button>
+                                <button 
+                                    class="btn btn-outline-primary" >Cancel</button>
+                            </div>
+                            @*<div class="modal-footer justify-content-between">
+                            <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                            <button type="button" id="btndocverify" onclick="SaveSampleNotes();" class="btn
+                            btn-primary">Save</button>
+                            </div>*@
+                        </div>
+                        <!-- /.modal-content -->
+                    </div>
+                    <!-- /.modal-dialog -->
+                </div>
+
+                <div class="modal fade" id="modal-CategoryUOM">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Add Drug</h4>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body eventInsForm ">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <div class="form-group">
+                                            <label>Drug Name</label>
+                                            <input type="text" id="txtDrugName" placeholder="Drug Name"
+                                                class="form-control" />
+                                            <input type="hidden" id="txtDrugCode" />
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="form-group">
+                                            <label>
+                                                Generic Name
+                                            </label>
+                                            <div>
+                                                <input type="text" id="txtGenericName" class="form-control GenericName"
+                                                    onclick="GenericNameClick();" placeholder="Generic Name" />
+                                                <input type="hidden" id="txtPH_DRUG_GENERICSEQID" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-6">
+                                        <div class="form-group">
+                                            <label>
+                                                Drug Form
+                                            </label>
+                                            <input type="text" id="txtDrugForm" class="form-control DrugForm"
+                                                onclick="OnDrugFormClick();" placeholder="Drug Form" />
+                                            <input type="hidden" id="txtPH_UOMID" />
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="row">
+                                            <div class="col-6">
+                                                <label>
+                                                    Package
+                                                </label>
+                                                <input type="text" id="txtPackage" class="form-control"
+                                                    placeholder="Package" />
+                                            </div>
+                                            <div class="col-6">
+                                                <label>
+                                                    Qty
+                                                </label>
+                                                <input type="text" id="txtDrugQty" class="form-control"
+                                                    placeholder="Qty" />
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+
+                                    <div class="col-6">
+                                        <div class="row">
+                                            <div class="col-6">
+                                                <div class="form-group">
+                                                    <label>
+                                                        HSN Code
+                                                    </label>
+                                                    <input type="text" id="txtHSN" placeholder=" HSN Code"
+                                                        class="form-control" />
+                                                </div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="form-group">
+                                                    <label>
+                                                        GST
+                                                    </label>
+                                                    <input type="text" id="txtGST" placeholder="GST"
+                                                        class="form-control" />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="form-group">
+                                            <label>
+                                                Manufacture
+                                            </label>
+                                            <input type="text" id="txtManufacture" placeholder="Manufacture"
+                                                onclick="ManufactureMasterClick();"
+                                                class="form-control addresspicker" />
+                                            <input type="hidden" id="txtManufactureId" />
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="form-group">
+                                            <label>
+                                                Root
+                                            </label>
+                                            <input type="text" id="txtroot" placeholder="Root" class="form-control" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-6">
+                                        <div class="row">
+                                            <div class="col-6">
+                                                <div class="form-group">
+                                                    <label>
+                                                        Schedule Type
+                                                    </label>
+                                                    <input type="text" id="txtScheduleType" placeholder="Schedule Type"
+                                                        class="form-control" />
+                                                </div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="form-group">
+                                                    <label>
+                                                        Rack
+                                                    </label>
+                                                    <input type="text" id="txtRack" placeholder="Rack"
+                                                        class="form-control" />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="form-group">
+                                            <label>
+                                                Strength
+                                            </label>
+                                            <div class="row">
+                                                <div class="col-6">
+                                                    <input type="text" id="txtStrength" placeholder="Strength"
+                                                        class="form-control" />
+
+                                                </div>
+                                                <div class="col-6">
+                                                    <select class="form-control" id="DrugValue">
+                                                        <option>Mg</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                </div>
+                                <div class="row">
+
+
+                                    <div class="col-6">
+                                        <div class="form-group">
+                                            <label>
+                                                Substance(Formula)
+                                            </label>
+                                            <div class="row">
+                                                <div class="col-10">
+                                                    <select id="txtSubstanceName" class="form-control SubstanceName "
+                                                        multiple></select>
+                                                </div>
+                                                <div class="col-2">
+                                                    <img src="~/images/ADD ITEM.png" style=" height: 40px;"
+                                                        onclick="GenricPopup();" />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+
+                                </div>
+                                <div class="row">
+                                    <div class="col">
+                                        <button class="btn btn-outline-primary" id="btnSave"
+                                            onclick="SaveDrugMaster();">Save</button>
+                                        <button class="btn btn-outline-primary" id="btnEdit" hidden
+                                            onclick="EditDrugs();">Edit</button>
+                                        <button class="btn btn-outline-primary" id="btnUpdate" hidden
+                                            onclick="UpdateDrugMaster();">Update</button>
+                                        <button class="btn btn-outline-primary" onclick="Cancel();">Cancel</button>
+                                    </div>
+                                </div>
+                            </div>
+                            @*<div class="modal-footer justify-content-between">
+                            <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                            <button type="button" id="btndocverify" onclick="SaveSampleNotes();" class="btn
+                            btn-primary">Save</button>
+                            </div>*@
+                        </div>
+                        <!-- /.modal-content -->
+                    </div>
+                    <!-- /.modal-dialog -->
+                </div>
+                <div id="ModelPurchaseOrder"
+                    style="display: none; width: 600px;">
+                    <div class="container-fluid">
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="panel-body">
+                                    <div class="row">
+                                        <div class="col-3">
+                                            <div class="form-group">
+                                                <input type="text" id="txtBillNo" placeholder="Bill No"
+                                                    class="form-control" style="margin-left: 5px;"
+                                                    onchange="GetCashBillHeaderByBillNo();" />
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="form-group">
+                                                <input type="text" id="txtBillSearch" placeholder="Search"
+                                                    class="form-control" style="margin-left: 5px;"
+                                                    onkeyup="GetCashBillBySearch();" />
+                                            </div>
+                                        </div>
+                                    </div>
+                           
+                                        <div class="table-responsive ">
+                                            <table class="table table-wrap"
+                                                id="tblPurchaseOrderBind" >
+                                                <thead>
+                                                    <tr>
+                                                        <th>S.No</th>
+                                                        <th>Purchase Order Number</th>
+                                                        <th>Supplier Name</th>
+                                                        <th>Date</th>
+                                                        <th>Total Item</th>
+                                                        <th>Total Amount</th>
+                                                        <th>Status</th>
+                                                        <th>Select</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                 
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal fade" id="modal-PurchaseAddGst">
+
+                    <div class="modal-dialog ">
+                        <div class="modal-content">
+                            <div class="modal-header" style="height: 50px;">
+                                <h4 class="modal-title">UPDATE GST!</h4>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body ">
+                                <div class="row">
+                                    <div class="col-12">
+                                        <h6>Please Enter the GST For </h6>
+                                        <h6 id="PurlblDrugName"></h6>
+                                    </div>
+                                </div>
+
+                            </div>
+                            <div class="row">
+                                <div class="col-2">
+                                    <label style="margin-left: 20px; font-size: 19px;">GST:</label>
+                                </div>
+                                <div class="col-2">
+                                    <input style="margin-top: -2px; width: 365px;" type="number" id="txtPurPopUpGst"
+                                        class="form-control" placeholder="Gst " />
+                                    <input type="hidden" id="txtPurPopupDrugCode" />
+                                </div>
+
+                            </div>
+
+                            <div class="modal-footer justify-content-between">
+                                <button type="button" class="btn btn-outline-primary" style="margin-left: 145px;"
+                                    onclick="PurUpdateGSTChange();" data-dismiss="modal">Save</button>
+                                <button class="btn btn-outline-primary" 
+                                    >Cancel</button>
+
+
+                            </div>
+                        </div>
+                        <!-- /.modal-content -->
+                    </div>
+                    <!-- /.modal-dialog -->
+                </div>
+                <div id="ModalPurchasePreviousCost"
+                    style="display: none; ">
+                    <div class="container-fluid">
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="panel-body">
+                                    <div class="row">
+                                        <div class="col-12 table-responsive table-wrap">
+                                            <table
+                                                class="table"
+                                                id="tblPurchasePreviousCost" >
+                                                <thead>
+                                                    <tr>
+
+                                                        <th>Supplier Name</th>
+                                                        <th>Invoice No</th>
+                                                        <th>Bill Date</th>
+                                                        <th>Batch </th>
+                                                        <th>Uom </th>
+                                                        <th>Net Amount </th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+        
+ 
+    

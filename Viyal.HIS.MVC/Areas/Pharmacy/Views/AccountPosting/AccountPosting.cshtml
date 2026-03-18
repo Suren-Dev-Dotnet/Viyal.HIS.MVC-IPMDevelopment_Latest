@@ -1,0 +1,122 @@
+﻿@{
+    ViewData["Title"] = "Account Posting";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+
+    .table-striped tbody tr:nth-of-type(odd){
+        background-color:white;
+    }
+
+
+    .form-control {
+        font-family: "Inter", sans-serif;
+        border-radius: 8px;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+    .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+     }
+
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+
+    .table thead th {
+        vertical-align: top;
+        color: black;
+    }
+    .table-wrap {
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    td {
+        color: #787979;
+        text-align: left;
+        vertical-align: middle !important;
+        font-family: "Inter", sans-serif;
+    }
+
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+ 
+</style>
+
+<script src="~/js/Areas/AccountPosting/AccountingPosting.js"></script>
+<div class="content-wrapper" >
+    <div class="card">
+        <div class="card-header card-style">
+            <h3 class="card-title">Account Posting</h3>
+            <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+        </div>
+    </div>
+
+    <div class="card-body p-2">
+        <div class="shadow-lg p-3 mb-4 bg-white rounded d-flex">
+            <div class="d-flex align-items-center col-2">
+                <label>From:</label>
+                <input type="text" id="txtfromdate" placeholder="From Date"  class=" form-control ml-2 col-7" />
+            </div>
+            <div class="d-flex align-items-center col-2">
+                <label>To:</label>
+                <input type="text" id="txttodate" placeholder="To Date"  class=" form-control ml-2 col-7" />
+
+            </div>
+
+            <div class="d-flex align-items-center col-3">
+                <div>
+                    <button class="btn btn-outline-primary"  onclick="DatewisePostingReport();">Search</button>
+                    <button class="btn btn-outline-primary" onclick="Cancel();">Cancel</button>
+                </div>
+
+            </div>
+        </div>
+    </div>      
+    <div class=" card-body p-1">
+        <div class="d-flex p-3 shadow-lg bg-white rounded">
+            <div class="table-responsive table-wrap ">
+                <table class="table-striped table table-hover" id="tblAccountposting">
+                    <thead>
+                        <tr>
+                            <th>S.No</th>
+                            <th>Collect Date</th>
+                            <th style="display: none;">DATE</th>
+                            <th style='display: none;'>SHIFT</th>
+                            <th>OP Amt</th>
+                            <th>OP Tax</th>
+                            <th>OP Tot</th>
+                            <th>IP Amt</th>
+                            <th>IP Tax</th>
+                            <th>IP Tot</th>
+                            <th>Pharm Amt</th>
+                            <th>Pharm Tax</th>
+                            <th>Pharm Tot</th>
+                            <th>Pharm Collect</th>
+                            <th>Free Tot</th>
+                            <th>Free Tax</th>
+                            <th style='display:none;'>UPDATE</th>
+                            <th>Acc Post</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+        </div>
+
+    </div>
+       
+</div>    

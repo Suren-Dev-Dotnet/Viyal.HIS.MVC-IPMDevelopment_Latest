@@ -1,0 +1,426 @@
+﻿@{
+    ViewData["Title"] = "Convert To Insurance";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    .require {
+        color: red;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    input {
+        font-family: "Inter", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        input:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    .field {
+        font-family: "Inter", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        .field:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB;
+        color: white;
+    }
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+</style>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        var PatientID = sessionStorage.getItem("PatientID");
+        var PatientName = sessionStorage.getItem("PatientName");
+        var AdmissionID = sessionStorage.getItem("AdmissionID");
+        var AdmissionIDText = sessionStorage.getItem("AdmissionIDText");
+        var AdmitDate = sessionStorage.getItem("AdmitDate");
+        var MobileNo = sessionStorage.getItem("MobileNo");
+        $("#txtConAuthorisationDate").datepicker({
+            changeMonth: true,
+            changeYear: true,
+            dateFormat: "dd/mm/yy",
+        });
+        $("#txtConPolicyExpDate").datepicker({
+            changeMonth: true,
+            changeYear: true,
+            dateFormat: "dd/mm/yy",
+            minDate: 0
+        });
+        $("#lblPatientID").text(PatientID);
+        $("#lblPatientName").text(PatientName);
+        $("#lblAdmissionID").text(AdmissionIDText);
+        $("#hidAdmissionID").val(AdmissionID);
+        $("#lblAdmitDate").text(AdmitDate);
+        $("#lblMobileNo").text(MobileNo);
+        GetConvertInsuranceCompanyByHospital();
+        GetConvertHolderReleation();
+    });
+</script>
+<script>
+    function onlyNumberKey(evt) {
+        var ASCIICode = (evt.which) ? evt.which : evt.keyCode
+        if (ASCIICode > 31 && (ASCIICode < 48 || ASCIICode > 57))
+            return false;
+        return true;
+    }
+    function isNumberAndDecimal(el, evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        var number = el.value.split('.');
+        if (charCode != 46 && charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32)) {
+            return false;
+        }
+        if (number.length > 1 && charCode == 46) {
+            return false;
+        }
+        return true;
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+    function GetConvertInsuranceCompanyByHospital() {
+        $.ajax({
+            url: rootUrl + "/api/IPAdmissionApi/GetInsuranceCompanyByHospital",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#ddlConInsuranceCompany').empty();
+                    $('#ddlConInsuranceCompany')
+                        .append($("<option></option>").val("0").text(""));
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var GroupId = response[PCHeader].GroupId;
+                        var GroupName = response[PCHeader].GroupName;
+                        $('#ddlConInsuranceCompany')
+                            .append($("<option></option>").val(GroupId).text(GroupName));
+                    }
+                }
+            }
+        });
+    }
+    function GetConvertHolderReleation() {
+        $.ajax({
+            url: rootUrl + "/api/IPAdmissionApi/GetHolderReleation",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#ddlConHolderReleationship').empty();
+                    $('#ddlConHolderReleationship')
+                        .append($("<option></option>").val("0").text("--Select--"));
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var SeqID = response[PCHeader].SeqID;
+                        var ReleationType = response[PCHeader].ReleationType;
+                        $('#ddlConHolderReleationship')
+                            .append($("<option></option>").val(SeqID).text(ReleationType));
+                    }
+                }
+            }
+        });
+    }
+    function ConverttoInsurance() {
+        var ChkInsError = 0;
+        var AdmissionId = $('#hidAdmissionID').val();
+        AdmissionId = parseFloat(AdmissionId);
+        var txt = "Required to fill the following field(s)";
+        var HIS_Insuranceactive = true;
+        if ($("#ddlConInsuranceCompany").val() == "0") {
+            ChkInsError = 1;
+            txt += "\n - Please Select Insurance Company";
+        }
+        else if ($("#txtConPolicyExpDate").val() == "") {
+            ChkInsError = 1;
+            txt += "\n - Please Enter Insurance Expiry Date";
+        }
+        else if ($("#txtConPolicyNo").val() == "") {
+            ChkInsError = 1;
+            txt += "\n - Please Enter Insurance Expiry Date";
+        }
+        else if ($("#ddlConHolderReleationship").val() == "" || $("#ddlConHolderReleationship").val() == "--Select--") {
+            ChkInsError = 1;
+            txt += "\n - Please Select Insurance Holder Releationship";
+        }
+        else if ($("#txtConHolderName").val() == "") {
+            ChkInsError = 1;
+            txt += "\n - Please Enter Insurance Holder Name";
+        }
+        else if ($("#txtConPolicyExpDate").val() == "") {
+            ChkInsError = 1;
+            txt += "\n - Please Enter Insurance Policy Number";
+        }
+        else if ($("#txtConRequestAmt").val() == "") {
+            ChkInsError = 1;
+            txt += "\n - Please Enter Authorisation Request Amt";
+        }
+        else if ($("#txtConRecievedAmt").val() == "") {
+            ChkInsError = 1;
+            txt += "\n - Please Enter Insurance Approval";
+        }
+        else if ($("#txtConRecievedAmtReference").val() == "") {
+            ChkInsError = 1;
+            txt += "\n - Please Enter Insurance Reference Id";
+        }
+        else if ($("#txtConAuthorisationDate").val() == "") {
+            ChkInsError = 1;
+            txt += "\n - Please Select  Insurance Authorisation  Date";
+        }
+        var HIS_InsuranceAuthroiseactive = false;
+        if ($("#ChkConvertAuthoriseRecevied").is(':checked')) {
+            HIS_InsuranceAuthroiseactive = true;
+            if ($("#txtConRecievedAmt").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance Approval";
+            }
+            if ($("#txtConRecievedAmtReference").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Enter Insurance Reference Id";
+            }
+            if ($("#txtConAuthorisationDate").val() == "") {
+                ChkInsError = 1;
+                txt += "\n - Please Select  Insurance Authorisation  Date";
+            }
+        }
+        var RequestAmt = $("#txtConRequestAmt").val();
+        if (RequestAmt == "") {
+            RequestAmt = 0;
+        }
+        else {
+            RequestAmt = parseFloat($("#txtConRequestAmt").val());
+        }
+        var RecivedAmt = $("#txtConRecievedAmt").val();
+        if (RecivedAmt == "") {
+            RecivedAmt = 0;
+        }
+        else {
+            RecivedAmt = parseFloat($("#txtConRecievedAmt").val());
+        }
+        if (ChkInsError == 0) {
+            var sendJsonData = {
+                HIS_Pat_AdmissionID: AdmissionId,
+                HIS_Insuranceactive: HIS_Insuranceactive,
+                HIS_InsuranceCompanyID: parseInt($("#ddlConInsuranceCompany").val()),
+                His_Insurancecompany: $('#ddlConInsuranceCompany :selected').text(),
+                His_Insurancepolicyno: $("#txtConPolicyNo").val(),
+                His_InsuranceExpirydate: $("#txtConPolicyExpDate").val(),
+                His_InsuranceHoldername: $("#txtConHolderName").val(),
+                His_InsuranceRelationship: $("#ddlConHolderReleationship").val(),
+                His_InsuranceRequestAmt: RequestAmt,
+                His_InsuranceApprovedAmt: RecivedAmt,
+                His_InsuranceAuthoriseactive: HIS_InsuranceAuthroiseactive,
+                His_InsuranceReferenceId: $("#txtConRecievedAmtReference").val(),
+                His_InsuranceAuthorisationDate: $("#txtConAuthorisationDate").val()
+            }
+            $.ajax({
+                url: rootUrl + "/api/IPAdmissionApi/UpdateInsurancePatientByHospitalId",
+                type: 'post',
+                contentType: "application/json",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (data) {
+                    if (data) {
+                        alert("Converted Successfully");
+                        var url = '@Url.Action("ConvertPatientView", "PatientConvert")';
+                        window.location.href = url;
+                        win.focus();
+                    }
+                    else {
+                        alert("Error Occured Please Try Again");
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); },
+            });
+        }
+        else {
+            alert(txt);
+        }
+    }
+    function GetPatientName() {
+        var Realtion = $('#ddlConHolderReleationship option:selected').text();
+        if (Realtion == "Self") {
+            var Name = $('#lblPatientName').text();
+            $('#txtConHolderName').val(Name);
+        }
+        else {
+            $('#txtConHolderName').val("");
+        }
+    }
+</script>
+<script>
+    function ConvertCheckInsuranceDetails() {
+        var Insurance = document.getElementById('ChkConvertAuthoriseRecevied').checked;
+        if (Insurance == true) {
+            $('#divConvertInsuranceDetails').prop("hidden", false);
+        }
+        else {
+            $('#divConvertInsuranceDetails').prop("hidden", true);
+        }
+    }
+</script>
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="fullwidth" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header registration">
+                <h3 class="card-title">Convert To Insurance</h3>
+                <img src="~/images/ShutdownWhite.png" class="shutdown" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-item-center justify-content-between  shadow-lg p-3 mb-4 bg-body rounded" style="background-color:#c7e5f6">
+                    <div>
+                        <label>Patient ID :</label>
+                        <span class="p-1" id="lblPatientID"></span>
+                    </div>
+                    <div>
+                        <label>Patient Name :</label>
+                        <span class="p-1" id="lblPatientName"></span>
+                    </div>
+                    <div>
+                        <label>Admit ID :</label>
+                        <span class="p-1" id="lblAdmissionID"></span>
+                        <input id="hidAdmissionID" type="hidden" />
+                    </div>
+                    <div>
+                        <label>Admit Date :</label>
+                        <span class="p-1" id="lblAdmitDate"></span>
+                    </div>
+                </div>
+                <div class="row" hidden>
+                    <div class="col-3">
+                        <label>Insurance</label>
+                        <label class="switch">
+                            <input type="checkbox" id="chkConInsurance">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class=" shadow-lg p-3 mb-4 bg-white rounded">
+                    <div class="row">
+                        <div class="col-4">
+                            <label>Insurance Company</label><span class="require">*</span>
+                            <div>
+                                <select class="form-control field" id="ddlConInsuranceCompany">
+                                    <option value="0">--Select--</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <label>Policy No</label><span class="require">*</span>
+                            <input type="text" class="form-control" id="txtConPolicyNo" autocomplete="off" />
+                        </div>
+                        <div class="col-4">
+                            <label>Policy Expiry Date</label><span class="require">*</span>
+                            <input type="text" class="form-control" id="txtConPolicyExpDate" autocomplete="off" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-4">
+                            <label>Holder Relationship</label><span class="require">*</span>
+                            <div>
+                                <select class="form-control field" id="ddlConHolderReleationship" onchange="GetPatientName();">
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <label>Holder Name</label><span class="require">*</span>
+                            <input type="text" class="form-control" id="txtConHolderName" autocomplete="off" />
+                        </div>
+                        <div class="col-4">
+                            <label>Authorisation Request Amt</label><span class="require">*</span>
+                            <input type="text" onkeypress="return onlyNumberKey(event);" class="form-control" id="txtConRequestAmt" autocomplete="off" />
+                        </div>
+                    </div>
+                    <div class="row" id="divConvertInsuranceDetails">
+                        <div class="col-4">
+                            <label>Insurance Approval</label><span class="require">*</span>
+                            <input type="text" onkeypress="return onlyNumberKey(event);" class="form-control" id="txtConRecievedAmt" autocomplete="off" />
+                        </div>
+                        <div class="col-4">
+                            <label>Authorisation Reference </label><span class="require">*</span>
+                            <input type="text" class="form-control" id="txtConRecievedAmtReference" autocomplete="off" />
+                        </div>
+                        <div class="col-4">
+                            <label>Authorisation Date</label><span class="require">*</span>
+                            <input type="text" class="form-control" id="txtConAuthorisationDate" autocomplete="off" />
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-12">
+                        <button class="btn btn-outline-primary" id="btnPrimary" onclick="ConverttoInsurance();">Convert</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

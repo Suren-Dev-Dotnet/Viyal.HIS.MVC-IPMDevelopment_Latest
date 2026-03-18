@@ -1,0 +1,1954 @@
+﻿@{
+    ViewData["Title"] = "IPorder";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<style type="text/css">
+    * {
+        font-family: 'Inter', sans-serif;
+    }
+    .form-group {
+        margin-bottom: 0px !important;
+    }
+    img {
+        width: 32px;
+    }
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+    .labelFloat {
+        float: right;
+        margin-bottom: 20px;
+    }
+    .btnFloat {
+        clear: right;
+        float: right;
+    }
+    th {
+        text-align: left;
+    }
+    td {
+        color: #787979;
+        text-align: left;
+        vertical-align: middle !important;
+    }
+    .form-control {
+        border-radius: 8px;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    .DCnum {
+        width: 125px !important;
+    }
+    .amt {
+        width: 100px !important;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    .patientCard {
+        background-color: #c7e5f6;
+    }
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+        width: 100%;
+    }
+    .floatRight {
+        float:right;
+    }
+</style>
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+</script>
+<script type="text/javascript">
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        $("#lblPatientID").text(sessionStorage.getItem("PatientID"));
+        $("#lblPatinetName").text(sessionStorage.getItem("FirstName"));
+        $("#lblGender").text(sessionStorage.getItem("Gender"));
+        $("#lblMobileNo").text(sessionStorage.getItem("MobileNumber"));
+        $("#HidVisitID").val(sessionStorage.getItem("VisitID"));
+        $("#HidDoctorID").val(sessionStorage.getItem("DoctorID"));
+        $("#divPayments").hide();
+        var Gender = sessionStorage.getItem("Gender");
+        var GenderImageUrl = "";
+        if (Gender == 'Male')
+            GenderImageUrl = "/images/MALE.png";
+        else if (Gender == 'Female')
+            GenderImageUrl = "/images/FEMALE.png";
+        else if (Gender == 'Transgender')
+            GenderImageUrl = "/images/OTHERS.png";
+        $("#genderImage").attr("src", GenderImageUrl);
+        GetAdmissionInfoByPatID();
+    });
+    function SearchPreferredName() {
+        $("#txtServiceName").autocomplete({
+            source: function (request, response) {
+                $.ajax({
+                    url: "/api/OrderApi/GetOrderTestBySearch",
+                    type: "GET",
+                    data: {
+                        Search: request.term,
+                    },
+                    dataType: "json",
+                    success: function (data) {
+                        response($.map(data, function (el) {
+                            return {
+                                label: el.TestName,
+                                value: el.TestId
+                            };
+                        }));
+                    }
+                });
+            },
+            focus: function (event, ui) {
+                event.preventDefault();
+                $("#txtServiceName").val(ui.item.label);
+            },
+            select: function (event, ui) {
+                $("#serviceList").show();
+                $("#totalBill").show();
+                $("#txtServiceName").val(ui.item.label);
+                $("#txtServiceId").val(ui.item.value);
+                var Testid = ui.item.value;
+                OnServiceChange(Testid);
+                return false;
+            },
+            minLength: 0
+        });
+    }
+    function GetIPOrderDetails(args) {
+        var TestId = args;
+        var Gender = $("#lblGender").text();
+        var PatientID = $("#lblPatientID").text();
+        var IsInsurance = $("#hidIsInsurance").val();
+        if (IsInsurance == "")
+            IsInsurance = false;
+        var InsuranceID = $("#hidInsuranceID").val();
+        if (InsuranceID == "")
+            InsuranceID = 0;
+        else
+            InsuranceID = parseFloat(InsuranceID);
+        var IsCompany = $("#hidIsCompany").val();
+        if (IsCompany == "")
+            IsCompany = false;
+        var CompanyID = $("#hidCompanyID").val();
+        if (CompanyID != "" && CompanyID != "0") {
+            CompanyID = parseFloat(CompanyID);
+        }
+        else {
+            CompanyID = 0;
+        }
+        if (TestId > 0) {
+            $.ajax({
+                url: rootUrl + "/Order/GetIPOrderTestByTestID",
+                type: 'GET',
+                data: {
+                    TestId: args,
+                    Gender: Gender,
+                    PatientID: PatientID,
+                    IsInsurance: IsInsurance,
+                    Insurance_Id: InsuranceID,
+                    IsCompany: IsCompany,
+                    CompanyID: CompanyID
+                },
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: OnsuccessIPEmrOrderTestChange,
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function OnsuccessIPEmrOrderTestChange(response) {
+        //if (response.length > 0) {
+        //Commented and removed old binding method - Habib 06/09/2022
+        if (response.Test.length > 0) {
+            var html = "";
+            for (PCHeader = 0; PCHeader < response.Test.length; PCHeader++) {
+                var TestId = response.Test[PCHeader].TestId;
+                var $tr = $('#tblOrder tr[data-id="' + TestId + '"]');
+                if ($tr.length === 0) {
+                    var TotalDiscountAmt = $("#txtRateValue").val();
+                    var TestName = response.Test[PCHeader].TestName;
+                    var TestRateCommon = response.Test[PCHeader].TestRateCommon;
+                    var IPRate = response.Test[PCHeader].IPRate;
+                    var ServiceName = response.Test[PCHeader].ServiceName;
+                    var TypeImageUrl = response.Test[PCHeader].TypeImageUrl;
+                    var QTY_Enable = response.Test[PCHeader].QTY_Enable;
+                    var RATE_Enable = response.Test[PCHeader].RATE_Enable;
+                    var CurrentDate = response.Test[PCHeader].CurrentDate;
+                    var IsDoctorOnly = response.Test[PCHeader].IsDoctorOnly;
+                    var IsInsurance = response.Test[PCHeader].IsInsurance;
+                    var InsuranceID = response.Test[PCHeader].InsuranceID;
+                    var IsCompany = response.Test[PCHeader].IsCompany;
+                    var CompanyID = response.Test[PCHeader].CompanyID;
+                    var PackageID = response.Test[PCHeader].PackageID;
+                    var bindhtml = "";
+                    if (IPRate <= 0) {
+                        $('#modal-WarningNoIPRate').modal({
+                            backdrop: 'static',
+                            keyboard: false
+                        });
+                    }
+                    else {
+                        if (response.Doctor.length > 0) {
+                            bindhtml += "<option value='" + 0 + "' >--Select--</option>";
+                            for (i = 0; i < response.Doctor.length; i++) {
+                                var DoctorID = parseInt(response.Doctor[i].DoctorSeqID);
+                                var DoctorName = response.Doctor[i].DoctorName;
+                                var SelectedDocId = parseInt(sessionStorage.getItem("DoctorID"));
+                                bindhtml += "<option value='" + DoctorID + "' >" + DoctorName + "</option>";
+                            }
+                        }
+                        if (response.ISactive.length > 0) {
+                            var ISActive = true;
+                        }
+                        html += "<tr class='align-middle' data-id=\"" + TestId + "\"><td>" + TestName + "</td>";//0
+                        html += "<td style='display:none;'>" + TestId + "</td>";//1
+                        html += "<td style='width:300px;'><select id='ddlRefDoctor' class='form-control'>" + bindhtml + "</select></td>";//2
+                        html += "<td style='width:10%;'><input type=\"date\" class='form-control' data-date-format='DD/MM/YYYY' value='" + CurrentDate + "' max='" + CurrentDate + "'></td>";//3
+                        html += "<td style='text-align:center'><input class='form-control' type=\"checkbox\" style=\"width:16px;height:16px;\" ></td>";//4
+                        if (QTY_Enable == true)                           
+                            if (ISActive == true)
+                            html += "<td><input style='width:70px;' class='form-control' type=\"number\" step=\"0.5\" value=\"1\" onchange='QtyChange(this);' onkeypress='return IPisNumberKey(event)' oninput='IPvalidateHalfStep(this)'></td>";                            
+                            else
+                             html += "<td ><input style='width:70px;' class='form-control' value='1'  type=\"Text\" onchange='QtyChange(this);' onkeypress='return isNumberKey(event)'></td>";//5
+                        else
+                            html += "<td ><input style='width:70px;' class='form-control' disabled value='1'  style='background-color: #d0cccc;' type=\"Text\"  onkeypress='return isNumberKey(event)'></td>";//5
+                        if (RATE_Enable == true) {
+                            html += "<td ><input style='width:100px;'  class='form-control' value='" + IPRate + "' type=\"Text\" onchange='RateChange(this);' onkeypress='return isNumberKey(event)'></td>";//6
+                        }
+                        else {
+                            html += "<td ><input style='width:100px;'  class='form-control' disabled value='" + IPRate + "'  style='background-color: #d0cccc;' type=\"Text\" readonly></td>";//6
+                        }
+                        html += "<td class='priceCell' style='display:none;'>" + IPRate + "</td>";//7
+                        if (TotalDiscountAmt == "0" || TotalDiscountAmt == "") {
+                            html += "<td style='width:15%;display:none;'><Select style='height:24px;margin-left: 11px;height: 28px;margin-top: 5px;width: 55px;'  onchange='DiscountCalculate(this);'><option Value='PER'>PER</option><option Value='LS'>LS</option></Select>&nbsp;&nbsp;&nbsp";
+                            html += "<input style='height:24px;margin-left: 0px;height: 29px;margin-top: 5px;width: 55px;' type=\"Text\" onkeypress='return isNumberKey(event)' onchange='DiscountCalculate(this);'></td>";//8
+                        }
+                        else {
+                            html += "<td style='width:15%;display:none;'><Select style='height:24px;margin-left: 11px;height: 28px;margin-top: 5px;width: 55px;'  onchange='DiscountCalculate(this);'><option Value='PER'>PER</option><option Value='LS'>LS</option></Select>&nbsp;&nbsp;&nbsp";
+                            html += "<input   style='height:24px;margin-left: 0px;height: 29px;margin-top: 5px;width: 55px;' type=\"Text\" onkeypress='return isNumberKey(event)' onchange='DiscountCalculate(this);'></td>";//8
+                        }
+                        html += "<td class='DiscountCelll' style='text-align: right;display:none;'>0</td>";//9
+                        html += "<td >" + IPRate + "</td>";//10
+                        //html += "<td style='text-align: right;'>" + TestRateCommon + "</td>";
+                        html += "<td style='text-align:center'>";
+                        html += "<img src='../Images/DELETE-32.png'  onclick='return DeleteOrdersRow(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'>";
+                        html += "</td>";//11
+                        html += "<td style='display:none;'>" + IsDoctorOnly + "</td>";//12
+                        html += "<td style='display:none;'>" + IsInsurance + "</td>";//13
+                        html += "<td style='display:none;'>" + InsuranceID + "</td>";//14
+                        html += "<td style='display:none;'>" + IsCompany + "</td>";//15
+                        html += "<td style='display:none;'>" + CompanyID + "</td>";//16
+                        html += "<td style='display:none;'>" + PackageID + "</td>"; //17
+                        html += "<td style='display:none;'>" + ServiceName + "</td>";//18
+                        html += "</tr>";
+                        $tr = $('#tblOrder tr[data-id="' + TestId + '"]');
+                        $("#tblOrder tbody").append(html);
+                        html = "";
+                    }
+                }
+            }
+            var priceCells = document.getElementsByClassName("priceCell"); //returns a list with all the elements that have class 'priceCell'
+            var Subtotal = 0;
+            //loop over the cells array and add to total price
+            for (var i = 0; i < priceCells.length; i++) {
+                var thisPrice = parseFloat(priceCells[i].innerHTML); //get inner text of this cell in number format
+                Subtotal = Subtotal + thisPrice;
+            };
+            Subtotal = Subtotal.toFixed(2);
+            $("#txtSubTotal").val(Subtotal);
+            var DicountCell = document.getElementsByClassName("DiscountCelll");
+            var discountTotal = 0;
+            for (var i = 0; i < DicountCell.length; i++) {
+                var thisPrice = parseFloat(DicountCell[i].innerHTML);
+                //get inner text of this cell in number format
+                discountTotal = discountTotal + thisPrice;
+            };
+            discountTotal = discountTotal.toFixed(2);
+            $("#txtDiscountAmt").val(discountTotal);
+            var NetTotal = Subtotal - discountTotal;
+            $("#txtNetTotal").val(NetTotal.toFixed(2));
+            document.getElementById('txtServiceName').value = "";
+            document.getElementById('txtServiceId').value = "";
+            document.getElementById('txtServiceName').focus();
+        }
+        return false;
+    }
+    function onServiceSelect(e) {
+        // this.onBlur(e);
+    }
+    function OnServiceChange(TestId) {
+        var Gender = $("#lblGender").text();
+        var PatientID = $("#lblPatientID").text();
+        var IsInsurance = $("#hidIsInsurance").val();
+        if (IsInsurance == "")
+            IsInsurance = false;
+        var InsuranceID = $("#hidInsuranceID").val();
+        if (InsuranceID == "")
+            InsuranceID = 0;
+        else
+            InsuranceID = parseFloat(InsuranceID);
+        var IsCompany = $("#hidIsCompany").val();
+        if (IsCompany == "")
+            IsCompany = false;
+        var CompanyID = $("#hidCompanyID").val();
+        if (CompanyID != "" && CompanyID != "0") {
+            CompanyID = parseFloat(CompanyID);
+        }
+        else {
+            CompanyID = 0;
+        }
+        if (TestId > 0) {
+            var arg = TestId;
+            $.ajax({
+                url: rootUrl + "/Order/GetIPOrderTestByTestID",
+                type: 'GET',
+                data: {
+                    TestId: arg,
+                    Gender: Gender,
+                    PatientID: PatientID,
+                    IsInsurance: IsInsurance,
+                    Insurance_Id: InsuranceID,
+                    IsCompany: IsCompany,
+                    CompanyID: CompanyID
+                },
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: OnsuccessOrderTestChange,
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function PlaceOrder() {
+        var TestId = document.getElementById('txtServiceId').value;
+        if (TestId != "")
+            TestId = parseFloat(TestId);
+        else
+            TestId = 0;
+        var Gender = $("#lblGender").text();
+        var IsInsurance = $("#hidIsInsurance").val();
+        var InsuranceID = $("#hidInsuranceID").val();
+        var IsCompany = $("#hidIsCompany").val();
+        var CompanyID = $("#hidCompanyID").val();
+        if (CompanyID != "" && CompanyID != "0") {
+            CompanyID = parseFloat(CompanyID);
+        }
+        else {
+            CompanyID = 0;
+        }
+        if (TestId > 0) {
+            var arg = TestId;
+            $.ajax({
+                url: rootUrl + "/Order/GetPlaceIPOrderTestByTestID",
+                type: 'GET',
+                data: {
+                    TestId: arg,
+                    Gender: Gender,
+                    IsInsurance: IsInsurance,
+                    Insurance_Id: InsuranceID,
+                    IsCompany: IsCompany,
+                    CompanyID: CompanyID
+                },
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: OnsuccessOrderTestChange,
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function OnsuccessOrderTestChange(response) {
+        if (response.Test.length > 0) {
+            var html = "";
+            var IsTestExist = response.Test[0].IsTestExist;
+            if (IsTestExist == true) {
+                $('#modal-WarningOrder').modal({
+                    backdrop: 'static',
+                    keyboard: false
+                });
+            }
+            else {
+                for (PCHeader = 0; PCHeader < response.Test.length; PCHeader++) {
+                    var TestId = response.Test[PCHeader].TestId;
+                    var $tr = $('#tblOrder tr[data-id="' + TestId + '"]');
+                    if ($tr.length === 0) {
+                        var TotalDiscountAmt = $("#txtRateValue").val();
+                        var TestName = response.Test[PCHeader].TestName;
+                        var TestRateCommon = response.Test[PCHeader].TestRateCommon;
+                        var IPRate = response.Test[PCHeader].IPRate;
+                        var ServiceName = response.Test[PCHeader].ServiceName;
+                        var TypeImageUrl = response.Test[PCHeader].TypeImageUrl;
+                        var QTY_Enable = response.Test[PCHeader].QTY_Enable;
+                        var RATE_Enable = response.Test[PCHeader].RATE_Enable;
+                        var CurrentDate = response.Test[PCHeader].CurrentDate;
+                        var IsDoctorOnly = response.Test[PCHeader].IsDoctorOnly;
+                        var IsInsurance = response.Test[PCHeader].IsInsurance;
+                        var InsuranceID = response.Test[PCHeader].InsuranceID;
+                        var IsCompany = response.Test[PCHeader].IsCompany;
+                        var CompanyID = response.Test[PCHeader].CompanyID;
+                        var PackageID = response.Test[PCHeader].PackageID;
+                        var bindhtml = "";
+                        if (IPRate <= 0) {
+                            $('#modal-WarningNoIPRate').modal({
+                                backdrop: 'static',
+                                keyboard: false
+                            });
+                        }
+                        else {
+                            if (response.Doctor.length > 0) {
+                                bindhtml += "<option value='" + 0 + "' >--Select--</option>";
+                                for (i = 0; i < response.Doctor.length; i++) {
+                                    var DoctorID = parseInt(response.Doctor[i].DoctorSeqID);
+                                    var DoctorName = response.Doctor[i].DoctorName;
+                                    var SelectedDocId = parseInt(sessionStorage.getItem("DoctorID"));
+                                    bindhtml += "<option value='" + DoctorID + "' >" + DoctorName + "</option>";
+                                }
+                            }
+                            if (response.ISactive.length > 0) {
+                                var ISActive = true;
+                            }
+                            html += "<tr data-id=\"" + TestId + "\">";
+                            if (PackageID > 0 && PackageID != "") {
+                                html += "<td>" + TestName + " <img src='/images/INPROGRESS32.png' style='margin-top: 0px;' onclick='OnPackageInfoClick(this)' /></td>";//0
+                            }
+                            else {
+                                html += "<td>" + TestName + "</td>";//0
+                            }
+                            html += "<td style='display:none;'>" + TestId + "</td>";//1
+                            html += "<td><select style='width:300px;'  class='form-control' id='ddlRefDoctor' >" + bindhtml + "</select></td>";//2
+                            html += "<td style='width:10%;'><input type=\"date\" class='form-control' data-date-format='DD/MM/YYYY' value='" + CurrentDate + "' max='" + CurrentDate + "'></td>";//3
+                            html += "<td style='text-align:center'><input class='form-control' type=\"checkbox\" style=\"width:16px;height:16px;\" ></td>";//4
+                            if (QTY_Enable == true)
+                                if (ISActive == true)
+                                    html += "<td><input style='width:70px;' class='form-control' type=\"number\" step=\"0.5\" value=\"1\" onchange='QtyChange(this);' onkeypress='return IPisNumberKey(event)' oninput='IPvalidateHalfStep(this)'></td>";
+                                else
+                                    html += "<td ><input style='width:70px;' class='form-control' value='1'  type=\"Text\" onchange='QtyChange(this);' onkeypress='return isNumberKey(event)'></td>";//5
+                            else
+                                html += "<td ><input style='width:70px;'  class='form-control' disabled value='1'  style='background-color: #d0cccc;' type=\"Text\"  onkeypress='return isNumberKey(event)'></td>";//5
+                            if (RATE_Enable == true) {
+                                html += "<td ><input style='width:100px;'  class='form-control' value='" + IPRate + "'  type=\"Text\" onchange='RateChange(this);' onkeypress='return isNumberKey(event)'></td>";//6
+                            }
+                            else {
+                                html += "<td ><input style='width:100px;'  class='form-control' disabled value='" + IPRate + "'  style='background-color: #d0cccc;' type=\"Text\" readonly></td>";//6
+                            }
+
+                            html += "<td class='priceCell' style='display:none;'>" + IPRate + "</td>";//7
+                            if (TotalDiscountAmt == "0" || TotalDiscountAmt == "") {
+                                html += "<td style='width:15%;display:none;'><Select style='height:24px;margin-left: 11px;height: 28px;margin-top: 5px;width: 55px;'  onchange='DiscountCalculate(this);'><option Value='PER'>PER</option><option Value='LS'>LS</option></Select>&nbsp;&nbsp;&nbsp";
+                                html += "<input style='width:100px;'  class='form-control'  type=\"Text\" onkeypress='return isNumberKey(event)' onchange='DiscountCalculate(this);'></td>";//8
+                            }
+                            else {
+                                html += "<td style='width:15%;display:none;'><Select style='height:24px;margin-left: 11px;height: 28px;margin-top: 5px;width: 55px;'  onchange='DiscountCalculate(this);'><option Value='PER'>PER</option><option Value='LS'>LS</option></Select>&nbsp;&nbsp;&nbsp";
+                                html += "<input style='width:100px;'  class='form-control'   type=\"Text\" onkeypress='return isNumberKey(event)' onchange='DiscountCalculate(this);'></td>";//8
+                            }
+                            html += "<td class='DiscountCelll' style='text-align: right;display:none;'>0</td>";//9
+                            html += "<td >" + IPRate + "</td>";//10
+                            html += "<td style='text-align:center'>";
+                            html += "<img src='../Images/DELETE-32.png'  onclick='return DeleteOrdersRow(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'>";
+                            html += "</td>";//11
+                            html += "<td style='display:none;'>" + IsDoctorOnly + "</td>";//12
+                            html += "<td style='display:none;'>" + IsInsurance + "</td>";//13
+                            html += "<td style='display:none;'>" + InsuranceID + "</td>";//14
+                            html += "<td style='display:none;'>" + IsCompany + "</td>";//15
+                            html += "<td style='display:none;'>" + CompanyID + "</td>";//16
+                            html += "<td style='display:none;'>" + PackageID + "</td>";//17
+                            html += "<td style='display:none;'>" + ServiceName + "</td>";//18
+                            html += "</tr>";
+                            $tr = $('#tblOrder tr[data-id="' + TestId + '"]');
+                            $("#tblOrder tbody").append(html);
+                            html = "";
+                        }
+                    }
+                }
+                var priceCells = document.getElementsByClassName("priceCell"); //returns a list with all the elements that have class 'priceCell'
+                var Subtotal = 0;
+                //loop over the cells array and add to total price
+                for (var i = 0; i < priceCells.length; i++) {
+                    var thisPrice = parseFloat(priceCells[i].innerHTML); //get inner text of this cell in number format
+                    Subtotal = Subtotal + thisPrice;
+                };
+                Subtotal = Subtotal.toFixed(2);
+                $("#txtSubTotal").val(Subtotal);
+                if (TotalDiscountAmt != "0" && TotalDiscountAmt != "") {
+                    var CalculationType = $("#ddlDiscountType").val();
+                    var Amount = $("#txtSubTotal").val();
+                    var PrecentageValue = $("#txtRateValue").val();
+                    if (CalculationType === "PER") {
+                        var PrecResult = percentage(PrecentageValue, Amount);
+                        $("#txtDiscountAmt").val(PrecResult);
+                        var NetAmount = Amount - PrecResult;
+                        $("#txtNetTotal").val(NetAmount);
+                    }
+                    else {
+                        var PrecResult = Amount - PrecentageValue;
+                        $("#txtDiscountAmt").val(PrecentageValue);
+                        $("#txtNetTotal").val(PrecResult.toFixed(2));
+                    }
+                }
+                else {
+                    var DicountCell = document.getElementsByClassName("DiscountCelll");
+                    var discountTotal = 0;
+                    var thisPrice = 0;
+                    for (var i = 0; i < DicountCell.length; i++) {
+                        thisPrice = parseFloat(DicountCell[i].innerHTML); //get inner text of this cell in number format
+                        discountTotal = discountTotal + thisPrice;
+                    };
+                    discountTotal = discountTotal.toFixed(2);
+                    $("#txtDiscountAmt").val(discountTotal);
+                    var NetTotal = Subtotal - discountTotal;
+                    $("#txtNetTotal").val(NetTotal.toFixed(2));
+                }
+                document.getElementById('txtServiceName').value = "";
+                document.getElementById('txtServiceId').value = "";
+                document.getElementById('txtServiceName').focus();
+            }
+            $('#modal-WarningOrder').modal('hide');
+        }
+        return false;
+    }
+    function OnPackageInfoClick(Selectedrow) {
+        try {
+            var row = Selectedrow.parentNode.parentNode;
+            var TestId = row.cells[1].innerHTML;
+            var PackageId = row.cells[17].innerHTML;
+            if (PackageId != "") {
+                PackageId = parseFloat(PackageId);
+                $.ajax({
+                    url: rootUrl + "/api/OrderApi/GetPackageTestDetails?PackageID=" + PackageId,
+                    type: 'GET',
+                    dataType: "json",
+                    beforeSend: function () { $("#loading").css("display", "block"); },
+                    success: function (response) {
+                        var html = "";
+                        $("#tblPackageTestDetails tbody").empty();
+                        if (response.length > 0) {
+                            for (var p = 0; p < response.length; p++) {
+                                var SNO = p + 1;
+                                var TestId = response[p].TestId;
+                                var TestName = response[p].TestName;
+                                html += "<tr>";
+                                html += "<td>" + SNO + "</td>";
+                                html += "<td>" + TestName + "</td>";
+                                html += "</tr>";
+                            }
+                            $("#modal-PackageTestDetails").modal({
+                                backdrop: 'static',
+                                keyboard: false
+                            });
+                            $("#tblPackageTestDetails tbody").append(html);
+                        }
+                    },
+                    error: function (error) { },
+                    complete: function () { $("#loading").css("display", "none"); }
+                });
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function IPisNumberKey(evt) {
+        const ch = evt.which || evt.keyCode;
+        return (
+            ch === 8 ||
+            (ch >= 48 && ch <= 57) ||
+            ch === 46
+        );
+    }
+
+    function IPvalidateHalfStep(input) {
+        let v = parseFloat(input.value);
+        if (!isNaN(v)) {
+            const rounded = Math.round(v * 2) / 2;
+            if (rounded < 0.5) {
+                alert("Quantity should not be less than 0.5");
+                input.value = "0.5";
+            } else {
+                input.value = rounded.toFixed(1);
+            }
+        } else {
+            input.value = "";
+        }
+    }
+
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+            return false;
+        return true;
+    }
+    function percentage(percent, total) {
+        return ((percent / 100) * total).toFixed(2)
+    }
+    function isNumeric(n) {
+        return !isNaN(parseFloat(n)) && isFinite(n);
+    }
+    function DiscountCalculate(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var CalculationType = row.cells[8].getElementsByTagName("select")[0].value;
+        var Amount = row.cells[7].innerHTML.replace(/ +/g, "");
+        var PrecentageValue = row.cells[8].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        Calculation(CalculationType, Amount, PrecentageValue, row);
+        document.getElementById('txtServiceName').value = "";
+        document.getElementById('txtServiceId').value = "";
+        document.getElementById('txtServiceName').focus();
+        var Gridtable = document.getElementById("tblOrder");
+        var GridRowCount = Gridtable.rows.length;
+        if (GridRowCount > 0) {
+            for (var i = 2; i < GridRowCount; i++) {
+                var DiscountAmt = Gridtable.rows[i].cells[8].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+                if (DiscountAmt == 0 || DiscountAmt == null || DiscountAmt == '' || DiscountAmt == "0") {
+                    document.getElementById("txtDiscountAmt").disabled = false;
+                    document.getElementById("txtRateValue").disabled = false;
+                    document.getElementById("ddlDiscountType").disabled = false;
+                }
+                else {
+                    document.getElementById("txtDiscountAmt").disabled = true;
+                    document.getElementById("txtRateValue").disabled = true;
+                    document.getElementById("ddlDiscountType").disabled = true;
+                    return;
+                }
+            }
+        }
+    }
+    function Calculation(DiscountType, Amount, PrecentageValue, row) {
+        var CurrentDue = 0;
+        if (CurrentDue == "" || CurrentDue == '' || CurrentDue == null)
+            CurrentDue = 0;
+        else
+            CurrentDue = parseFloat(CurrentDue);
+        if (DiscountType === "PER") {
+            if (Amount.length > 0 && PrecentageValue.length > 0) {
+                if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                    if (parseFloat(PrecentageValue) <= 100) {
+                        var PrecResult = percentage(PrecentageValue, Amount);
+                        row.cells[9].innerHTML = PrecResult;
+                        var NetAmount = (Amount - PrecResult);
+                        row.cells[10].innerHTML = NetAmount;
+                    }
+                    else {
+                        alert('Discount % shall not be more than 100% Or the total value of the Service');
+                    }
+                }
+            }
+            else {
+                row.cells[9].innerHTML = 0;
+                row.cells[10].innerHTML = Amount;
+            }
+        }
+        else {
+            if (Amount.length > 0 && PrecentageValue.length > 0) {
+                if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                    if (parseFloat(PrecentageValue) <= parseFloat(Amount)) {
+                        var PrecResult = Amount - PrecentageValue;
+                        row.cells[9].innerHTML = PrecentageValue;
+                        var NetAmount = (Amount - PrecentageValue);
+                        row.cells[10].innerHTML = NetAmount;
+                    }
+                    else {
+                        alert('Discount % shall not be more than 100% Or the total value of the Service');
+                    }
+                }
+            }
+            else {
+                row.cells[9].innerHTML = 0;
+                row.cells[10].innerHTML = Amount;
+            }
+        }
+        var priceCells = document.getElementsByClassName("priceCell"); //returns a list with all the elements that have class 'priceCell'
+        var Subtotal = 0;
+        //loop over the cells array and add to total price
+        for (var i = 0; i < priceCells.length; i++) {
+            var thisPrice = parseFloat(priceCells[i].innerHTML); //get inner text of this cell in number format
+            Subtotal = Subtotal + thisPrice;
+        };
+        Subtotal = Subtotal.toFixed(2);
+        $("#txtSubTotal").val(Subtotal);
+        var TotalDiscountAmt = $("#txtRateValue").val();
+        if (TotalDiscountAmt != "0" && TotalDiscountAmt != "") {
+            var CalculationType = $("#ddlDiscountType").val();
+            var Amount = $("#txtSubTotal").val();
+            var PrecentageValue = $("#txtRateValue").val();
+            if (CalculationType === "PER") {
+                var PrecResult = percentage(PrecentageValue, Amount);
+                $("#txtDiscountAmt").val(PrecResult);
+                var NetAmount = (Amount - PrecResult);
+                $("#txtNetTotal").val(NetAmount);
+            }
+            else {
+                var PrecResult = (Amount - PrecentageValue);
+                $("#txtDiscountAmt").val(PrecentageValue);
+                $("#txtNetTotal").val(PrecResult.toFixed(2));
+            }
+        }
+        else {
+            var DicountCell = document.getElementsByClassName("DiscountCelll");
+            var discountTotal = 0;
+            for (var i = 0; i < DicountCell.length; i++) {
+                var thisPrice = parseFloat(DicountCell[i].innerHTML); //get inner text of this cell in number format
+                discountTotal = discountTotal + thisPrice;
+            };
+            discountTotal = discountTotal.toFixed(2);
+            $("#txtDiscountAmt").val(discountTotal);
+            var NetTotal = (Subtotal - discountTotal);
+            $("#txtNetTotal").val(NetTotal.toFixed(2));
+        }
+    }
+    function QtyChange(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var Qty = row.cells[5].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        var Rate = row.cells[6].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        if (isNumeric(Qty) && isNumeric(Rate)) {
+            var ToatalAmt = Qty * Rate;
+            row.cells[7].innerHTML = ToatalAmt.toFixed(2);
+        }
+        var CalculationType = row.cells[8].getElementsByTagName("select")[0].value;
+        var Amount = row.cells[7].innerHTML.replace(/ +/g, "");
+        var PrecentageValue = row.cells[8].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        Calculation(CalculationType, Amount, PrecentageValue, row);
+        TotalCalculation();
+    }
+    function RateChange(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var Qty = row.cells[5].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        var Rate = row.cells[6].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        if (isNumeric(Qty) && isNumeric(Rate)) {
+            var ToatalAmt = Qty * Rate;
+            row.cells[7].innerHTML = ToatalAmt.toFixed(2);
+        }
+        var CalculationType = row.cells[8].getElementsByTagName("select")[0].value;
+        var Amount = row.cells[7].innerHTML.replace(/ +/g, "");
+        var PrecentageValue = row.cells[8].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        Calculation(CalculationType, Amount, PrecentageValue, row);
+        TotalCalculation();
+    }
+    function DeleteOrdersRow(SelectedRow) {
+        var myrow = SelectedRow.parentNode.parentNode;
+        var rowIndex = myrow.rowIndex;
+        document.getElementById("tblOrder").deleteRow(myrow.rowIndex);
+        var rowCount = document.getElementById("tblOrder").tBodies.length;
+        if (rowCount > 0) {
+            var priceCells = document.getElementsByClassName("priceCell"); //returns a list with all the elements that have class 'priceCell'
+            var Subtotal = 0;
+            //loop over the cells array and add to total price
+            for (var i = 0; i < priceCells.length; i++) {
+                var thisPrice = parseFloat(priceCells[i].innerHTML); //get inner text of this cell in number format
+                Subtotal = Subtotal + thisPrice;
+            };
+            Subtotal = Subtotal.toFixed(2);
+            $("#txtSubTotal").val(Subtotal);
+            var DicountCell = document.getElementsByClassName("DiscountCelll");
+            var discountTotal = 0;
+            for (var i = 0; i < DicountCell.length; i++) {
+                var thisPrice = parseFloat(DicountCell[i].innerHTML); //get inner text of this cell in number format
+                discountTotal = discountTotal + thisPrice;
+            };
+            discountTotal = discountTotal.toFixed(2);
+            $("#txtDiscountAmt").val(discountTotal);
+            var NetTotal = Subtotal - discountTotal;
+            $("#txtNetTotal").val(NetTotal.toFixed(2));
+        }
+        else {
+            $("#txtSubTotal").val('0.00');
+            $("#txtDiscountAmt").val('0.00');
+            $("#txtNetTotal").val('0.00');
+        }
+        TotalDiscountCalculation();
+        return false;
+    }
+    function TotalCalculationChange(ControlValue) {
+        var RECIEVEDAMT = 0;
+        var Currentpendingamount = 0;
+        var RECIEVEDAMT = 0;
+        var OP_Current_Refund = 0;
+        var OP_Old_Refund = parseFloat($("#lblRefundAmount").text());
+        var OP_Old_Due = parseFloat($("#lblCurrentAmount").text());
+        var PENDINGTOPAY = 0;
+        var Currentpendingamount = 0;
+        var OP_Current_Refund = 0;
+        var CashReceivedAmt = 0;
+        var DebitCardAmt = 0;
+        var CreditCardAmt = 0;
+        var ThroughBankAmt = 0;
+        var ChequeAmt = 0;
+        if ($("#txtCashAmt").val().length > 0)
+            CashReceivedAmt = $("#txtCashAmt").val();
+        if ($("#txtDebitCardAmt").val().length > 0)
+            DebitCardAmt = $("#txtDebitCardAmt").val();
+        if ($("#txtCreditCardAmt").val().length > 0)
+            CreditCardAmt = $("#txtCreditCardAmt").val();
+        if ($("#txtBankAmt").val().length > 0)
+            ThroughBankAmt = $("#txtBankAmt").val();
+        if ($("#txtChequeAmt").val().length > 0)
+            ChequeAmt = $("#txtChequeAmt").val();
+        var Ord_nettotal = $("#txtNetTotal").val();
+        var RECIEVEDAMT = parseFloat(CashReceivedAmt) + parseFloat(DebitCardAmt) + parseFloat(ThroughBankAmt) + parseFloat(ChequeAmt) + parseFloat(CreditCardAmt);
+        if (RECIEVEDAMT > Ord_nettotal) {
+            var id = $(ControlValue).attr("id");
+            document.getElementById(id).value = 0.00;
+            alert('Recieved Amount  shall not be more than Net Total Payable');
+        }
+        else {
+            Currentpendingamount = Ord_nettotal - RECIEVEDAMT;
+            //Currentpendingamount = Currentpendingamount.toFixed(2);
+            Currentpendingamount = parseFloat(Currentpendingamount).toFixed(2);
+            //if (OP_Old_Due != 0)
+            //    OP_Old_Due = OP_Old_Due + Currentpendingamount;
+            //else
+            //    OP_Old_Due = Currentpendingamount;
+            //OP_Old_Due = OP_Old_Due.toFixed(2);
+            $("#txtCurrentDue").val(Currentpendingamount);
+            //  $("#txtCurrentRefund").val(0.00);
+            $("#lblRefundAmount").text(0);
+            OP_Old_Due = '' + OP_Old_Due;
+            // $("#lblCurrentAmount").text(OP_Old_Due);
+        }
+    }
+    function TotalCalculation() {
+        var RECIEVEDAMT = 0;
+        var Currentpendingamount = 0;
+        var RECIEVEDAMT = 0;
+        var OP_Current_Refund = 0;
+        var OP_Old_Refund = parseFloat($("#lblRefundAmount").text());
+        var OP_Old_Due = parseFloat($("#lblCurrentAmount").text());
+        var PENDINGTOPAY = 0;
+        var Currentpendingamount = 0;
+        var OP_Current_Refund = 0;
+        var CashReceivedAmt = 0;
+        var DebitCardAmt = 0;
+        var CreditCardAmt = 0;
+        var ThroughBankAmt = 0;
+        var ChequeAmt = 0;
+        if ($("#txtCashAmt").val().length > 0)
+            CashReceivedAmt = $("#txtCashAmt").val();
+        if ($("#txtDebitCardAmt").val().length > 0)
+            DebitCardAmt = $("#txtDebitCardAmt").val();
+        if ($("#txtCreditCardAmt").val().length > 0)
+            CreditCardAmt = $("#txtCreditCardAmt").val();
+        if ($("#txtBankAmt").val().length > 0)
+            ThroughBankAmt = $("#txtBankAmt").val();
+        if ($("#txtChequeAmt").val().length > 0)
+            ChequeAmt = $("#txtChequeAmt").val();
+        var Ord_nettotal = $("#txtNetTotal").val();
+        var RECIEVEDAMT = parseFloat(CashReceivedAmt) + parseFloat(DebitCardAmt) + parseFloat(ThroughBankAmt) + parseFloat(ChequeAmt) + parseFloat(CreditCardAmt);
+        if (RECIEVEDAMT > Ord_nettotal) {
+            alert('Recieved Amount  shall not be more than Net Total Payable');
+        }
+        else {
+            Currentpendingamount = Ord_nettotal - RECIEVEDAMT;
+            //Currentpendingamount = Currentpendingamount.toFixed(2);
+            Currentpendingamount = parseFloat(Currentpendingamount).toFixed(2);
+            //if (OP_Old_Due != 0)
+            //    OP_Old_Due = OP_Old_Due + Currentpendingamount;
+            //else
+            //    OP_Old_Due = Currentpendingamount;
+            //OP_Old_Due = OP_Old_Due.toFixed(2);
+            $("#txtCurrentDue").val(Currentpendingamount);
+            //  $("#txtCurrentRefund").val(0.00);
+            $("#lblRefundAmount").text(0);
+            OP_Old_Due = '' + OP_Old_Due;
+            // $("#lblCurrentAmount").text(OP_Old_Due);
+        }
+    }
+    function TotalDiscountCalculation() {
+        var CurrentDue = 0;
+        if (CurrentDue == "" || CurrentDue == '' || CurrentDue == null)
+            CurrentDue = 0;
+        else
+            CurrentDue = parseFloat(CurrentDue);
+        var CalculationType = $("#ddlDiscountType").val();
+        var Amount = $("#txtSubTotal").val();
+        var PrecentageValue = $("#txtRateValue").val();
+        if (CalculationType === "PER") {
+            if (Amount.length > 0 && PrecentageValue.length > 0) {
+                if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                    if (parseFloat(PrecentageValue) <= 100) {
+                        var PrecResult = percentage(PrecentageValue, Amount);
+                        $("#txtDiscountAmt").val(PrecResult);
+                        var NetAmount = (Amount - PrecResult);
+                        $("#txtNetTotal").val(NetAmount);
+                    }
+                    else {
+                        alert('Discount % shall not be more than 100% Or the total value of the Service');
+                    }
+                }
+            }
+            else {
+                var SubTot = $("#txtSubTotal").val();
+                var DueTot = 0;
+                if (SubTot.length > 0 && DueTot.length > 0) {
+                    var NetTotal = parseFloat(SubTot) + parseFloat(DueTot);
+                    var DiscountAmt = parseFloat($("#txtDiscountAmt").val());
+                    $("#txtNetTotal").val(NetTotal - DiscountAmt);
+                }
+                else {
+                    if (SubTot == "" || SubTot == null || SubTot == '')
+                        SubTot = 0;
+                    if (DueTot == "" || DueTot == null || DueTot == '')
+                        DueTot = 0;
+                    var NetTotal = parseFloat(SubTot) + parseFloat(DueTot);
+                    var DiscountAmt = parseFloat($("#txtDiscountAmt").val());
+                    $("#txtNetTotal").val(NetTotal - DiscountAmt);
+                }
+            }
+        }
+        else {
+            if (Amount.length > 0 && PrecentageValue.length > 0) {
+                if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                    if (parseFloat(PrecentageValue) <= parseFloat(Amount)) {
+                        var PrecResult = (Amount - PrecentageValue);
+                        $("#txtDiscountAmt").val(PrecentageValue);
+                        $("#txtNetTotal").val(PrecResult.toFixed(2));
+                    }
+                    else {
+                        alert('Discount % shall not be more than 100% Or the total value of the Service');
+                    }
+                }
+            }
+            else {
+                var SubTot = $("#txtSubTotal").val();
+                var DueTot = 0;
+                if (SubTot.length > 0 && DueTot.length > 0) {
+                    var NetTotal = parseFloat(SubTot) + parseFloat(DueTot);
+                    var DiscountAmt = parseFloat($("#txtDiscountAmt").val());
+                    $("#txtNetTotal").val(NetTotal - DiscountAmt);
+                }
+                else {
+                    if (SubTot == "" || SubTot == null || SubTot == '')
+                        SubTot = 0;
+                    if (DueTot == "" || DueTot == null || DueTot == '')
+                        DueTot = 0;
+                    var NetTotal = parseFloat(SubTot) + parseFloat(DueTot);
+                    var DiscountAmt = parseFloat($("#txtDiscountAmt").val());
+                    $("#txtNetTotal").val(NetTotal - DiscountAmt);
+                }
+            }
+        }
+        var Gridtable = document.getElementById("tblOrder");
+        var GridRowCount = Gridtable.rows.length;
+        if (GridRowCount > 0) {
+            for (var i = 2; i < GridRowCount; i++) {
+                if (PrecentageValue != "" && PrecentageValue != "0") {
+                    Gridtable.rows[i].cells[8].getElementsByTagName("select")[0].disabled = true;
+                    Gridtable.rows[i].cells[8].getElementsByTagName("input")[0].disabled = true;
+                }
+                else {
+                    Gridtable.rows[i].cells[8].getElementsByTagName("select")[0].disabled = false;
+                    Gridtable.rows[i].cells[8].getElementsByTagName("input")[0].disabled = false;
+                }
+            }
+        }
+    }
+
+    var loading = false;
+    function IPOrderSave() {
+        if (loading) {
+            return false;
+        }
+        loading = true;
+        var IsActive = true;
+        try {
+            SaveIPPatientOrder(IsActive);
+        } catch (error) {
+            console.error("Error saving order:", error);
+        } finally {
+            loading = false;
+        }
+
+        return false;
+    }
+
+    function SaveIPPatientOrder(IsActive) {
+        var DueCollected = $("#txtCurrentDue").val();
+        var NetCollected = $("#txtNetTotal").val();
+        if (DueCollected == "" || DueCollected == null || DueCollected == '')
+            DueCollected = 0;
+        else
+            DueCollected = parseFloat(DueCollected);
+        if (NetCollected == "" || NetCollected == null || NetCollected == '')
+            NetCollected = 0;
+        else
+            NetCollected = parseFloat(NetCollected);
+        var CashCheckAmt = $("#txtCashAmt").val();
+        if (CashCheckAmt == "" || CashCheckAmt == null || CashCheckAmt == '')
+            CashCheckAmt = 0;
+        else
+            CashCheckAmt = parseFloat(CashCheckAmt);
+        var DebitCardCheckAmt = $("#txtDebitCardAmt").val();
+        if (DebitCardCheckAmt == "" || DebitCardCheckAmt == null || DebitCardCheckAmt == '')
+            DebitCardCheckAmt = 0;
+        else
+            DebitCardCheckAmt = parseFloat(DebitCardCheckAmt);
+        var CrediCardCheckAmt = $("#txtCreditCardAmt").val();
+        if (CrediCardCheckAmt == "" || CrediCardCheckAmt == null || CrediCardCheckAmt == '')
+            CrediCardCheckAmt = 0;
+        else
+            CrediCardCheckAmt = parseFloat(CrediCardCheckAmt);
+        var BankCheckAmt = $("#txtBankAmt").val();
+        if (BankCheckAmt == "" || BankCheckAmt == null || BankCheckAmt == '')
+            BankCheckAmt = 0;
+        else
+            BankCheckAmt = parseFloat(BankCheckAmt);
+        var ChequeCheckAmt = $("#txtChequeAmt").val();
+        if (ChequeCheckAmt == "" || ChequeCheckAmt == null || ChequeCheckAmt == '')
+            ChequeCheckAmt = 0;
+        else
+            ChequeCheckAmt = parseFloat(ChequeCheckAmt);
+        var SessionOrderID = sessionStorage.getItem("OrderID");
+        if (SessionOrderID !== "")
+            SessionOrderID = parseFloat(SessionOrderID);
+        else
+            SessionOrderID = 0;
+        var RECIEVEDAMT = 0;
+        RECIEVEDAMT = parseFloat(CashCheckAmt) + parseFloat(DebitCardCheckAmt) + parseFloat(BankCheckAmt) + parseFloat(ChequeCheckAmt) + parseFloat(CrediCardCheckAmt);
+        var OrderPatID = $("#lblPatientID").text();
+        var VisitID = $("#HidVisitID").val();
+        var OrderType = 0;
+        var OrderDocCode = parseInt($("#HidDoctorID").val());
+        var Ord_Grandtotal = parseFloat($("#txtSubTotal").val());
+        var Ord_Granddiscount = parseFloat($("#txtDiscountAmt").val());
+        var Ord_GranddistypeID = 0;
+        var CalculationType = $("#ddlDiscountType").val();
+        if (CalculationType === "PER")
+            Ord_GranddistypeID = 0;
+        else
+            Ord_GranddistypeID = 1;
+        var Ord_nettotal = parseFloat($("#txtNetTotal").val());
+        var PENDINGTOPAY = 0;
+        var Currentpendingamount = 0;
+        var OP_RefundAmt = 0
+        var OP_Current_Refund = 0;
+        var CashReceivedAmt = 0;
+        var DebitCardAmt = 0;
+        var CreditCardAmt = 0;
+        var ThroughBankAmt = 0;
+        var ChequeAmt = 0;
+        if (IsActive) {
+            if ($("#txtCashAmt").val().length > 0)
+                CashReceivedAmt = parseFloat($("#txtCashAmt").val());
+            if ($("#txtDebitCardAmt").val().length > 0)
+                DebitCardAmt = parseFloat($("#txtDebitCardAmt").val());
+            if ($("#txtCreditCardAmt").val().length > 0)
+                CreditCardAmt = parseFloat($("#txtCreditCardAmt").val());
+            if ($("#txtBankAmt").val().length > 0)
+                ThroughBankAmt = parseFloat($("#txtBankAmt").val());
+            if ($("#txtChequeAmt").val().length > 0)
+                ChequeAmt = parseFloat($("#txtChequeAmt").val());
+            RECIEVEDAMT = parseFloat(CashReceivedAmt) + parseFloat(DebitCardAmt) + parseFloat(ThroughBankAmt) + parseFloat(ChequeAmt) + parseFloat(CreditCardAmt);
+            if (RECIEVEDAMT > Ord_nettotal) {
+                OP_Current_Refund = parseFloat(RECIEVEDAMT) - parseFloat(Ord_nettotal);
+                OP_Current_Refund = parseFloat(OP_Current_Refund).toFixed(2);
+                OP_RefundAmt = parseFloat(OP_Current_Refund);
+            }
+            else {
+                Currentpendingamount = parseFloat(Ord_nettotal) - parseFloat(RECIEVEDAMT);
+                Currentpendingamount = parseFloat(Currentpendingamount);
+                PENDINGTOPAY = parseFloat(Currentpendingamount);
+            }
+        }
+        var IsSentforAuthorise = false;
+        var AuthoriseUserCode = 0;
+        var CreditCardNumber = 0;
+        if ($("#txtCreditCardNum").val().length > 0)
+            CreditCardNumber = parseFloat($("#txtCreditCardNum").val());
+        var DebitCardNumber = 0;
+        if ($("#txtDebitCardNumber").val().length > 0)
+            DebitCardNumber = parseFloat($("#txtDebitCardNumber").val());
+        var BankTransactionID = 0;
+        if ($("#txtBankRefNum").val().length > 0)
+            BankTransactionID = parseFloat($("#txtBankRefNum").val());
+        var ChequeNo = 0;
+        if ($("#txtChequeNumber").val().length > 0)
+            ChequeNo = parseFloat($("#txtChequeNumber").val());
+        var CreditCardTransactionID = 0;
+        var DebitCardTransactionID = 0;
+        var BankTransactionID = 0;
+        // Habit table for loop
+        var OrderDeatils = new Array();
+        var tblOrder = document.getElementById("tblOrder");
+        var rowtblOrder = tblOrder.rows.length;
+        var CheckPreAndRefDoc = 0;
+        for (k = 1; k < rowtblOrder; k++) {
+            var rowOrder = tblOrder.rows[k];
+            var objDetails = new Object();
+            if (isNumeric(rowOrder.cells[1].innerHTML)) {
+                objDetails.TestID = parseFloat(rowOrder.cells[1].innerHTML);
+                objDetails.SNo = 0;
+                objDetails.OrderlistID = 0;
+                objDetails.OrderId = 0;
+                objDetails.DoctorID = parseFloat(rowOrder.cells[2].getElementsByTagName("select")[0].value);
+                objDetails.DepartmentID = 0;
+                objDetails.IsOrderListActive = true;
+                objDetails.CreatedDt = rowOrder.cells[3].getElementsByTagName("input")[0].value;
+                objDetails.CreatedBy = 0;
+                objDetails.ModifiedDt = "";
+                objDetails.ModifiedBy = 0;
+                objDetails.ISStat = false;
+                objDetails.HospitalID = 0;
+                objDetails.PackageID = 0;
+                objDetails.IsOrderListActive = true;
+                var checkbox = rowOrder.cells[4].getElementsByTagName("input");
+                if ($(checkbox).is(':checked'))
+                    objDetails.ISStat = true;
+                objDetails.Ordqty = parseFloat(rowOrder.cells[5].getElementsByTagName("input")[0].value);
+                objDetails.Ordprice = parseFloat(rowOrder.cells[6].getElementsByTagName("input")[0].value);
+                objDetails.Orddiscount = parseFloat(rowOrder.cells[9].innerHTML);
+                objDetails.Ordtotal = parseFloat(rowOrder.cells[7].innerHTML);
+                objDetails.PackageID = parseInt(rowOrder.cells[17].innerHTML);
+                objDetails.ServiceName = rowOrder.cells[18].innerHTML;//325
+                var PreDoc = rowOrder.cells[12].innerHTML;
+                if (PreDoc === "true") {
+                    var PreDocID = rowOrder.cells[2].getElementsByTagName("select")[0].value;
+                    if (PreDocID === "0") {
+                        CheckPreAndRefDoc = 1;
+                    }
+                    else {
+                        objDetails.PerformingDoctorAmt = parseFloat(objDetails.Ordtotal);
+                        objDetails.PerformingDoctorID = parseFloat(PreDocID);
+                    }
+                }
+                if (rowOrder.cells[13].innerHTML == "true")
+                    objDetails.IsInsurance = true;
+                else
+                    objDetails.IsInsurance = false;
+                objDetails.InsuranceID = rowOrder.cells[14].innerHTML;
+                if (rowOrder.cells[15].innerHTML == "true")
+                    objDetails.IsCompany = true;
+                else
+                    objDetails.IsCompany = false;
+                var CompanyID = rowOrder.cells[16].innerHTML;
+                if (CompanyID != "")
+                    CompanyID = parseFloat(CompanyID);
+                else
+                    CompanyID = 0;
+                objDetails.CompanyID = CompanyID;
+                OrderDeatils.push(objDetails);
+            }
+        }
+        if (OrderDeatils.length > 0) {
+            if (CheckPreAndRefDoc == 0) {
+                var sendJsonData = {
+                    OrderPatID: OrderPatID,
+                    VisitID: VisitID,
+                    OrderType: OrderType,
+                    OrderDocCode: OrderDocCode,
+                    IsOrderActive: IsActive,
+                    Ord_Grandtotal: Ord_Grandtotal,
+                    Ord_Granddiscount: Ord_Granddiscount,
+                    Ord_GranddistypeID: Ord_GranddistypeID,
+                    Ord_nettotal: Ord_nettotal,
+                    Finyear: "",
+                    RECIEVEDAMT: RECIEVEDAMT,
+                    PENDINGTOPAY: PENDINGTOPAY,
+                    HospitalID: 0,
+                    Currentpendingamount: Currentpendingamount,
+                    IsSentforAuthorise: IsSentforAuthorise,
+                    AuthoriseUserCode: AuthoriseUserCode,
+                    OP_RefundAmt: OP_RefundAmt,
+                    OP_Current_Refund: OP_Current_Refund,
+                    OrderDetails: OrderDeatils,
+                    CashReceivedAmt: CashReceivedAmt,
+                    CreditCardAmt: CreditCardAmt,
+                    DebitCardAmt: DebitCardAmt,
+                    ThroughBankAmt: ThroughBankAmt,
+                    ChequeAmt: ChequeAmt,
+                    CreditCardNumber: CreditCardNumber,
+                    DebitCardNumber: DebitCardNumber,
+                    CreditCardTransactionID: CreditCardTransactionID,
+                    DebitCardTransactionID: DebitCardTransactionID,
+                    BankName: "",
+                    BankTransactionID: BankTransactionID,
+                    ChequeNo: ChequeNo,
+                    ChequeDate: "",
+                    OrderID: SessionOrderID,
+                    DueCollected: DueCollected,
+                    AdmitID: $("#hidAdmitID").val(),
+                    BedId: $("#hidBedID").val()
+                };
+                $.ajax({
+                    url: "/Order/CreateNewIPPatOrder",
+                    type: 'post',
+                    contentType: "application/json",
+                    data: JSON.stringify(sendJsonData),
+                    dataType: "json",
+                    beforeSend: function () { $("#loading").css("display", "block"); },
+                    success: function (data) {
+                        var OrderID = parseInt(data.orderID);
+                        var IPOrderID = parseInt(data.iporderId);
+                        var Alert = data.alert;
+                        if (Alert > 0) {
+                            alert("Please make a order for this patient after 30 Sec");
+                        }
+                        if (OrderID > 0) {
+                            GetIPOrderPrint(OrderID);
+                        }GetIPOrderWhatsapp(OrderID);
+                        ClearAll();
+                        GetIpOrderandAdvanceAmtByAdmitID();
+                    },
+                    complete: function () { $("#loading").css("display", "none"); }
+                    , error: function () {
+                        loading = false;
+                    }
+                });
+            }
+            else {
+                alert("Please Select Doctor");
+                OrderDeatils.length = 0;
+            }
+        }
+        else {
+            alert('Please Enter Orders');
+        }
+        return false;
+    }
+
+
+
+
+      function GetIPOrderWhatsapp(OrderID) {
+        var PatientID = $("#lblPatientID").text();
+        var PatientName = $("#lblPatinetName").text();
+
+        $.ajax({  
+             url: rootUrl + "/Order/GetIPOrderWhatsapp?OrderID=" + OrderID + "&PatientID=" + PatientID + "&PatientName=" + PatientName,
+            type: 'GET',
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                console.log("Response:", response);
+                var Ccode = response.Ccode;
+                var Ph = response.MobileNumber;
+                const msg = encodeURIComponent(response.Message);
+
+              if (msg.trim() !== "") {
+                //const waLink = `https://api.whatsapp.com/send?phone=${Ph}&text=${msg}`;
+                const waLink = `http://api.whatsapp.com/send?phone=${Ccode}${Ph}&text=${msg}`;
+                window.open(waLink);
+
+                const whatsAppBtn = $("#wa-btn");
+                whatsAppBtn.attr("href", waLink);
+                whatsAppBtn.removeClass("d-none").addClass("d-block");    
+              }
+
+
+            },
+            complete: function () {
+                $("#loading").css("display", "none");
+            }
+        });
+    }
+
+
+
+
+    function ShowPayment() {
+        var Gridtable = document.getElementById("tblOrder");
+        var GridRowCount = Gridtable.rows.length;
+        if (GridRowCount > 2) {
+            for (var i = 2; i < GridRowCount; i++) {
+                $("#divPayments").show();
+                $("#txtCashAmt").focus();
+            }
+        }
+        else
+            alert('Please Create One service to save');
+    }
+    function ClearAll() {
+        $("#txtSubTotal").val('0.00');
+        $("#txtRateValue").val('');
+        $("#txtDiscountAmt").val('0.00');
+        $("#txtCurrentDue").val('0.00');
+        $("#txtCurrentRefund").val('0.00');
+        $("#txtNetTotal").val('0.00');
+        $("#txtCashAmt").val('');
+        $("#txtDebitCardAmt").val('');
+        $("#txtDebitCardNumber").val('');
+        $("#txtCreditCardAmt").val('');
+        $("#txtCreditCardNum").val('');
+        $("#txtBankAmt").val('');
+        $("#txtBankRefNum").val('');
+        $("#txtChequeAmt").val('');
+        $("#txtChequeNumber").val('');
+        $("#tblOrder tbody").empty();
+        $("#divPayments").hide();
+        sessionStorage.setItem("OrderID", "");
+    }
+    function clearFields() {
+        document.getElementById('txtCashAmt').value = '';
+        document.getElementById('txtDebitCardAmt').value = '';
+        document.getElementById('txtDebitCardNumber').value = '';
+        document.getElementById('txtCreditCardAmt').value = '';
+        document.getElementById('txtCreditCardNum').value = '';
+        document.getElementById('txtBankAmt').value = '';
+        document.getElementById('txtBankRefNum').value = '';
+        document.getElementById('txtChequeAmt').value = '';
+        document.getElementById('txtChequeNumber').value = '';
+    }
+    function GetCurrentDueRefund() {
+        var arg = $("#lblPatientID").text();
+        $.ajax({
+            url: rootUrl + "/Order/GetOrderDueRefundAmountByPatID/?PatientId=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var CurrentDueAmt = response[PCHeader].CurrentDue;
+                        var CurrentRefund = response[PCHeader].CurrentRefund;
+                        $("#lblCurrentAmount").text(CurrentDueAmt);
+                        $("#lblRefundAmount").text(CurrentRefund);
+                    }
+                }
+                else {
+                    $("#lblCurrentAmount").text(0.00);
+                    $("#lblRefundAmount").text(0.00);
+                }
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function GetOrder(OrderID) {
+        try {
+            var tData = getValues("/Order/GetOrderReprint?OrderID=" + OrderID + "");
+            if (tData != null && tData != '') {
+                sessionStorage.setItem("PrintDetails", tData);
+                openRequestedOrderPrintPopup();
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function GetIPOrderPrint(OrderID) {
+        try {
+            var tData = getValues("/Order/GetIPOrderReprint?OrderID=" + OrderID + "");
+            if (tData != null && tData != '') {
+                sessionStorage.setItem("PrintDetails", tData);
+                openRequestedOrderPrintPopup();
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function openRequestedOrderPrintPopup() {
+        var url = '@Url.Action("Print", "Home")';
+        window.open(url, '_blank');
+        sessionStorage.setItem("PrintDetails", "");
+    }
+    function OnChangePackage(args) {
+        var ServiceName = document.getElementById('txtPackageHeader').ej2_instances[0];
+        var TestId = ServiceName.value;
+        ServiceName.autofill = args.checked;
+        if (TestId > 0) {
+            var arg = TestId;
+            $.ajax({
+                url: rootUrl + "/Order/GetOrderTestByPackageID/?PakckageID=" + arg + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: OnPackageSuccess,
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function onPackageSelect(e) {
+        this.onBlur(e);
+    }
+    function OnPackageSuccess(response) {
+        if (response.length > 0) {
+            var html = "";
+            for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                var TestId = response[PCHeader].TestId;
+                var $tr = $('#tblOrder tr[data-id="' + TestId + '"]');
+                if ($tr.length === 0) {
+                    var TotalDiscountAmt = $("#txtRateValue").val();
+                    var TestName = response[PCHeader].TestName;
+                    var TestRateCommon = response[PCHeader].TestRateCommon;
+                    var IPRate = response[PCHeader].IPRate;
+                    var ServiceName = response[PCHeader].ServiceName;
+                    var TypeImageUrl = response[PCHeader].TypeImageUrl;
+                    var QTY_Enable = response[PCHeader].QTY_Enable;
+                    var RATE_Enable = response[PCHeader].RATE_Enable;
+                    var CurrentDate = response[PCHeader].CurrentDate;
+                    html += "<tr data-id=\"" + TestId + "\"><td >" + TestName + "</td>";
+                    html += "<td style='display:none;'>" + TestId + "</td>";
+                    html += "<td></td>";
+                    html += "<td ><input type=\"date\" style='height:28px;' data-date-format='DD/MM/YYYY' value='" + CurrentDate + "'></td>";//4
+                    html += "<td style='text-align:center'><input type=\"checkbox\" style=\"width:16px;height:16px;\" ></td>";
+                    if (QTY_Enable == true)
+                        html += "<td><input value='1'  style='height:28px;width:70px;' type=\"Text\" onchange='QtyChange(this);' onkeypress='return isNumberKey(event)'></td>";
+                    else
+                        html += "<td ><input value='1'  style='height:28px;width:70px;background-color: #d0cccc;' type=\"Text\"  onkeypress='return isNumberKey(event)'></td>";
+                    if (RATE_Enable == true) {
+                        html += "<td ><input value='" + IPRate + "'  style='height:24px;width:100px;' type=\"Text\" onchange='RateChange(this);' onkeypress='return isNumberKey(event)'></td>";
+                    }
+                    else {
+                        html += "<td><input value='" + IPRate + "'  style='height:24px;width:100px;background-color: #d0cccc;border-color: #d0cccc;' type=\"Text\" readonly></td>";
+                    }
+                    html += "<td  class='priceCell'>" + IPRate + "</td>";
+                    if (TotalDiscountAmt == "0" || TotalDiscountAmt == "") {
+                        html += "<td ><Select style='height:24px;width:100px' onchange='DiscountCalculate(this);'><option Value='PER'>PER</option><option Value='LS'>LS</option></Select>&nbsp;&nbsp;&nbsp";
+                        html += "<input style='height:24px;width:100px;' type=\"Text\" onkeypress='return isNumberKey(event)' onchange='DiscountCalculate(this);'></td>";
+                    }
+                    else {
+                        html += "<td '><Select style='height:24px;width:100px' disabled onchange='DiscountCalculate(this);'><option Value='PER'>PER</option><option Value='LS'>LS</option></Select>&nbsp;&nbsp;&nbsp";
+                        html += "<input  disabled style='height:24px;width:100px;' type=\"Text\" onkeypress='return isNumberKey(event)' onchange='DiscountCalculate(this);'></td>";
+                    }
+                    html += "<td class='DiscountCelll'>0</td>";
+                    html += "<td >" + IPRate + "</td>";
+                    html += "<td style='text-align: center;'>";
+                    html += "<img src='../Images/DELETE-32.png'  onclick='return DeleteOrdersRow(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'>";
+                    html += "</td></tr>";
+                    $tr = $('#tblOrder tr[data-id="' + TestId + '"]');
+                    $("#tblOrder tbody").append(html);
+                    html = "";
+                }
+            }
+            var priceCells = document.getElementsByClassName("priceCell"); //returns a list with all the elements that have class 'priceCell'
+            var Subtotal = 0;
+            //loop over the cells array and add to total price
+            for (var i = 0; i < priceCells.length; i++) {
+                var thisPrice = parseFloat(priceCells[i].innerHTML); //get inner text of this cell in number format
+                Subtotal = Subtotal + thisPrice;
+            };
+            Subtotal = Subtotal.toFixed(2);
+            $("#txtSubTotal").val(Subtotal);
+            var DicountCell = document.getElementsByClassName("DiscountCelll");
+            var discountTotal = 0;
+            for (var i = 0; i < DicountCell.length; i++) {
+                var thisPrice = parseFloat(DicountCell[i].innerHTML); //get inner text of this cell in number format
+                discountTotal = discountTotal + thisPrice;
+            };
+            discountTotal = discountTotal.toFixed(2);
+            $("#txtDiscountAmt").val(discountTotal);
+            var NetTotal = Subtotal - discountTotal;
+            $("#txtNetTotal").val(NetTotal.toFixed(2));
+        }
+        document.getElementById('txtPackageHeader').ej2_instances[0].text = "";
+        document.getElementById('txtPackageHeader').ej2_instances[0].value = "";
+        document.getElementById('txtPackageHeader').focus();
+        return false;
+    }
+    function DueChange() {
+        try {
+            var DiscountTotal = 0;
+            var SubTotal = parseFloat($("#txtSubTotal").val());
+            DiscountTotal = $("#txtDiscountAmt").val();
+            if (DiscountTotal == "" || DiscountTotal == null || DiscountTotal == '')
+                DiscountTotal = 0;
+            DiscountTotal = parseFloat(DiscountTotal);
+            var DueEnteredValue = parseFloat($("#txtCurrentDue").val());
+            if (isNaN(DueEnteredValue))
+                DueEnteredValue = 0;
+            var DueAvailable = parseFloat($("#lblCurrentAmount").text());
+            if (DueEnteredValue > DueAvailable) {
+                alert('Enter Valid Due Amt');
+                $("#txtCurrentDue").val('0.00');
+            }
+            else {
+                var NetTotal = (SubTotal - DiscountTotal) + DueEnteredValue;
+                $("#txtNetTotal").val(NetTotal);
+            }
+        }
+        catch (e) {
+        }
+    }
+    function RefundChange() {
+        try {
+            var RefundEnteredValue = $("#txtCurrentRefund").val();
+            var RefundAvailable = $("#lblRefundAmount").text();
+            if (RefundEnteredValue > RefundAvailable) {
+                alert('Enter Valid Refund Amt');
+                $("#txtCurrentRefund").val('0.00');
+            }
+        }
+        catch (e) {
+        }
+    }
+    function CancelOrder() {
+        try {
+            document.getElementById('txtServiceName').value = "";
+            document.getElementById('txtServiceId').value = "";
+            document.getElementById('txtServiceName').focus();
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+    function GetAdmissionInfoByPatID() {
+        var arg = $("#lblPatientID").text();
+        $.ajax({
+            url: rootUrl + "/Order/GetAdmissionInfoByPatID/?PatientId=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var HIS_Pat_AdmissionID = response[PCHeader].HIS_Pat_AdmissionID;
+                        var HIS_AdmitBedID = response[PCHeader].HIS_AdmitBedID;
+                        var HIS_Admit_DrID = response[PCHeader].HIS_Admit_DrID;
+                        var DoctorName = response[PCHeader].DoctorName;
+                        var HIS_Insuranceactive = response[PCHeader].HIS_Insuranceactive;
+                        var HIS_InsuranceCompanyID = response[PCHeader].HIS_InsuranceCompanyID;
+                        var HIS_IsCompany = response[PCHeader].HIS_IsCompany;
+                        var HIS_CompanyID = response[PCHeader].HIS_CompanyID;
+                        var CompanyName = response[PCHeader].CompanyName;
+                        var His_Insurancecompany = response[PCHeader].His_Insurancecompany;
+                        $("#hidAdmitID").val(HIS_Pat_AdmissionID);
+                        $("#hidBedID").val(HIS_AdmitBedID);
+                        $("#hidAdmitDocID").val(HIS_Admit_DrID);
+                        $("#lblAdmitDoctor").text(DoctorName);
+                        $("#hidIsInsurance").val(HIS_Insuranceactive);
+                        $("#hidInsuranceID").val(HIS_InsuranceCompanyID);
+                        if (HIS_Insuranceactive) {
+                            $("#lblInsuranceCompany").empty().append(
+                                "<span><img src='/images/INSURANCE132.png' title='Insurance'>" + His_Insurancecompany + "</span>"
+                            );
+                        }
+                        else if (HIS_IsCompany) {
+                            $("#lblInsuranceCompany").empty().append(
+                                "<span><img src='/images/COMPANY32.png' title='Company'>" + CompanyName + "</span>"
+                            );
+                        }
+                        $("#hidIsCompany").val(HIS_IsCompany);
+                        $("#hidCompanyID").val(HIS_CompanyID);
+                        GetIpOrderandAdvanceAmtByAdmitID();
+                        var HISOrderID = sessionStorage.getItem("OrderID");
+                        var PatientID = sessionStorage.getItem("PatientID");
+                        if (HISOrderID != 0) {
+                            var tData = getValues("/Order/GetTestDetails?OrderID=" + HISOrderID + "&PatientID=" + PatientID);
+                            for (var i = 0; i < tData.length; i++) {
+                                var TestID = tData[i].TestId;
+                                GetIPOrderDetails(TestID);
+                            }
+                        }
+                    }
+                }
+                else {
+                    $("#lblCurrentAmount").text(0.00);
+                    $("#lblRefundAmount").text(0.00);
+                }
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function GetPatientAmountDtl() {
+        var arg = parseInt($("#hidAdmitID").val());
+        $.ajax({
+            url: rootUrl + "/Order/GetPatientAmountDtl/?AdmintID=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var AdvanceAmount = parseFloat(response[0]);
+                        var DueAmount = parseFloat(response[1]);
+                        var BalanceAmount = AdvanceAmount - DueAmount;
+                        if (BalanceAmount > 0) {
+                            document.getElementById('lblRefundAmount').style.color = "darkgreen";
+                            $("#lblRefundAmount").text(BalanceAmount);
+                        }
+                        else {
+                            document.getElementById('lblRefundAmount').style.color = "red";
+                            $("#lblRefundAmount").text(Math.abs(BalanceAmount));
+                        }
+                    }
+                }
+            }
+        });
+    }
+    function GetIpOrderandAdvanceAmtByAdmitID() {
+        var arg = parseInt($("#hidAdmitID").val());
+        $.ajax({
+            url: rootUrl + "/Order/GetIpOrderandAdvanceAmtByAdmitID/?AdmitID=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var TotalBillAmount = response[PCHeader].TotalBillAmount;
+                        var AdvanceAmount = response[PCHeader].AdvanceAmount;
+                        var RemainingAmount = response[PCHeader].RemainingAmount;
+                        $("#lblTotalBillAmt").text(TotalBillAmount);
+                        $("#lblAdvanceAmt").text(AdvanceAmount);
+                        $("#lblRemainingAmt").text(RemainingAmount);
+                    }
+                }
+            }
+        });
+    }
+    function GetAllIporderDtlbyAdmitID() {
+        var arg = parseInt($("#hidAdmitID").val());
+        $.ajax({
+            url: rootUrl + "/Order/GetAllIporderDtlbyAdmitID/?AdmitID=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    var html = "";
+                    var Sno = 0;
+                    $("#tblInvestigation tbody").empty();
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var TestName = response[PCHeader].TestName;
+                        var HIS_IP_OrdPrice = response[PCHeader].HIS_IP_OrdPrice;
+                        var HIS_IP_OrdQty = response[PCHeader].HIS_IP_OrdQty;
+                        var HIS_IP_Ord_RowTotal = response[PCHeader].HIS_IP_Ord_RowTotal;
+                        var HIS_IP_OrderCreatedDttime = response[PCHeader].HIS_IP_OrderCreatedDttime;
+                        var HIS_IP_PatAdmissionID = response[PCHeader].HIS_IP_PatAdmissionID;
+                        var HIS_IP_ORDER_TestID = response[PCHeader].HIS_IP_ORDER_TestID;
+                        html += "<tr><td>" + Sno + "</td>";//0
+                        html += "<td>" + TestName + "</td>";//1
+                        html += "<td>" + HIS_IP_OrdQty + "</td>";//2
+                        html += "<td>" + HIS_IP_OrdPrice + "</td>";//3
+                        html += "<td>" + HIS_IP_Ord_RowTotal + "</td>";//4
+                        html += "<td>" + HIS_IP_OrderCreatedDttime + "</td>";//5
+                        html += "<td style='display:none;'>" + HIS_IP_PatAdmissionID + "</td>";//6
+                        html += "<td style='display:none;'>" + HIS_IP_ORDER_TestID + "</td>";//7
+                        html += "</tr>";
+                    }
+                    $("#tblInvestigation tbody").append(html);
+                }
+            }
+        });
+    }
+    function OpenTestDetails() {
+        GetAllIporderDtlbyAdmitID();
+        $('#modal-Investigation').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+    }
+</script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header card-style">
+                <h3 class="card-title">IP Order</h3>
+                <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <div class="shadow-lg p-3 mb-4 bg-body rounded d-flex justify-content-between patientCard flex-wrap align-items-center">
+                    <div>
+                        <label>UHID:</label><span class="p-1" id="lblPatientID"></span>
+                    </div>
+                    <div>
+                        <label>Name:</label><span class="p-1" id="lblPatinetName"> </span>
+                        <img id="genderImage" alt="Gender Image" />
+                        <label id="lblGender" style="display:none"></label>
+                    </div>
+                    <div>
+                        <label>Mobile:</label><span class="p-1" id="lblMobileNo"></span>
+                    </div>
+                    <div>
+                        <label>Doctor:</label><span class="p-1" id="lblAdmitDoctor"></span>
+                    </div>
+                    <div>
+                        <span id="lblInsuranceCompany"></span>
+                    </div>
+                    <input id="HidVisitID" type="hidden" />
+                    <input id="HidDoctorID" type="hidden" />
+                    <input id="hidAdmitID" type="hidden" />
+                    <input id="hidBedID" type="hidden" />
+                    <input id="hidAdmitDocID" type="hidden" />
+                    <input id="hidIsInsurance" type="hidden" />
+                    <input id="hidInsuranceID" type="hidden" />
+                    <input id="hidIsCompany" type="hidden" />
+                    <input id="hidCompanyID" type="hidden" />
+                </div>
+                <div class="shadow-lg px-3 py-4 mb-4 bg-body rounded d-flex flex-row justify-content-between align-items-center">
+                    <div class="form-group col-xs-4 col-sm-4 col-md-4">
+                        <input type="text" class="form-control inputEmr" id="txtServiceName" placeholder="Search Service Name" autocomplete="off" onkeypress="SearchPreferredName();" />
+                        <input type="hidden" id="txtServiceId" />
+                    </div>
+                    <div class="form-group">
+                        <label>Total Bill Amount:</label>
+                        <span id="lblTotalBillAmt"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Advance Amount:</label>
+                        <span id="lblAdvanceAmt"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Remaining Amount:</label>
+                        <span id="lblRemainingAmt"></span>
+                    </div>
+                    <div class="form-group">
+                        <button class="btn btn-outline-primary" onclick="OpenTestDetails();">IP Order List</button>
+                    </div>
+                    <div class="col-xs-4 col-sm-4 col-md-4" style="display:none;">
+                        <ejs-autocomplete id="txtPackageHeader" filterType="Contains" highlight="true" cssClass="inputEmr"
+                                          placeholder="Search Package Name" suggestionCount="10" select="onPackageSelect" change="OnChangePackage">
+                            <e-data-manager url="/api/OrderApi/GetPackageBySearch/" adaptor="WebApiAdaptor"></e-data-manager>
+                            <e-autocomplete-fields value="PackageID" text="PACKAGENAME"></e-autocomplete-fields>
+                        </ejs-autocomplete>
+                    </div>
+                </div>
+                <div class=" shadow-lg p-3 mb-4 bg-body rounded" id="serviceList">
+                    <div class="table-responsive table-wrap">
+                        <table id="tblOrder" class="table   align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Service Name</th>
+                                    <th>Doctor</th>
+                                    <th>Date</th>
+                                    <th>Priority</th>
+                                    <th>Quantity</th>
+                                    <th>Rate</th>
+                                    <th style="display:none;">Amount</th>
+                                    <th style="display:none;">Discount</th>
+                                    <th>Net Amount</th>
+                                    <th id="DeleteButton">Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div id="totalBill">
+                    <div class="labelFloat">
+                        <table class="noborders ">
+                            <tr class="form-group">
+                                <td><label>Total:</label></td>
+                                <td><input id="txtSubTotal" onkeypress='return isNumberKey(event)' disabled class=" form-control" style="width: 100px;" type="text" /></td>
+                            </tr>
+                            <tr class="form-group" style="display:none;">
+                                <td><label>Discount:</label></td>
+                                <td>
+                                    <Select style='height:24px;width:56px;margin-left:-60px;margin-top:9px;padding:0px' class="input form-control-sm d-block" id="ddlDiscountType" onchange="TotalDiscountCalculation();">
+                                        <option Value='PER'>PER</option>
+                                        <option Value='LS'>LS</option>
+                                    </Select>
+                                </td>
+                                <td> <input class="input form-control-sm d-block" id="txtRateValue" style='height:25px;width:56px;text-align: right;margin-left:-140px;margin-top:-12px;position:absolute' type="text" onkeypress='return isNumberKey(event)' onchange="TotalDiscountCalculation();"></td>
+                                <td><input id="txtDiscountAmt" disabled onkeypress='return isNumberKey(event)' class="input form-control-sm" style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-left: -86px;position:absolute;margin-top: -16px;" type="text" /></td>
+                            </tr>
+                            <tr id="DueRow" style="display:none;">
+                                <td><label style="width:130px">Pending To Pay:</label></td>
+                                <td>
+                                    <input id="txtCurrentDue" value="" class=" form-control"
+                                           onkeypress='return isNumberKeyisNumberKey(event)' disabled onchange="DueChange();"
+                                           style="width: 100px;" type="text" />
+                                </td>
+                            </tr>
+                            <tr class="form-group" style="display:none;">
+                                <td><label style="width:130px">Net Total Payable:</label></td>
+                                <td><input id="txtNetTotal" onkeypress='return isNumberKey(event)' disabled class="input form-control-sm" style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-top: 0px;margin-left:60px" type="text" /></td>
+                            </tr>
+                        </table>
+                        <div class="mt-3">
+                            <button class="btn btn-outline-primary" style="display:none;" onclick="IPOrderSave();">Save</button>
+                            <button class="btn btn-outline-primary" onclick="IPOrderSave();">
+                                Save & Verify
+                            </button>
+                            <button class="btn btn-outline-primary" onclick="ClearAll();">Cancel</button>
+
+                        </div>
+                    </div>
+                </div>
+                <div  id="divPayments" class="floatRight">
+                   
+                                <table class="noborders">
+                                    <tr class="form-group">
+                                        <td><label>Cash:</label></td>
+                                        <td><input id="txtCashAmt" class="form-control amt" onchange="TotalCalculationChange(this);" onkeypress='return isNumberKey(event)' type="text" /></td>
+                                    </tr>
+                                    <tr class="form-group">
+                                        <td><label>Debit Card:</label></td>
+                                        <td><input id="txtDebitCardAmt" class="form-control amt" onchange="TotalCalculationChange(this);" onkeypress='return isNumberKey(event)' type="text" /></td>
+                                        <td><input id="txtDebitCardNumber" maxlength="4" class=" form-control DCnum" onkeypress='return isNumberKey(event)' placeholder="Last 4 Digits" type="text" /></td>
+                                    </tr>
+                                    <tr class="form-group">
+                                        <td><label>Credit Card:</label></td>
+                                        <td><input id="txtCreditCardAmt" class=" form-control amt" onchange="TotalCalculationChange(this);" onkeypress='return isNumberKey(event)' type="text" /></td>
+                                        <td><input id="txtCreditCardNum" maxlength="4" class=" form-control DCnum" onkeypress='return isNumberKey(event)' placeholder="Last 4 Digits" type="text" /></td>
+                                    </tr>
+                                    <tr class="form-group">
+                                        <td><label>Bank/UPI:</label></td>
+                                        <td><input id="txtBankAmt" class=" form-control amt" onchange="TotalCalculationChange(this);" onkeypress='return isNumberKey(event)' type="text" /></td>
+                                        <td><input id="txtBankRefNum" class=" form-control DCnum" onkeypress='return isNumberKey(event)' placeholder="Reference No" type="text" /></td>
+                                    </tr>
+                                    <tr class="form-group">
+                                        <td><label>Cheque/Other Cards:</label></td>
+                                        <td><input id="txtChequeAmt" class=" form-control amt" onchange="TotalCalculationChange(this);" onkeypress='return isNumberKey(event)' type="text" /></td>
+                                        <td><input id="txtChequeNumber" class=" form-control DCnum" onkeypress='return isNumberKey(event)' placeholder="Cheque No" type="text" /></td>
+                                    </tr>
+                                    
+                                </table>
+                                <div class="floatRight">
+                        <button onclick="IPOrderSave();" class="btn btn-outline-primary">Submit</button>
+                        <button class="btn btn-outline-primary" onclick="clearFields();">Clear</button>
+                                </div>
+                </div>
+                           
+                       
+            </div>
+        </div>
+        <div class="modal fade" id="modal-WarningOrder">
+            <div class="modal-dialog  ">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title">Warning</h4>
+                    </div>
+                    <div class="modal-body ">
+                        <p>Test Already Placed for this Patient.Do you want to Place Again?</p>
+                        <button type="button" class="btn btn-outline-primary" onclick="PlaceOrder();">Yes</button>
+                        <button onclick="CancelOrder();" type="button" class="btn btn-outline-primary" data-dismiss="modal">No</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal fade" id="modal-Investigation">
+            <div class="modal-dialog modal-xl">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title">Investigation</h4>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body table-responsive table-wrap">
+                        <table id="tblInvestigation" class=" table ">
+                            <thead>
+                                <tr>
+                                    <th>S.No</th>
+                                    <th>Service Name</th>
+                                    <th>Quantity</th>
+                                    <th>Price</th>
+                                    <th>Amount</th>
+                                    <th>Order Date</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <!-- /.modal-content -->
+            </div>
+        </div>
+        <div class="modal fade" id="modal-WarningNoIPRate">
+            <div class="modal-dialog  ">
+                <div class="modal-content">
+                    <div class="modal-header" style="height: 50px;">
+                        <h4 class="modal-title">Warning</h4>
+                    </div>
+                    <div class="modal-body ">
+                        <p>IP rate for this test have not been mapped. Please update the rate in service settings.</p>
+                        <button type="button" class="btn btn-outline-primary" data-dismiss="modal">OK</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="modal-PackageTestDetails">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title">Package Information</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body table-responsive table-wrap">
+                    <table id="tblPackageTestDetails" class="table ">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Test Name</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

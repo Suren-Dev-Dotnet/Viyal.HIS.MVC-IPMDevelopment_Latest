@@ -1,0 +1,415 @@
+﻿@{
+    ViewData["Title"] = "Package Master";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<script src="~/ippackage/ippackagemaster.js"></script>
+<style>
+    /*   .switch {
+                    position: relative;
+                    display: inline-block;
+                    width: 60px;
+                    height: 34px;
+                }*/
+
+    /* Hide default HTML checkbox */
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 9998;
+    }
+
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 9998;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    /* The slider */
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 23px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+
+    .btn {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        transition: box-shadow 0.28s;
+    }
+
+    .btn-primary {
+        color: #fff;
+        background-color: #337ab7;
+        border-color: #337ab7;
+        box-shadow: none;
+        border-width: 0 !important;
+        overflow: hidden;
+        position: relative;
+        user-select: none;
+        padding: 9px 14px 8px 14px;
+    }
+
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 19px;
+    }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 10px;
+            left: 2px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+
+
+    .tooltip-wrap {
+        position: relative;
+    }
+
+    .table-wrap {
+        max-height: 500px;
+        overflow-y: auto;
+    }
+
+    .tables-wrap {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+
+    .table1 {
+        height: 300px;
+        overflow-y: auto;
+    }
+
+    .table2 {
+        height: 240px;
+        overflow-y: auto;
+    }
+
+    th {
+        position: sticky;
+        top: 0;
+        background: white;
+    }
+
+
+    /* Rounded sliders */
+
+</style>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper" style="font-family:'Times New Roman'">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header" style="margin-top:10px;">
+                        <h3 class="card-title">Package Master</h3>
+                        <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="margin-left: 20px;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Clinic Name</label>
+                                <div>
+                                    <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;" id="lblPackageClinicName"></label>
+                                </div>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="margin-left: 20px;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Specialty</label>
+                                <div>
+                                    <input type="text" class="form-control" id="txtSpecilty" autocomplete="off" onkeyup="return GetSpecilityAutocomplete();" />
+                                    <input type="hidden" id="txtSpeciltyID" />
+                                    <input type="hidden" id="txtSpeciltyCode" />
+                                </div>
+                            </div>
+                            <div class="col-xs-0-5 col-sm-0-5 col-md-0-5">
+                                <img style=" height: 25px; margin-top: 40px;" src="~/images/Add.png" onclick="ShowSpecility();" />
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="margin-left: 20px;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Package Name</label><span style="color:red;">*</span>
+                                <div>
+                                    <input type="text" class="form-control" id="txtPackageName" autocomplete="off" onkeypress="return GetPackageAutocomplete();" />
+                                    <input type="hidden" id="txtPackageID" />
+                                </div>
+                            </div>
+                            <div class="col-xs-0-5 col-sm-0-5 col-md-0-5">
+                                <img style=" height: 25px; margin-top: 40px;" src="~/images/Add.png" onclick="ShowPackageName();" />
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="display:none;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Package Code</label>
+                                <input type="text" class="form-control" id="txtPackageCode" autocomplete="off" onkeypress="return GetPackageCodeAutocomplete();" />
+                                <input type="hidden" id="txtPackageCodeID" />
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="margin-left: 20px;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Procedure Name</label><span style="color:red;">*</span>
+                                <div>
+                                    <input type="text" class="form-control" id="txtProcedureName" autocomplete="off" onkeypress="return GetProcedureAutocomplete();" />
+                                    <input type="hidden" id="txtProcedureID" />
+                                </div>
+                            </div>
+                            <div class="col-xs-0-5 col-sm-0-5 col-md-0-5">
+                                <img style=" height: 25px; margin-top: 40px;" src="~/images/Add.png" onclick="ShowProcedureName();" />
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="margin-left: 20px;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Category Code</label><span style="color:red;">*</span>
+                                <div>
+                                    <select class="form-control" id="ddlCategory">
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="display:none;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Proc Code</label>
+                                <input type="text" class="form-control" id="txtProcCode" autocomplete="off" onkeypress="return GetProcedureCodeAutocomplete();" />
+                                <input type="hidden" id="txtProcCodeID" />
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="display:none;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Price</label>
+                                <input type="text" class="form-control" id="txtPrice" autocomplete="off" />
+                            </div>
+
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="margin-left: 20px;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Group Type</label><span style="color:red;">*</span>
+                                <div>
+                                    <select class="form-control" id="drpGroupTypeFilter">
+                                        <option value="0">--Select--</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="margin-left: 20px;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Group Name</label><span style="color:red;">*</span>
+                                <div>
+                                    <input type="text" class="form-control" id="txtSearchGroupMaster" autocomplete="off" onkeyup="return SearchGroupMasterForMapping();" />
+                                    <input type="hidden" id="hidMappingGroupId" />
+                                    <input type="hidden" id="hidMappingGroupCode" />
+                                </div>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3" style="margin-top: 37px;">
+                                <button class="btn btn-primary" id="btnAddNew" onclick="SavePackageMaster();">Add</button>
+                                <button class="btn btn-primary" id="btnUpdate" onclick="UpdateNewPackageMaster();">Update</button>
+                                <button class="btn btn-primary" onclick="Cancel();">Cancel</button>
+                            </div>
+                        </div>
+                        <hr />
+                        <div class="row">
+                            <div class="col-xs-12 col-sm-12 col-md-12">
+                                <table class="table table-bordered table-striped" id="tblIPPackageMaster">
+                                    <thead>
+                                        <tr>
+                                            <th>Specialty</th>
+                                            <th>Package Name</th>
+                                            <th>Package Code</th>
+                                            <th>Procedure Code</th>
+                                            <th>Category Code</th>
+                                            <th>Group Type</th>
+                                            <th>Group Name</th>
+                                            <th>Price</th>
+                                            <th>Stay</th>
+                                            <th>Status</th>
+                                            <th>Edit</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                                <input type="hidden" id="txtSeqId" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="modal-PackageName">
+        <div class="modal-dialog ">
+            <div class="modal-content">
+                <div class="modal-header" style="height: 50px;">
+                    <h4 class="modal-title">Package Name</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body ">
+                    <div class="row">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <input type="text" class="form-control" autocomplete="off" placeholder="Enter Package Name" id="txtAddPackageName" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer justify-content-between">
+                    <button class="btn btn-primary" onclick="SavePackageName();">Save</button>
+                </div>
+
+            </div>
+            <!-- /.modal-content -->
+        </div>
+        <!-- /.modal-dialog -->
+    </div>
+    <div class="modal fade" id="modal-ProcedureName">
+        <div class="modal-dialog ">
+            <div class="modal-content">
+                <div class="modal-header" style="height: 50px;">
+                    <h4 class="modal-title">Procedure Name</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body ">
+                    <div class="row">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <input type="text" class="form-control" autocomplete="off" placeholder="Enter Procedure Name" id="txtAddProcedureName" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer justify-content-between">
+                    <button class="btn btn-primary" onclick="SaveProcedureName();">Save</button>
+                </div>
+
+            </div>
+            <!-- /.modal-content -->
+        </div>
+        <!-- /.modal-dialog -->
+    </div>
+    <div class="modal fade" id="modal-Specility">
+        <div class="modal-dialog ">
+            <div class="modal-content">
+                <div class="modal-header" style="height: 50px;">
+                    <h4 class="modal-title">Specility</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body ">
+                    <div class="row">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <input type="text" class="form-control" autocomplete="off" placeholder="Enter Specility" id="txtAddSpecility" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer justify-content-between">
+                    <button class="btn btn-primary" onclick="SaveSpecility();">Save</button>
+                </div>
+
+            </div>
+            <!-- /.modal-content -->
+        </div>
+        <!-- /.modal-dialog -->
+    </div>
+</div>

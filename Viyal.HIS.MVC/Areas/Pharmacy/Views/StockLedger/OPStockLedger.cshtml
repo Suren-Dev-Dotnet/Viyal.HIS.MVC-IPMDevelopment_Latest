@@ -1,0 +1,341 @@
+﻿@{
+    ViewData["Title"] = "OP Stock Ledger";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<style>
+    label {
+        font-size: 14px;
+        font-weight: 600;
+        font-style: serif;
+    }
+
+    hr {
+        margin: 20px 0;
+        border: 0;
+        border-top: 1px solid #E0DFDF;
+        border-bottom: 1px solid #FEFEFE;
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+        z-index: 1000;
+    }
+
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+</style>
+
+<script src="~/js/Areas/StockLedger/OPStockLedger.js"></script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width: 100px; height: 100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="content-wrapper" style=" font-family: arial, sans-serif;">
+    <div class="content">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-xs-12 col-sm-12 col-md-12">
+                    <div class="panel panel-default DivBox" style="background-color: white;">
+                        <div class="panel-heading"
+                            style="background-color: #007bff;color: white;margin-top: 6px;height:50px;">
+                            <div class="row">
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <h3 class="card-title" style="padding-top: 11px;padding-left: 7px;">Stock Ledger
+                                    </h3>
+                                    <img src="~/images/ShutdownWhite.png"
+                                        style="padding-top:11px;padding-right:7px;float:right;cursor:pointer;"
+                                        onclick="GotoLogin();" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <div class="form-group">
+                                        <label>
+                                            Ware House
+                                        </label>
+                                        <select class="form-control" id="ddlStoreName" style="cursor:pointer;">
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <div class="form-group">
+                                        <label>
+                                            Brand Name
+                                        </label>
+                                        <input type="text" id="txtDrugSearch" placeholder="Brand Name"
+                                            class="form-control" onkeyup="return SearchDrug();" />
+                                    </div>
+                                </div>
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <div class="form-group">
+                                        <label>
+                                            Batch Number
+                                        </label>
+                                        <select class="form-control" id="ddlBatchNumber" style="cursor:pointer;">
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <div class="form-group">
+                                        <label>
+                                            From Date
+                                        </label>
+                                        <input type="text" id="txtfromdate" placeholder="From Date"
+                                            class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <div class="form-group">
+                                        <label>
+                                            To Date
+                                        </label>
+                                        <input type="text" id="txttodate" placeholder="To Date" class="form-control" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col">
+                                    <button class="btn btn-primary" onclick="BindAllLedgerData();">Search</button>
+                                    <button class="btn btn-primary" onclick="Cancel();">Cancel</button>
+                                </div>
+                            </div>
+                            <br />
+                            <div class="row">
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <div class="row">
+                                        <div class="col-xs-6 col-sm-6 col-md-6">
+                                            <table>
+                                                <tr>
+                                                    <td>
+                                                        <label class="control-label" style="color: black;">Total Drug
+                                                            Count:</label>
+                                                    </td>
+                                                    <td>
+                                                        <label class="control-label" for="lblDrugTotalStatus"
+                                                            style="color: green; font-size: x-large;"></label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <label class="control-label" style="color: black;">Total Bill
+                                                            Count:</label>
+                                                    </td>
+                                                    <td>
+                                                        <label class="control-label" for="lblBillTotalStatus"
+                                                            style="color: green; font-size: x-large;"></label>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </div>
+
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                            <table id="tblStockDetails"
+                                                class=" table-striped table table-bordered  table-hover"
+                                                style="font-size: 13px; ">
+                                                <thead>
+                                                    <tr>
+                                                        <th>S.no</th>
+                                                        <th>PatientId</th>
+                                                        <th>Name</th>
+                                                        <th>BillNo</th>
+                                                        <th>BillDt</th>
+                                                        <th>Batch</th>
+                                                        <th>Qty</th>
+                                                        <th>BeforeQty</th>
+                                                        <th>Tax%</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                    </div>
+                                </div>
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <div class="row">
+                                        <div class="col-xs-6 col-sm-6 col-md-6">
+                                            <table>
+                                                <tr>
+                                                    <td>
+                                                        <label class="control-label" style="color: black;">Total DCDrug
+                                                            Count:</label>
+                                                    </td>
+                                                    <td>
+                                                        <label class="control-label" for="lblDCDrugTotalStatus"
+                                                            style="color: green; font-size: x-large;"></label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <label class="control-label" style="color: black;">Total DCBill
+                                                            Count:</label>
+                                                    </td>
+                                                    <td>
+                                                        <label class="control-label" for="lblDCBillTotalStatus"
+                                                            style="color: green; font-size: x-large;"></label>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                            <table id="tblDCStockDetails"
+                                                class=" table-striped table table-bordered  table-hover"
+                                                style="font-size: 13px; ">
+                                                <thead>
+                                                    <tr>
+                                                        <th>S.no</th>
+                                                        <th>Supplier Name</th>
+                                                        <th>Dc Date</th>
+                                                        <th>Qty</th>
+                                                        <th>Rate</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <br />
+                            <div class="row">
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <div class="row">
+                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                            <table>
+                                                <tr>
+                                                    <td>
+                                                        <label class="control-label" style="color: black;">Total Return
+                                                            Drug Count:</label>
+                                                    </td>
+                                                    <td>
+                                                        <label class="control-label" for="lblRetDrugTotalStatus"
+                                                            style="color: green; font-size: x-large;"></label>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>
+                                                        <label class="control-label" style="color: black;">Total Return
+                                                            Bill Count:</label>
+                                                    </td>
+                                                    <td>
+                                                        <label class="control-label" for="lblRetBillTotalStatus"
+                                                            style="color: green; font-size: x-large;"></label>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </div>
+
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                            <table id="tblRetStockDetails"
+                                                class=" table-striped table table-bordered  table-hover"
+                                                style="font-size: 13px; ">
+                                                <thead>
+                                                    <tr>
+                                                        <th>S.no</th>
+                                                        <th>PatientId</th>
+                                                        <th>Patient Name</th>
+                                                        <th>BillNo</th>
+                                                        <th>RetBill Dt</th>
+                                                        <th>Qty</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                    </div>
+                                </div>
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <div class="row">
+                                        <div class="col-xs-6 col-sm-6 col-md-6">
+
+                                        </div>
+                                    </div>
+                                    <br />
+                                    <br />
+                                    <div class="row">
+                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                            <table id="tblTransStockDetails"
+                                                class=" table-striped table table-bordered  table-hover"
+                                                style="font-size: 13px; ">
+                                                <thead>
+                                                    <tr>
+                                                        <th>S.no</th>
+                                                        <th>From Store</th>
+                                                        <th>To Store</th>
+                                                        <th>Date</th>
+                                                        <th>Batch</th>
+                                                        <th>Current Stock</th>
+                                                        <th>Transfer Stock</th>
+                                                        <th>Balance Stock</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

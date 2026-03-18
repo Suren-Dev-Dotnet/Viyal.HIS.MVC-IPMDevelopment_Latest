@@ -1,0 +1,459 @@
+﻿<!DOCTYPE html>
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - KnockDok</title>
+    <script src="~/Syncfusion/jquery-1.9.1.min.js"></script>
+    <script src="~/Chart/Chart.js"></script>
+    <script src="~/Chart/Common.js"></script>
+
+    <script src="~/Syncfusion/JavaScript.js"></script>
+    <link href="~/Syncfusion/bootstrap4.css" rel="stylesheet" />
+    <script src="~/Syncfusion/19.4.0.41/ej2.min.js"></script>
+    <script src="~/Syncfusion/codemirror/5.3.0/codemirror.js"></script>
+    <script src="~/Syncfusion/codemirror/5.3.0/css.js"></script>
+    <script src="~/Syncfusion/codemirror/5.3.0/htmlmixed.js"></script>
+    <script src="~/Syncfusion/codemirror/5.3.0/xml.js"></script>
+
+
+    <script src="~/Theme/plugins/summernote/summernote-bs4.min.js"></script>
+    <link href="~/Theme/plugins/summernote/summernote-bs4.css" rel="stylesheet" />
+    <!-- Font Awesome -->
+    <link href="~/Theme/plugins/fontawesome-free/css/all.min.css" rel="stylesheet" />
+
+    <!-- Searchable dropdown -->
+    <script src="~/Searchable/jquery.searchabledropdown-1.0.8.min.js"></script>
+
+    <!-- overlayScrollbars -->
+    <link rel="stylesheet" href="~/Theme/dist/css/adminlte.min.css">
+
+    <!-- Selectize for searchable dropdown-->
+    <script src="~/Selectize/Selectize.min.js"></script>
+    <link href="~/Selectize/Selectize-Boostrap.css" rel="stylesheet" />
+
+    <!-- Select2 for searchable dropdown-->
+    <link href="~/Selecttwo/select2.min.css" rel="stylesheet" />
+    <script src="~/Selecttwo/select2.min.js"></script>
+
+    <!-- For Taking Photo using Webcam -->
+    <script src="~/webcamjs/webcam.js"></script>
+    <script src="~/webcamjs/webcam.min.js"></script>
+
+
+
+
+</head>
+<body class="sidebar-mini layout-fixed sidebar-collapse" style="height:auto;" onload="StartTimers();">
+    <div class="wrapper">
+        <nav class="main-header navbar navbar-expand navbar-white navbar-light" style="display:none;">
+            <div class="col-12">
+                <div class="row">
+                    <div class="col-4"></div>
+                    <div class="col-6">
+                        <img src="~/images/location.jpg" class="img-size-32" />
+                        <label id="lblClinicName"></label>
+                    </div>
+                </div>
+            </div>
+
+        </nav>
+        <!-- /.navbar -->
+        <!-- Main Sidebar Container -->
+        <aside class="main-sidebar sidebar-dark-info elevation-4" style="background-color:white">
+            <!-- Brand Logo -->
+            <a class="brand-link">
+                <img src="~/images/KD-Logo.jpg"
+                     alt="KnockDok"
+                     style="opacity: 1.8;width:30%;">
+
+            </a>
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <!-- Sidebar user (optional) -->
+                <div class="user-panel mt-3 pb-3 mb-3 d-flex">
+                    <div class="image">
+                        <img src="~/images/User.png" style="width:1.5rem;" class="img-circle elevation-2" alt="User Image">
+                    </div>
+                    <div class="info">
+                        <a id="lbluserid" class="d-block" style="font-size:1rem;color:black;"></a>
+                    </div>
+                </div>
+                <!-- Sidebar Menu -->
+                <div id="sidebaremrmenu">
+                </div>
+                <!-- /.sidebar-menu -->
+            </div>
+            <!-- /.sidebar -->
+
+        </aside>
+
+        <div id="timeout" style="display:none;">
+            <h1>
+                Session About To Timeout
+            </h1>
+            <p>
+                @*You will be automatically logged out in 1 minute.
+                To remain logged in move your mouse over this window.*@
+                Session Expiring Soon!!
+                <br />
+                Action Required To Resume!!
+            </p>
+        </div>
+
+        @RenderBody()
+
+        @*<footer class="main-footer">
+        <div class="float-right d-none d-sm-block" style="font-size:10px;">
+        <b>Version</b> 1.0
+        </div>
+        <strong style="font-size:10px;">
+        Copyright &copy; 2020-2021 <a href="https://www.alliedbusiness.co.in/" target="_blank">Allied Business Solutions</a>.All rights
+        reserved.
+        </strong>
+        </footer>*@
+    </div>
+
+
+    <input type="hidden" id="idleTimeoutValue" />
+    <!-- Bootstrap 4 -->
+    <script src="~/Theme/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <!-- AdminLTE App -->
+    <script src="~/Theme/dist/js/adminlte.min.js"></script>
+    <!-- AdminLTE for demo purposes -->
+    <script src="~/Theme/dist/js/demo.js"></script>
+    <!-- DataTables -->
+    <script src="~/Theme/plugins/datatables/jquery.dataTables.js"></script>
+    <script src="~/Theme/plugins/datatables-bs4/js/dataTables.bootstrap4.js"></script>
+    <!-- ChartJS -->
+    <script src="~/Theme/plugins/chart.js/Chart.min.js"></script>
+
+    <script src="~/editor/editor.js"></script>
+    <link href="~/editor/editor.css" rel="stylesheet" />
+    <link href="~/editor/font-awesome.min.css" rel="stylesheet" />
+
+    <link rel="stylesheet" href="~/FullCalendar/Style/jquery.qtip.min.css" />
+
+    <!-- Full Calendar -->
+    <link rel="stylesheet" href="~/FullCalendar/Style/fullcalendar.min.css" />
+    <link rel="stylesheet" href="~/FullCalendar/Style/fullcalendar.print.css" media="print" />
+
+    <script>
+        function openFinalbillEditEntry() {
+            var url = '@Url.Action("RedirectToReactApp", "Home")';
+            window.location.href = url;
+            win.focus();
+        }
+
+            function openIPMEntry() {
+            var url = '@Url.Action("IPMRedirectToReactApp", "Home")';
+            window.location.href = url;
+            win.focus();
+        }
+    </script>
+    <script type="text/javascript">
+        $(function () {
+            const timeOut1 = @Json.Serialize(@Configuration.GetSection("SessionSettings").GetSection("PretimoutWarning").Value);
+            const timeOut2 = @Json.Serialize(@Configuration.GetSection("SessionSettings").GetSection("TimoutWarning").Value);
+            const timeOut3 = @Json.Serialize(@Configuration.GetSection("SessionSettings").GetSection("TimoutNow").Value);
+            let pretimoutWarning1 = parseInt(timeOut1);
+            let timoutWarning1 = parseInt(timeOut2);
+            let timoutNow1 = parseInt(timeOut3);
+            let prewarningTimerShown = false;
+            let userInteracted = false;
+
+            // Set timeout variables.
+            var pretimoutWarning = 60 * pretimoutWarning1 * 1000;
+            var timoutWarning = 60 * timoutWarning1 * 1000; // Display warning in 1Mins.
+            var timoutNow = 60 * timoutNow1 * 1000; // Timeout in 2 mins.
+            var logoutUrl = "/Login/Login";// URL to logout page.
+
+            var prewaringTimer;
+            var warningTimer;
+            var timeoutTimer;
+            // Call StartTimers to begin the countdown.
+            StartTimers();
+            // Start timers.
+            function StartTimers() {
+                prewaringTimer = setTimeout(PreIdleWarning,pretimoutWarning);
+                warningTimer = setTimeout(IdleWarning, timoutWarning);
+                timeoutTimer = setTimeout(IdleTimeout, timoutNow);
+                document.addEventListener('mousemove', resetTimer);
+                document.addEventListener('keydown', resetTimer);
+                document.addEventListener('mousedown', resetTimer);
+            }
+            function PreResetTimers() {
+                if (userInteracted) {
+                    clearTimeout(prewaringTimer);
+                    clearTimeout(warningTimer);
+                    clearTimeout(timeoutTimer);
+                    StartTimers();
+                    $("#timeout").dialog('close');
+                }
+            }
+            // Reset the timer when user is active
+            function resetTimer() {
+                if (!prewarningTimerShown) {
+                clearTimeout(prewaringTimer);
+                clearTimeout(warningTimer);
+                clearTimeout(timeoutTimer);
+                prewaringTimer = setTimeout(PreIdleWarning, pretimoutWarning);
+                warningTimer = setTimeout(IdleWarning, timoutWarning);
+                timeoutTimer = setTimeout(IdleTimeout, timoutNow);
+                    userInteracted = true;
+                }
+            }
+            // Reset timers.
+            function ResetTimers() {
+                clearTimeout(prewaringTimer);
+                clearTimeout(warningTimer);
+                clearTimeout(timeoutTimer);
+                StartTimers();
+                $("#timeout").dialog('close');
+            }
+
+            function PreIdleWarning() {
+                if (!prewarningTimerShown) {
+                prewarningTimerShown = true;
+                    $("#timeout").dialog({
+                        title: "Session expiry",
+                        modal: true,
+                        width: 500,
+                        open: function (event, ui) {
+                            // Hide the close button
+                            $(this).parent().children().children('.ui-dialog-titlebar-close').hide();
+                        },
+                        buttons: {
+                            "Resume": function () {
+                                prewarningTimerShown = false;
+                                userInteracted = true;
+                                ResetTimers();
+                            }
+                        }
+
+                    });
+                    // Update the dialog box message
+                    $("#timeout").text("Your session will expire soon. Please click Resume to stay connected.");
+                }
+            }
+
+
+
+            // Show idle timeout warning dialog.
+            function IdleWarning() {
+                if (prewarningTimerShown) {
+                $("#timeout").dialog({
+                    title: "Session Expired",
+                    modal: true,
+                    width: 500,
+                    open: function (event, ui) {
+                        // Hide the close button
+                        $(this).parent().children().children('.ui-dialog-titlebar-close').hide();
+                    },
+                    buttons: {
+                        "LOG OUT": function () {
+                            userInteracted = true;
+                            window.location.href = "/Login/Login";
+                        }
+                    }
+
+                });
+                // Update the dialog box message
+                $("#timeout").text("Your session has expired. Please log out and log in again to continue.");
+                }
+                else{
+                    return;
+                }
+            }
+
+            // Logout the user.
+            function IdleTimeout() {
+                    window.location = logoutUrl;
+                }
+
+
+        });
+    </script>
+    <script type="text/javascript">
+        var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+        $(document).ready(function () {
+            BindMenus();
+        });
+        function BindMenus() {
+            try {
+                $.ajax({
+                    url: rootUrl + "/Home/GetAllMenuList",
+                    type: 'GET',
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    beforeSend: function () { $("#loading").css("display", "block"); },
+                    success: OnSuccessMenus,
+                    complete: function () { $("#loading").css("display", "none"); }
+                });
+            }
+            catch (e) {
+
+            }
+        }
+
+
+        function OnSuccessMenus(response) {
+            try {
+                if (response.MenuHeader.length > 0) {
+                    var Userid = response.MenuHeader[0].M_CreatedUser;
+                    $("#lbluserid").text(Userid);
+                    $("#lblClinicName").text(response.MenuHeader[0].ClinicName);
+
+                    var html = "";
+                    html += "<nav class='mt-2'>";
+                    html += "<ul class='nav nav-pills nav-sidebar flex-column' data-widget='treeview' role='menu' data-accordion='false'>";
+
+                    for (var PCHeader = 0; PCHeader < response.MenuHeader.length; PCHeader++) {
+                        var Mainmenuname = response.MenuHeader[PCHeader].M_Menuname;
+                        var Menuclass = response.MenuHeader[PCHeader].M_Class;
+                        var Href = response.MenuHeader[PCHeader].M_Href;
+                        var ulid = Mainmenuname + "_" + PCHeader;
+
+                        if (Href != null && Href != ""){
+                            html += "<li class='nav-item li' " + (PCHeader === 0 ? "style='margin-top:-8px;'" : "") + ">";
+                            html += "<a href='" + Href + "' class='nav-link'>";
+                            if (Menuclass) {
+                                html += "<img src='" + Menuclass + "' style='height:35px; width:35px'/>&nbsp;&nbsp;";
+                            }
+                            html += "<p style='color: black;'>" + Mainmenuname + "</p>";
+                            html += "<hr class='hr'/>";
+                            html += "</a>";
+                            html += "</li>";
+                        } else if (Mainmenuname === "Operation Theatre") {
+                            // Custom click event for "Operation Theatre"
+                            html += "<li id='" + ulid + "' class='nav-item li'>";
+                            html += "<a href='#' class='nav-link' onclick='openFinalbillEditEntry()'>";
+                            if (Menuclass) {
+                                html += "<img src='" + Menuclass + "' style='height:35px; width:35px'/>&nbsp;&nbsp;";
+                            }
+                            html += "<p style='color: black;'>" + Mainmenuname + "</p>";
+                            html += "<hr class='hr'/>";
+                            html += "</a>";
+                            html += "</li>";
+                        }
+                        else if (Mainmenuname === "IPM") {
+                    html += "<li id='" + ulid + "' class='nav-item li'>";
+                    html += "<a href='#' class='nav-link' onclick='openIPMEntry()'>";
+                    if (Menuclass) {
+                        html += "<img src='" + Menuclass + "' style='height:35px; width:35px'/>&nbsp;&nbsp;";
+                    }
+                    html += "<p style='color: black;'>" + Mainmenuname + "</p>";
+                    html += "<hr class='hr'/>";
+                    html += "</a>";
+                    html += "</li>";
+                }
+                        
+                        else {
+                            html += "<li id='" + ulid + "' onclick='return ChangeMenuStyle(this)' class='nav-item has-treeview li'>";
+                            html += "<a href='#' class='nav-link'>";
+                            if (Menuclass) {
+                                html += "<img src='" + Menuclass + "' style='height:35px; width:35px'/>&nbsp;&nbsp;";
+                            }
+                            html += "<p style='color: black;'>" + Mainmenuname + "<i class='fas fa-angle-left right'></i></p>";
+                            html += "<hr class='hr'/>";
+                            html += "</a>";
+                            html += "<ul class='nav nav-treeview'>";
+                            for (var PCDetails = 0; PCDetails < response.MenuHeader[PCHeader].subMenus.length; PCDetails++) {
+                                var Submenuname = response.MenuHeader[PCHeader].subMenus[PCDetails].Submenuname;
+                                var Submenuurl = response.MenuHeader[PCHeader].subMenus[PCDetails].Submenulink;
+                                var SubClass = response.MenuHeader[PCHeader].subMenus[PCDetails].S_Class;
+
+                                html += "<li class='nav-item'>";
+                                html += "<a href='" + Submenuurl + "' class='nav-link'>";
+                                if (SubClass) {
+                                    html += "<img src='" + SubClass + "' style='width:1.6rem'/>&nbsp;&nbsp;";
+                                }
+                                html += "<p style='color: black;'>" + Submenuname + "</p>";
+                                html += "</a>";
+                                html += "</li>";
+                            }
+                            html += "</ul>";
+                            html += "</li>";
+                            html += "<br />";
+                        }
+                    }
+
+                    html += "</ul>";
+                    html += "</nav>";
+
+                    $("#sidebaremrmenu").html(html);
+                }
+            } catch (e) {
+                console.log(e);
+            }
+        }
+
+        function ChangeMenuStyle(ulid) {
+            try {
+                //var Normalid = ulid.id;
+                var id = "#" + ulid.id;
+                var classname = ulid.className;
+                if (classname == "nav-item has-treeview li") {
+                    $(id).removeClass('nav-item has-treeview li').addClass('nav-item has-treeview menu-open li');
+                    //if (Normalid.includes('Setup'))
+                    //    document.getElementById('liopen').style.display = 'block';
+                }
+                else {
+                    $(id).removeClass('nav-item has-treeview menu-open li').addClass('nav-item has-treeview li');
+                    //if (Normalid.includes('Setup'))
+                    //    document.getElementById('liopen').style.display = 'none';
+                }
+
+            }
+            catch (e) {
+                console.log(e);
+            }
+        }
+        function GotoLogin() {
+            try {
+                window.location.href = "/Login/Login";
+            }
+            catch (e) {
+            }
+        }
+    </script>
+    <style>
+        .Dashboard_Icon {
+            background: url(/images/Dashbard.ico);
+            height: 30px;
+            width: 30px;
+        }
+
+        .hr {
+            width: 100%;
+            margin-top: 5px;
+            /*margin-left: 45px;*/
+            border-color: lightgray;
+        }
+
+        .li {
+            margin-top: -26px;
+        }
+    </style>
+    <ejs-scripts></ejs-scripts>
+    <link href="~/MultiselectPlugin/bootstrap-multiselect.css" rel="stylesheet" />
+    <script src="~/MultiselectPlugin/bootstrap-multiselect.js"></script>
+    <link href="~/DatePicker/jquery-ui.css" rel="stylesheet" />
+    <script src="~/DatePicker/jquery-ui.js"></script>
+    <!-- Include moment-->
+    @*<script type="text/javascript" src="//cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>*@
+    <script type="text/javascript" src="~/FullCalendar/moment.min.js"></script>
+
+    <!-- qTip -->
+    @*<script type="text/javascript" src="//cdnjs.cloudflare.com/ajax/libs/qtip2/3.0.3/jquery.qtip.min.js"></script>*@
+    <script type="text/javascript" src="~/FullCalendar/jquery.qtip.min.js"></script>
+
+    <!-- Full Calendar -->
+    @*<script type="text/javascript" src="//cdnjs.cloudflare.com/ajax/libs/fullcalendar/2.9.1/fullcalendar.min.js"></script>*@
+    <script type="text/javascript" src="~/FullCalendar/fullcalendar.min.js"></script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

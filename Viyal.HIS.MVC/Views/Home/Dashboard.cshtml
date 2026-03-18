@@ -1,0 +1,1949 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<style>
+    canvas {
+        -moz-user-select: none;
+        -webkit-user-select: none;
+        -ms-user-select: none;
+    }
+
+    .tableHB {
+        border-color: #646767 !important;
+    }
+
+    .card-box {
+        position: relative;
+        color: #fff;
+        padding: 20px 10px 40px;
+        margin: 20px 0px;
+    }
+
+        .card-box:hover {
+            text-decoration: none;
+            color: #f1f1f1;
+        }
+
+            .card-box:hover .icon i {
+                font-size: 100px;
+                transition: 1s;
+                -webkit-transition: 1s;
+            }
+
+        .card-box .inner {
+            padding: 5px 10px 0 10px;
+        }
+
+        .card-box h3 {
+            font-size: 27px;
+            font-weight: bold;
+            margin: 0 0 8px 0;
+            white-space: nowrap;
+            padding: 0;
+            text-align: left;
+        }
+
+        .card-box p {
+            font-size: 15px;
+        }
+
+        .card-box .icon {
+            position: absolute;
+            top: auto;
+            bottom: 5px;
+            right: 5px;
+            z-index: 0;
+            font-size: 72px;
+            color: rgba(0, 0, 0, 0.15);
+        }
+
+        .card-box .card-box-footer {
+            position: absolute;
+            left: 0px;
+            bottom: 0px;
+            text-align: center;
+            padding: 3px 0;
+            color: rgba(255, 255, 255, 0.8);
+            background: rgba(0, 0, 0, 0.1);
+            width: 100%;
+            text-decoration: none;
+        }
+
+        .card-box:hover .card-box-footer {
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+    .bg-blue {
+        background-color: #00c0ef !important;
+    }
+
+    .bg-green {
+        background-color: #00a65a !important;
+    }
+
+    .bg-orange {
+        background-color: #f39c12 !important;
+    }
+
+    .bg-red {
+        background-color: #d9534f !important;
+    }
+
+    html, body, #container {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+    }
+
+    .tab {
+        overflow: hidden;
+        border: 1px solid #ccc;
+        background-color: #f1f1f1;
+        width: 250px;
+        height: 30px
+    }
+
+        /* Style the buttons inside the tab */
+        .tab button {
+            background-color: white;
+            float: left;
+            border: none;
+            outline: none;
+            cursor: pointer;
+            padding: 5px 16px;
+            transition: 0.3s;
+            font-size: 17px;
+        }
+
+            /* Change background color of buttons on hover */
+            .tab button:hover {
+                background-color: blue;
+            }
+
+            /* Create an active/current tablink class */
+            .tab button.active {
+                background-color: #ccc;
+            }
+
+    /* Style the tab content */
+    .tabcontent {
+        display: none;
+        padding: 6px 12px;
+        border: 1px solid #ccc;
+        border-top: none;
+    }
+
+    .svg {
+        overflow: hidden;
+        vertical-align: middle;
+        height: 440px;
+    } 
+
+    .modal.modal-fullscreen .modal-dialog {
+        width:100vw;
+        height:100vh;
+        margin: 0;
+        padding: 0;
+        max-width:none;
+    }
+
+
+    .modalSize {
+        width: 101%;
+        height: 100%;
+        padding: 0;
+    }
+
+    .CmodalSize {
+        height: 100%;
+        border-radius: 0;
+    }
+
+    /*.nav-link aLink active {*/
+        /* display: block;
+        border: 1px solid var(--borderColor);
+        border-top-left-radius: 5px;
+        border-top-right-radius: 5px;
+        background-color: var(--tabDefault);
+        border-bottom: 0;
+        padding: 10px 20px 10px 10px;
+        color: black;*/
+        /*background-color: green;
+    }
+
+    .activeTab {
+        background-color: var(--focusColor);
+    }*/
+
+    .nav-tabs .nav-item.show .nav-link, .nav-tabs .nav-link.active {
+        border: none;
+        color: white;
+        background-color: #ea0c0c;
+        height: 41px;
+        /* width: 38px; */
+        margin-left: -1px;
+        border-radius: 7px;
+    }
+
+    a {
+        /* color: #007bff; */
+        text-decoration: none;
+        background-color: transparent;
+        color: black;
+    }
+
+</style>
+
+@*<script src="https://code.highcharts.com/highcharts.js"></script>
+<script src="https://code.highcharts.com/highcharts-more.js"></script>
+<script src="https://code.highcharts.com/modules/exporting.js"></script>
+<script src="https://code.highcharts.com/modules/export-data.js"></script>
+<script src="https://code.highcharts.com/modules/accessibility.js"></script>*@
+<script>
+    var rootUrl = "http://" + document.location.hostname + ":" + window.location.port;
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+</script>
+@using Syncfusion.EJ2;
+<script>
+   
+</script>
+
+
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    var BorRate = 0;
+    $.ajax({
+        url: rootUrl + "/api/DashBoardApi/GetIPBedStatusByHospitalId",
+        type: "GET",
+        dataType: "json",
+        async: false,
+        success: function (response) {
+            var TotalActiveBed = response.IPActiveBeds[0].TotalActiveBed;
+            var TotalOccupiedBeds = response.IPOccupiedBeds[0].TotalOccupiedBeds;
+            var a = (TotalOccupiedBeds / (TotalActiveBed * 1)) * 100;
+            a = a.toFixed(0);
+            a = parseFloat(a);
+            BorRate = a;
+            var circulargauge;
+            window.gaugeload = function (args) {
+
+                if (window.gaugeLoaded)
+                    return;
+                window.gaugeLoaded = true;
+                args.gauge.legendSettings = {
+                    visible: true,
+                    position: 'Bottom'
+                };
+                var axis = args.gauge.axes[0];
+                axis.pointers = [{
+                    animation: { enable: true },
+                    value: a, radius: '60%', pointerWidth: 8,
+                    cap: { radius: 7 }, needleTail: { length: '18%' },
+                    text: '18%'
+                }];
+                circulargauge = args.gauge;
+                axis.ranges = [{ start: 0, end: 24, color: '#E7505A', radius: '110%', legendText: 'Poor', outerWidth: 100 },
+                    { start: 24, end: 49, color: '#F3C200', radius: '110%', legendText: 'Fair', },
+                    { start: 50, end: 59, color: '#3598DC', radius: '110%', legendText: 'Good', outerWidth: 100 },
+                    { start: 60, end: 85, color: '#26C281', radius: '110%', legendText: 'Excellent', outerWidth: 100 },
+                    { start: 86, end: 100, color: '#D91E18', radius: '110%', legendText: 'Critical', outerWidth: 100 }
+                    //{ start: 49, end: 74, color: '#e6ac00', radius: '110%', legendText: 'Gale', outerWidth: 100 },
+                    //{ start: 74, end: 102, color: '#ff6600', radius: '110%', legendText: 'Storm', outerWidth: 100 },
+                    //{ start: 102, end: 120, color: '#ff0000', radius: '110%', legendText: 'Hurricane force', outerWidth: 100 }
+                ];
+            }
+        }
+    });
+
+
+    $(document).ready(function () {
+        document.getElementById('BedOccupancy').innerHTML = 'BOR : ' + BorRate +  '%';
+        GetRevenueDetailsByHospitalId();
+        GetBarChartRevenueSummary();
+        GetOPPatientFlowByWeek();
+        GetPharmacyBarChart();
+
+
+       /* GetIPBedStatusChart();*/
+
+
+
+        //Highcharts.chart('container', {
+
+        //    chart: {
+        //        type: 'gauge',
+        //        plotBackgroundColor: null,
+        //        plotBackgroundImage: null,
+        //        plotBorderWidth: 0,
+        //        plotShadow: false,
+        //        backgroundColor:'#ffff'
+        //    },
+
+        //    title: {
+        //        text: ''
+        //    },
+
+        //    pane: {
+        //        startAngle: -150,
+        //        endAngle: 150,
+        //        backgroundColor: 'green',
+        //        background: [
+        //            //   {
+        //            //    backgroundColor: {
+        //            //        linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
+        //            //        stops: [
+        //            //            [0, '#FFF'],
+        //            //            [1, '#333']
+        //            //        ]
+        //            //    },
+        //            //    borderWidth: 0,
+        //            //    outerRadius: '109%'
+        //            //}, {
+        //            //    backgroundColor: {
+        //            //        linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
+        //            //        stops: [
+        //            //            [0, '#333'],
+        //            //            [1, '#FFF']
+        //            //        ]
+        //            //    },
+        //            //    borderWidth: 1,
+        //            //    outerRadius: '107%'
+        //            //    },
+        //            {
+        //                // default background
+        //            }, {
+        //                backgroundColor: 'red',
+        //                borderWidth: 0,
+        //                outerRadius: '105%',
+        //                innerRadius: '103%'
+        //            }
+        //        ]
+        //    },
+
+        //    // the value axis
+        //    yAxis: {
+        //        min: 0,
+        //        max: 100,
+
+        //        minorTickInterval: 'auto',
+        //        minorTickWidth: 1,
+        //        minorTickLength: 10,
+        //        minorTickPosition: 'inside',
+        //        minorTickColor: '#666',
+
+        //        tickPixelInterval: 30,
+        //        tickWidth: 2,
+        //        tickPosition: 'inside',
+        //        tickLength: 10,
+        //        tickColor: 'blue',
+        //        labels: {
+        //            step: 2,
+        //            rotation: 'auto'
+        //        },
+        //        title: {
+        //            text: 'km/h'
+        //        },
+        //        plotBands: [{
+        //            from: 0,
+        //            to: 24,
+        //            color: '#55BF3B', // green
+
+        //            label: {
+        //                text: 'I am a label', // Content of the label.
+        //                align: 'center', // Positioning of the label.
+
+        //            }
+        //        }, {
+        //            from: 25,
+        //            to: 49,
+        //            color: '#DDDF0D',// yellow
+        //            label: {
+        //                text: 'I am a label', // Content of the label.
+        //                align: 'center', // Positioning of the label.
+        //            }
+        //        }, {
+        //            from: 50,
+        //            to: 59,
+        //            color: '#DF5353',// red
+        //            label: {
+        //                text: 'I am a label', // Content of the label.
+        //                align: 'center', // Positioning of the label.
+        //            }
+
+        //            }, {
+        //                from: 60,
+        //                to: 85,
+        //                color: '#DF5353',// red
+        //                label: {
+        //                    text: 'I am a label', // Content of the label.
+        //                    align: 'center', // Positioning of the label.
+        //                }
+
+        //            },
+        //            {
+        //                from: 86,
+        //                to: 100,
+        //                color: '#DF5353',// red
+        //                label: {
+        //                    text: 'I am a label', // Content of the label.
+        //                    align: 'center', // Positioning of the label.
+        //                }
+
+        //            }
+
+        //        ]
+        //    },
+
+        //    series: [{
+        //        name: 'Speed',
+        //        data: [20],
+        //        tooltip: {
+        //            valueSuffix: 'Bed'
+        //        }
+        //    }]
+
+        //});
+
+        // Add some life
+        //function (chart) {
+        //    if (!chart.renderer.forExport) {
+        //        setInterval(function () {
+        //            var point = chart.series[0].points[0],
+        //                newVal,
+        //                inc = Math.round((Math.random() - 0.5) * 20);
+
+        //            newVal = point.y + inc;
+        //            if (newVal < 0 || newVal > 200) {
+        //                newVal = point.y - inc;
+        //            }
+
+        //            point.update(newVal);
+
+        //        }, 3000);
+        //    }
+
+        /* var ctx = document.getElementById("container").getContext("2d");*/
+
+
+
+        //var xValues = ["Italy", "France", "Spain", "USA"];
+        //var yValues = [55, 49, 44, 24, 15];
+        //var barColors = [
+        //    "#FFEC21",
+        //    "#378AFF",
+        //    "#FFA32F",
+        //    "#F54F52",
+        //    "#93F03B"
+        //];
+
+        //new Chart("myChart", {
+        //    type: "pie",
+        //    data: {
+
+        //        labels: xValues,
+
+        //        datasets: [{
+        //            backgroundColor: barColors,
+        //            data: yValues
+        //        }]
+        //    },
+        //    options: {
+        //        plugins: {
+        //            labels: {
+        //                render: 'label'
+        //            }
+        //        }
+        //    }
+
+        //    //options: {
+        //    //    title: {
+        //    //        display: true,
+        //    //        text: "World Wide Wine Production 2018"
+        //    //    }
+        //    //}
+        //});
+
+        //var xValues = ["Italy", "France", "Spain", "USA", "Argentina"];
+        //var yValues = [55, 49, 44, 24, 15];
+        //var barColors = [
+        //    "#C8D046",
+        //    "#E87E04",
+        //    "#36D7B7",
+        //    "#C49F47",
+        //    "#2AB4C0"
+        //];
+        //new Chart("DougChart", {
+        //    type: "doughnut",
+        //    data: {
+        //        labels: xValues,
+        //        datasets: [{
+        //            backgroundColor: barColors,
+        //            data: yValues
+        //        }]
+        //    },
+        //    options: {
+        //        title: {
+        //            display: true,
+        //            text: "World Wide Wine Production 2018"
+        //        }
+        //    }
+        //});
+
+
+
+
+        //anychart.onDocumentReady(function () {
+
+        //    // set the data
+        //    var data = [
+        //        { x: "White", value: 223553 },
+        //        { x: "Black or African American", value: 38929319 },
+        //        { x: "American Indian and Alaska Native", value: 2932248 },
+        //        { x: "Asian", value: 14674252 },
+        //        { x: "Native Hawaiian and Other Pacific Islander", value: 540013 },
+        //        { x: "Some Other Race", value: 19107368 },
+        //        { x: "Two or More Races", value: 9009073 }
+        //    ];
+
+        //    // create the chart
+        //    var chart = anychart.pie();
+
+        //    // set the chart title
+        //    chart.title("Population by Race for the United States: 2010 Census");
+
+        //    // add the data
+        //    chart.data(data);
+
+        //    // display the chart in the container
+        //    chart.container('container');
+        //    chart.draw();
+
+        //});
+
+    });
+
+
+
+    function GetOPPatientFlowByWeek() {
+        var FollowVisitTypeCount = 0;
+        var NewVisitTypeCount = 0;
+        $.ajax({
+            url: rootUrl + "/api/DashBoardApi/GetOPPatientFlowDetailsByHospitalId",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var NewValues = [];
+                var FollowValues = [];
+
+                var CurrentDate = 10;
+                var FP = false;
+                var NP = false;
+                var CurrentDay = 0;
+                for (i = 0; i < response.OPPatientFlow.length; i++) {
+                    var VisitType = response.OPPatientFlow[i].VisitType;
+                    var CreateDate = response.OPPatientFlow[i].CreateDate;
+                    var date = CreateDate.split("/")
+                    var day = date[1];
+                    day = parseFloat(day);
+                    if (i == 0) {
+                        CurrentDay = day;
+                    }
+
+
+                    var FromWeeKdays = response.OPPatientFlow[i].FromWeeKdays;
+                    var Days = FromWeeKdays;
+                    //var Month = date[0];
+                    //var Year = date[2];
+                    //for (s = 0; i < 7; s++) {
+
+                    //    var CharDate = "";
+                    //    if (s = 0) {
+                    //        CharDate = CharDate + FromWeeKdays;
+                    //    }
+                    //    var Date = CharDate + "-" + Month + " -" + Year;
+                    //    CharDate = CharDate + 1
+                    //    var dates = Date.split(" ");
+                    //    var CurrentDate = dates[0];
+                    //    xValues.push(CurrentDate);
+                    //}
+                    if (i == 0) {
+
+                        /* CurrentDate = FromWeeKdays;*/
+                        if (day != FromWeeKdays) {
+                            FollowValues.push(0);
+                            NewValues.push(0);
+                            CurrentDate = CurrentDate + 1;
+                        }
+
+
+                        for (s = 0; s < 7; s++) {
+                            Days =  Days + 1
+                            if (day != Days && Days < day  ) {
+                                FollowValues.push(0);
+                                NewValues.push(0);
+                                
+                            }
+                        }
+                    }
+                    else {
+                        if (day != CurrentDay) {
+                            if (!NP) {
+                                NewValues.push(0);
+                            }
+                            if (!FP) {
+                                FollowValues.push(0);
+                            }
+                            NP = false;
+                            FP = false;
+                        }
+                        if (CurrentDay + 1 != day && CurrentDay + 1 < day) {
+                            FollowValues.push(0);
+                            NewValues.push(0);
+                            CurrentDay = day;
+                            NP = false;
+                            FP = false;
+
+                        }
+                        CurrentDay = day;
+
+
+                        //if (day != CurrentDate) {
+                        //    CurrentDate = CurrentDate + 1;
+                        //    if (day != CurrentDate) {
+                        //        FollowValues.push(0);
+                        //        NewValues.push(0);
+                        //        CurrentDate = day;
+                        //        CurrentDay = day;
+
+                        //    }
+                        //}
+                    }
+
+                    //else {
+                    //    if (day != FromWeeKdays && CurrentDate != day - 1) {
+                    //        FollowValues.push(0);
+                    //        NewValues.push(0);
+                    //        CurrentDate = CurrentDate + 1;
+
+                    //    }
+                    //}
+
+
+
+
+                    if (VisitType == "Follow") {
+                        FollowVisitTypeCount = response.OPPatientFlow[i].VisitTypeCount;
+                        FollowValues.push(FollowVisitTypeCount);
+                        FP = true;
+                        /*NewValues.push(0);*/
+
+                    }
+                    else if (VisitType == "New") {
+                        NewVisitTypeCount = response.OPPatientFlow[i].VisitTypeCount;
+                        NewValues.push(NewVisitTypeCount);
+                        NP = true
+                        /*FollowValues.push(0);*/
+                    }
+
+
+
+
+
+                    //else {
+                    //    if (CurrentDate != day) {
+                    //        FollowValues.push(0);
+                    //        NewValues.push(0);
+
+                    //    }
+
+                    //}
+
+                }
+
+                var xValues = ['Sun', 'Mon','Tue','Wed','Thu','Fri','Sat'];
+
+                //if (NewVisitTypeCount == 1) {
+
+                //}
+                //for (i = 1; i < NewVisitTypeCount; i++) {
+
+                //}
+
+                //for (i = 1; i < FollowVisitTypeCount; i++) {
+                //    FollowValues.push(i);
+                //}
+
+                //var Values = [FollowVisitTypeCount];
+
+                new Chart("PatientFlowChart", {
+                    type: "line",
+                    data: {
+                        labels: xValues,
+                        datasets: [{
+                            fill: false,
+                            /*    lineTension: 0,*/
+                            backgroundColor: "#2C3E50",
+                            borderColor: "#2C3E50",
+                            data: NewValues
+                        },
+                        {
+                            data: FollowValues,
+                            borderColor: "#44B6AE",
+                            fill: false
+                        }
+                        ]
+                    },
+                    options: {
+                        legend: { display: false },
+                        //scales: {
+                        //    yAxes: [{ ticks: { min: 0, max: 10 } }],
+                        //}
+                    }
+                });
+
+            }
+        });
+    }
+    function GetBarChartRevenueSummary() {
+        
+        $.ajax({
+            url: rootUrl + "/api/DashBoardApi/GetRevenueSummaryDetailsByHospitalId",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var TotalOrder = 0;
+                var OP_YEAR_NetTotal = response.OPRevenue[0].OP_YEAR_NetTotal;
+                var IP_Year_NetTotal = response.IPRevenue[0].IP_Year_NetTotal;
+                var OPYearTotalRecviableAmount = response.OPRecivable[0].YearTotalRecviableAmount;
+                var IPYearTotalRecviableAmount = response.IPRecivable[0].YearTotalRecviableAmount;
+                var YearTotalRecviableAmount = response.CompanyRecivable[0].YearTotalRecviableAmount;
+                var Recviable = OPYearTotalRecviableAmount + YearTotalRecviableAmount
+               /* var HIS_OPIP_RecvdAmt = response.IPRecivable[0].HIS_OPIP_RecvdAmt;*/
+                var IP_TotalOrder = response.TotalIPOrder[0].IP_TotalOrder;
+                var IP_TotalOrder = response.TotalIPOrder[0].IP_TotalOrder;
+                var OrderBedTotal = response.TotalIPBedOrder[0].OrderBedTotal;
+                TotalOrder = IP_TotalOrder + OrderBedTotal;
+                var HIS_OPIP_RecvdAmt = response.IPAdvanceAmount[0].HIS_OPIP_RecvdAmt;
+                var xvalues = ["REVENUE  ", "RECEIVABLES", "IP ADVANCE   IP ORDERS"];
+                var yValues = [OP_YEAR_NetTotal, Recviable, HIS_OPIP_RecvdAmt,];
+                var sValues = [IP_Year_NetTotal, IPYearTotalRecviableAmount, TotalOrder];
+                //var com_passed = rows[rows.length - 2]["# Common Passed"];
+                //var com_failed = rows[rows.length - 2]["# Common Failed"];
+                //var ctx = document.getElementById("common_chart");
+                //ctx.height = 50;
+                var data = {
+                    labels: xvalues,
+                    datasets: [
+                        {
+                            label: 'A',
+                            data: yValues,
+                            labeltype: 'OP',
+                            /*   label: "Passed",*/
+                            backgroundColor: ['#26C281', '#3598DC', '#C8D046']
+                        /*    backgroundColor: getRandomColor()*/
+                        },
+                        {
+                            data: sValues,
+                            labeltype: 'IP',
+                            label: "Failed",
+                            backgroundColor: ['#F2784B', '#BF55EC', '#F4D03F']
+                         /*   backgroundColor: "#e53e49"*/
+                        }
+                    ]
+                }
+
+                new Chart("myCharts", {
+                    type: 'bar',
+                    data: data,
+                    //{
+
+                    //datasets: [
+                    ////    {
+                    ////        data: yValues,
+                    ////        label: "Passed",
+                    ////        fillColor: "red"
+                    ////    },
+                    ////    {
+                    ////        data: yValues,
+                    ////        label: "Failed",
+                    ////        fillColor: "green"
+                    ////    }
+                    ////]
+                    /*      },*/
+                    options: {
+                        title: {
+                            display: true,
+                            text: "Revenue"
+                        },
+                        "hover": {
+                            "animationDuration": 0
+                        },
+                        "animation": {
+                            "duration": 1,
+                            "onComplete": function () {
+                                var chartInstance = this.chart,
+                                    ctx = chartInstance.ctx;
+
+                                ctx.font = Chart.helpers.fontString(Chart.defaults.global.defaultFontSize, Chart.defaults.global.defaultFontStyle, Chart.defaults.global.defaultFontFamily);
+                                ctx.textAlign = 'center';
+                                ctx.textBaseline = 'bottom';
+                                var Count = 0;
+                                var Types = "Advance";
+                                var IPType = "IP Orders";
+                                this.data.datasets.forEach(function (dataset, i) {
+                                    var meta = chartInstance.controller.getDatasetMeta(i);
+                                    meta.data.forEach(function (bar, index) {
+                                        Count = Count + 1;
+                                        var data = dataset.data[index];
+                                        var type = dataset.labeltype;
+                                        ctx.fillStyle = "#000";
+                                        ctx.fillText(data, bar._model.x, bar._model.y - 5);
+                                        ctx.fillStyle = "#fff";
+                                        if (Count == 3) {
+                                            ctx.fillText(Types, bar._model.x, bar._model.y + 50);
+                                            type = "";
+
+                                        }
+                                        if (Count == 6) {
+                                            ctx.fillText(IPType, bar._model.x, bar._model.y + 50);
+                                            
+                                        }
+                                        else {
+                                            ctx.fillText(type, bar._model.x, bar._model.y + 50);
+                                           
+                                        }
+                                        
+                                        
+                                        
+                                        
+                                        
+
+                                    });
+                                });
+                            }
+                        },
+                        legend: {
+                            "display": false
+                        },
+                        tooltips: {
+                            "enabled": false
+                        },
+                        scales: {
+                            yAxes: [{
+                                ticks: {
+                                    beginAtZero: true,
+                                    responsive: false,
+                                    maintainAspectRatio: true
+                                }
+                            }]
+                        }
+                    }
+                });
+            }
+        });
+
+
+
+    }
+    function GetRevenueDetailsByHospitalId() {
+        $.ajax({
+            url: rootUrl + "/api/DashBoardApi/GetTotalRevenueByHospitalId",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var TotalRevenue = 0;
+                var OPRevenue = response.OPRevenue[0].OP_OrderTotal;
+                var IPRevenue = response.IPRevenue[0].IP_OrderTotal;
+                TotalRevenue = OPRevenue + IPRevenue;
+                $('#lblTotalRevenue').html("RS:" + TotalRevenue.toFixed(2));
+                if (response.IPBedCountResult.length > 0) {
+                    for (i = 0; i < response.IPBedCountResult.length; i++) {
+                        var HIS_STATUSDesc = response.IPBedCountResult[i].HIS_STATUSDesc;
+                        if (HIS_STATUSDesc == "ADMITTED") {
+                            var IPBedCount = response.IPBedCountResult[i].IPBedCount;
+                            $('#lblTotalBedCount').html("Beds:" + IPBedCount);
+
+                        }
+                    }
+                }
+                var TotalRecviableAmount = response.TotalRecivable[0].TotalRecviableAmount
+                var OPYearTotalRecviableAmount = response.OPRecivable[0].YearTotalRecviableAmount;
+                var IPYearTotalRecviableAmount = response.IPRecivable[0].YearTotalRecviableAmount;
+                var CompanyTotalRecviableAmount = response.CompanyRecivable[0].YearTotalRecviableAmount;
+               
+                var Receviable = OPYearTotalRecviableAmount + IPYearTotalRecviableAmount + CompanyTotalRecviableAmount
+
+                $('#lblTotalReceviable').html("RS:" + Receviable.toFixed(2));
+                var PharmacyRevenue = response.PharmcyRevenue[0].PharmacyRevenue;
+                $('#lblTotalPharmacyRevenue').html("RS:" + PharmacyRevenue.toFixed(2));
+                
+                var OPCount = 0;
+                for (i = 0; i < response.PatientCount.length; i++) {
+                    var HIS_PatType = response.PatientCount[i].HIS_PatType;
+                    var HIS_PatTypeCount = response.PatientCount[i].HIS_PatTypeCount;
+                    if (HIS_PatType == 0) {
+                        OPCount = OPCount +  HIS_PatTypeCount;
+                        $('#lblTotalOpCount').html("OP:" + HIS_PatTypeCount);
+                    }
+                    else {
+                        OPCount = OPCount + HIS_PatTypeCount;
+                        $('#lblTotalOpCount').html("OP:" + OPCount);
+                        /*$('#lblTotalOpCount').html("OP:" + HIS_PatTypeCount);*/
+                        $('#lblTotalIpCount').html("IP:" + HIS_PatTypeCount);
+
+                    }
+
+                }
+
+
+
+
+
+            }
+        });
+    }
+
+
+    function GetTotalOPRevenueDetailsByHospitalId() {
+        $.ajax({
+            url: rootUrl + "/api/DashBoardApi/GetTotalOPRevenueDetailsByHospitalId",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var TotalOrder = 0;
+                var html = "";
+                $("#tblRevenueDetails tbody").empty();
+                html += "<tr  style='font-size:13px;font-family:sans-serif'>";
+                html += "<td>OP</td>";
+                html += "<td >" + response.OPRevenue[0].OP_PrevoiusDay_NetTotal + "</td>";
+                html += "<td>" + response.OPRevenue[0].Ord_nettotal + "</td>";
+                html += "<td >" + response.OPRevenue[0].OP_YEAR_NetTotal + "</td>";
+                html += "</tr>";
+                html += "<tr  style='font-size:13px;font-family:sans-serif'>";
+                html += "<td>IP</td>";
+                html += "<td >" + response.IPRevenue[0].IP_PrevoiusDay_NetTotal + "</td>";
+                html += "<td >" + response.IPRevenue[0].IP_Today_NetTotal + "</td>";
+                html += "<td >" + response.IPRevenue[0].IP_Year_NetTotal + "</td>";
+                html += "</tr>";
+                html += "<tr  style='font-size:13px;font-family:sans-serif'>";
+                var IP_TotalOrder =  response.TotalIPOrder[0].IP_TotalOrder;
+                var OrderBedTotal = response.TotalIPBedOrder[0].OrderBedTotal;
+                TotalOrder = IP_TotalOrder + OrderBedTotal;
+                html += "<td>IP Orders(Service and Bed)</td>";
+                html += "<td ></td>";
+                html += "<td >" + TotalOrder + "</td>";
+                html += "<td ></td>";
+                html += "</tr>";
+                $("#tblRevenueDetails tbody").append(html);
+
+            }
+        });
+    }
+
+
+    function GetFollowUpPatientDetailsByHospitalId() {
+        $.ajax({
+            url: rootUrl + "/api/DashBoardApi/GetPatientFlowDetailsByHospitalId",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var a = (50 / (100 * 1)) * 100;
+                var visit = false;
+                var html = "";
+                $("#tblPatientFlowDetails tbody").empty();
+                html += "<tr  style='font-size:13px;font-family:sans-serif'>";
+                html += "<td>OP New</td>";
+                if (response.OPPreviousDayVisit.length > 0) {
+                    for (i = 0; i < response.OPPreviousDayVisit.length; i++) {
+                        var VisitType = response.OPPreviousDayVisit[i].VisitType;
+                        if (VisitType == "New") {
+                            var VisitTypeCount = response.OPPreviousDayVisit[i].VisitTypeCount;
+                            html += "<td >" + VisitTypeCount + "</td>";
+                            visit = true;
+                        }
+                        
+
+                    }
+                    if (!visit) {
+                        html += "<td >0</td>";
+                    }
+                }
+                else {
+                    html += "<td >0</td>";
+                }
+                visit = false;
+                if (response.OPTodayVisit.length > 0) {
+                    for (i = 0; i < response.OPTodayVisit.length; i++) {
+                        var VisitType = response.OPTodayVisit[i].VisitType;
+                        if (VisitType == "New") {
+                            var VisitTypeCount = response.OPTodayVisit[i].VisitTypeCount;
+                            html += "<td >" + VisitTypeCount + "</td>";
+                            visit = true;
+                        } 
+
+                    }
+                    if (!visit) {
+                        html += "<td >0</td>";
+                    }
+                }
+                else {
+                    html += "<td >0</td>";
+                }
+                visit = false;
+                if (response.OPYearVisit.length > 0) {
+                    for (i = 0; i < response.OPYearVisit.length; i++) {
+                        var VisitType = response.OPYearVisit[i].VisitType;
+                        if (VisitType == "New") {
+                            var VisitTypeCount = response.OPYearVisit[i].VisitTypeCount;
+                            html += "<td >" + VisitTypeCount + "</td>";
+                            visit = true;
+                        }
+                        
+                    }
+                    if (!visit) {
+                        html += "<td >0</td>";
+                    }
+                }
+                else {
+                    html += "<td >0</td>";
+                }
+                html += "</tr>";
+                html += "<tr  style='font-size:13px;font-family:sans-serif'>";
+                html += "<td>OP Followup</td>";
+                visit = false;
+                if (response.OPPreviousDayVisit.length > 0) {
+                    for (i = 0; i < response.OPPreviousDayVisit.length; i++) {
+                        var VisitType = response.OPPreviousDayVisit[i].VisitType;
+                        if (VisitType == "Follow") {
+                            var VisitTypeCount = response.OPPreviousDayVisit[i].VisitTypeCount;
+                            html += "<td >" + VisitTypeCount + "</td>";
+                            visit = true;
+                        }
+
+                    }
+                    if (!visit) {
+                        html += "<td >0</td>";
+                    }
+                }
+                else {
+                    html += "<td >0</td>";
+                }
+                visit = false;
+                if (response.OPTodayVisit.length > 0) {
+                    for (i = 0; i < response.OPTodayVisit.length; i++) {
+                        var VisitType = response.OPTodayVisit[i].VisitType;
+                        if (VisitType == "Follow") {
+                            var VisitTypeCount = response.OPTodayVisit[i].VisitTypeCount;
+                            html += "<td >" + VisitTypeCount + "</td>";
+                            visit = true;
+                        }
+
+                    }
+                    if (!visit) {
+                        html += "<td >0</td>";
+                    }
+                }
+                else {
+                    html += "<td >0</td>";
+                }
+                visit = false;
+                if (response.OPYearVisit.length > 0) {
+                    for (i = 0; i < response.OPYearVisit.length; i++) {
+                        var VisitType = response.OPYearVisit[i].VisitType;
+                        if (VisitType == "Follow") {
+                            var VisitTypeCount = response.OPYearVisit[i].VisitTypeCount;
+                            html += "<td >" + VisitTypeCount + "</td>";
+                            visit = true;
+                        }
+                    }
+                    if (!visit) {
+                        html += "<td >0</td>";
+                    }
+                }
+                else {
+                    html += "<td >0</td>";
+                }
+                html += "</tr>";
+
+                html += "<tr  style='font-size:13px;font-family:sans-serif'>";
+                html += "<td>IP Admission</td>";
+                html += "<td >" + response.IPAdmission[0].IPAdmissionPreviousDayCount + "</td>";
+                html += "<td >" + response.IPAdmission[0].IPAdmissionTodayCount + "</td>";
+                html += "<td >" + response.IPAdmission[0].IPAdmissionYearCount + "</td>";
+                html += "</tr>";
+                html += "<tr  style='font-size:13px;font-family:sans-serif'>";
+                html += "<td>IP Discharge</td>";
+                html += "<td >" + response.IPDischarge[0].IPDischargePreviousDayCount + "</td>";
+                html += "<td >" + response.IPDischarge[0].IPDischargeTodayCount + "</td>";
+                html += "<td >" + response.IPDischarge[0].IPDischargeYearCount + "</td>";
+                html += "</tr>";
+                $("#tblPatientFlowDetails tbody").append(html);
+
+            }
+        });
+    }
+
+
+    function GetBedStatusDetailsByHospitalId() {
+        $.ajax({
+            url: rootUrl + "/api/DashBoardApi/GetBedStatusDetailsByHospitalId",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                $("#tblBedStatusDetails tbody").empty();
+                var IPTotalBedCount = response.TotalBedCount[0].IPTotalBedCount;
+                $('#lblTotalBeds').html("Total Beds : " + IPTotalBedCount);
+                //html += "<tr  style='font-size:13px;font-family:sans-serif'>";
+                //html += "<td>Total Beds</td>";
+                //html += "<td >" + response.TotalBedCount[0].IPTotalBedCount + "</td>";
+                //html += "</tr>";
+                html += "<tr  style='font-size:13px;font-family:sans-serif'>";
+                html += "<td>Occupied</td>";
+                if (response.IPBedCount.length > 0) {
+                    for (i = 0; i < response.IPBedCount.length; i++) {
+                        var HIS_STATUSDesc = response.IPBedCount[i].HIS_STATUSDesc;
+                        if (HIS_STATUSDesc == "ADMITTED") {
+                            var IPBedCount = response.IPBedCount[i].IPBedCount;
+                            html += "<td >" + IPBedCount + "</td>";
+                        }
+                    }
+                }
+                else {
+                    html += "<td >0</td>";
+                }
+
+                html += "</tr>";
+                html += "<tr  style='font-size:13px;font-family:sans-serif'>";
+                html += "<td>Vacant</td>";
+                if (response.IPBedCount.length > 0) {
+                    for (i = 0; i < response.IPBedCount.length; i++) {
+                        var HIS_STATUSDesc = response.IPBedCount[i].HIS_STATUSDesc;
+                        if (HIS_STATUSDesc == "VACANT") {
+                            var IPBedCount = response.IPBedCount[i].IPBedCount;
+                            html += "<td >" + IPBedCount + "</td>";
+                        }
+                    }
+                }
+                else {
+                    html += "<td >0</td>";
+                }
+                html += "</tr>";
+
+                $("#tblBedStatusDetails tbody").append(html);
+
+            }
+        });
+    }
+
+
+    function GetReceivablesDetailsByHospitalId() {
+        $.ajax({
+            url: rootUrl + "/api/DashBoardApi/GetTotalRecivableAmountByHospitalId",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                $("#tblReceivablesDetails tbody").empty();
+                html += "<tr  style='font-size:13px;font-family:sans-serif'>";
+                html += "<td>Due</td>";
+                var OPYearTotalRecviableAmount = response.OPRecivable[0].YearTotalRecviableAmount;
+                var IPYearTotalRecviableAmount = response.IPRecivable[0].YearTotalRecviableAmount;
+                var CompanyTotalRecviableAmount = response.CompanyRecivable[0].YearTotalRecviableAmount;
+                html += "<td>" + OPYearTotalRecviableAmount + "</td>";
+                html += "<td>" + IPYearTotalRecviableAmount + "</td>";
+                html += "</tr>";
+                html += "<tr  style='font-size:13px;font-family:sans-serif'>";
+                html += "<td>Credit</td>";
+                html += "<td>" + CompanyTotalRecviableAmount + "</td>";
+                html += "<td>0</td>";
+                html += "</tr>";
+
+                $("#tblReceivablesDetails tbody").append(html);
+
+            }
+        });
+    }
+
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+
+    function RevenueDetailsPopup() {
+        $('#modal-RevenueDetails').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+        GetTotalOPRevenueDetailsByHospitalId();
+        $('#modal-RevenueDetails').modal('show');
+
+
+
+    }
+
+    function PatientFlowDetailsPopup() {
+        $('#modal-PatientFlowDetails').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+        GetFollowUpPatientDetailsByHospitalId();
+        $('#modal-PatientFlowDetails').modal('show');
+
+
+
+    }
+    function BedStatusDetailsPopup() {
+        $('#modal-BedStatusDetails').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+        GetBedStatusDetailsByHospitalId();
+        $('#modal-BedStatusDetails').modal('show');
+    }
+
+    function ReceivablesDetailsDetailsPopup() {
+        $('#modal-ReceviableDetails').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+        GetReceivablesDetailsByHospitalId();
+        $('#modal-ReceviableDetails').modal('show');
+    }
+
+    function PharmacyDetailsDetailsPopup() {
+        $('#modal-PharmacyDetails').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+        GetPharmacyDetailsByHospitalId();
+        $('#modal-PharmacyDetails').modal('show');
+    }
+
+
+    function GetPharmacyBarChart() {
+        $.ajax({
+            url: rootUrl + "/api/DashBoardApi/GetPharmacyRevenueDetails",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var TotalPurchaseAmount = response.PharmcyPurchase[0].TotalPurchaseAmount;
+                var CurrentStock = response.PharmcystockValue[0].CurrentStock;
+                var PharmacyRevenue = response.PharmcyRevenue[0].PharmacyRevenue;
+                var xvalues = ["REVENUE  ", "PURCHASE", "STOCK"];
+                var yValues = [PharmacyRevenue, TotalPurchaseAmount, CurrentStock,];
+
+                var data = {
+                    labels: xvalues,
+                    datasets: [
+                        {
+                            label: 'A',
+                            data: yValues,
+                            /*   label: "Passed",*/
+                            backgroundColor: ['#26C281', '#3598DC', '#C8D046']
+                            /*    backgroundColor: getRandomColor()*/
+                        }
+                    ]
+                }
+
+                new Chart("PharmacyChart", {
+                    type: 'bar',
+                    data: data,
+                    options: {
+                        title: {
+                            display: true,
+                            text: "Pharmacy"
+                        },
+                        "hover": {
+                            "animationDuration": 0
+                        },
+                        "animation": {
+                            "duration": 1,
+                            "onComplete": function () {
+                                var chartInstance = this.chart,
+                                    ctx = chartInstance.ctx;
+
+                                ctx.font = Chart.helpers.fontString(Chart.defaults.global.defaultFontSize, Chart.defaults.global.defaultFontStyle, Chart.defaults.global.defaultFontFamily);
+                                ctx.textAlign = 'center';
+                                ctx.textBaseline = 'bottom';
+                                var Count = 0;
+                                var PharmacyRevenue = "Revenue";
+                                var Purchase = "Purchase";
+                                var Stock = "Stock";
+                                this.data.datasets.forEach(function (dataset, i) {
+                                    var meta = chartInstance.controller.getDatasetMeta(i);
+                                    meta.data.forEach(function (bar, index) {
+                                        Count = Count + 1;
+                                        var data = dataset.data[index];
+                                        var type = dataset.labeltype;
+                                        ctx.fillStyle = "#000";
+                                        ctx.fillText(data, bar._model.x, bar._model.y - 5);
+                                        ctx.fillStyle = "#fff";
+                                        if (Count == 1) {
+                                            ctx.fillText(PharmacyRevenue, bar._model.x, bar._model.y + 50);
+                                            type = "";
+
+                                        }
+                                        if (Count == 2) {
+                                            ctx.fillText(Purchase, bar._model.x, bar._model.y + 50);
+
+                                        }
+                                        if (Count == 3) {
+                                            ctx.fillText(Stock, bar._model.x, bar._model.y + 50);
+
+                                        }
+                                      
+
+
+
+
+
+
+                                    });
+                                });
+                            }
+                        },
+                        legend: {
+                            "display": false
+                        },
+                        tooltips: {
+                            "enabled": false
+                        },
+                        scales: {
+                            yAxes: [{
+                                ticks: {
+                                    beginAtZero: true,
+                                    responsive: false,
+                                    maintainAspectRatio: true
+                                }
+                            }]
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+
+
+    function GetPharmacyDetailsByHospitalId() {
+        $.ajax({
+            url: rootUrl + "/api/DashBoardApi/GetPharmacyRevenueDetails",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                $("#tblPharmacyDetails tbody").empty();
+                html += "<tr  style='font-size:13px;font-family:sans-serif'>";
+                html += "<td>Revenue</td>";
+                html += "<td >" + response.PharmcyRevenue[0].PreviousDay_PharmacyRevenue + "</td>";
+                html += "<td>" + response.PharmcyRevenue[0].Today_PharmacyRevenue + "</td>";
+                html += "<td >" + response.PharmcyRevenue[0].PharmacyRevenue + "</td>";
+                html += "</tr>";
+                html += "<tr  style='font-size:13px;font-family:sans-serif'>";
+                html += "<td>Purchase</td>";
+                html += "<td >" + response.PharmcyPurchase[0].PreviousDay_TotalPurchaseAmount + "</td>";
+                html += "<td >" + response.PharmcyPurchase[0].Today_TotalPurchaseAmount + "</td>";
+                html += "<td >" + response.PharmcyPurchase[0].TotalPurchaseAmount + "</td>";
+                html += "</tr>";
+                html += "<tr  style='font-size:13px;font-family:sans-serif'>";
+                html += "<td>Stock</td>";    
+                html += "<td >" + response.PharmcystockValue[0].PreviousDay_TotalCurrentStock + "</td>";
+                html += "<td >" + response.PharmcystockValue[0].Today_TotalCurrentStock + "</td>";
+                html += "<td >" + response.PharmcystockValue[0].CurrentStock + "</td>";
+                html += "</tr>";
+                $("#tblPharmacyDetails tbody").append(html);
+
+            }
+        });
+    }
+
+
+
+    function GetRevenueDetails() {
+        $('#modal-a').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+        $('#modal-a').modal('show');
+    }
+
+
+    function setActiveTab(tab) {
+        var tabs = document.getElementsByClassName("nav-item");
+        for (let i = 0; i < tabs.length; i++) {
+            tabs[i].className = tabs[i].className.replace(/\bacitveTab\b/g, "");
+        }
+        tab.currentTarget.className += " activeTab";
+    }
+
+
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+
+</script>
+
+
+<div class="content-wrapper" style="background-color:white;">
+    @*<div class="card card-primary">
+            <div class="card-header" style="margin-top:10px;">
+                <h3 class="card-title">Dashboard</h3>
+                <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+            </div>
+        </div>*@
+    <section class="content">
+        <div class="container-fluid">
+            <div class="card-body" @*style=" margin-top: -40px;"*@>
+                <div class="row">
+                    <div class="col-xs-3 col-sm-3 col-md-3">
+                        <h3 class="card-title" style="text-transform: uppercase; margin-left: 7px; color: #4B77BE;margin-top:10px; ">Dashboard</h3>
+                    </div>
+                    <div class="col-xs-3 col-sm-3 col-md-3">
+                    </div>
+                    <div class="col-xs-3 col-sm-3 col-md-3">
+                    </div>
+
+                    <div class="col-xs-3 col-sm-3 col-md-3">
+                        <button onclick="GotoLogin();" class="btn btn-large  green" style="background-color: mediumvioletred;float:right; color: white" >
+                            <i onclick="GotoLogin();" class="fa fa-calendar"></i>
+                        </button>
+                    </div>
+
+
+                </div>
+
+                <div class="row" style="display: grid; /* flex-wrap: wrap; */ /* justify-content: space-evenly; */ grid-template-columns: 1fr 1fr 1fr 1fr 1fr; grid-gap: 10px;">
+                    <div @*class="col-lg-3 col-md-2 col-sm-6 col-xs-12"*@>
+                        <div class="card-box" style="background-color: #26C281; height: 143px;" @*style="height: 143px; border-color: #3598DC; border: 3px solid #0fc548; border-radius: 6px 6px 6px 6px;"*@>
+                            <div class="inner">
+                                <label style=" margin-top: 7px; ">REVENUE </label>
+                                <h6 style=" margin-top: -9px; ">(Current Year) </h6>
+                                <h6 style="text-align: right; margin-top: -60px; " id="lblOPOrder"></h6>
+                                <h6 style="text-align: right; " id="lblIPOrder"></h6>
+                                <label style="text-align: right;  margin-top: 50px; margin-left: 116px; " id="lblTotalRevenue">RS</label>
+                            </div>
+                                @*<div class="icon">
+            <i class="fa fa-graduation-cap" aria-hidden="true"></i>
+        </div>*@
+                                <a onclick="RevenueDetailsPopup();" class="card-box-footer" >View More <i class="fa fa-arrow-circle-right"></i></a>
+                            
+                            </div>
+                    </div>
+                    <div @*class="col-lg-2 col-md-2 col-sm-6 col-xs-12"*@>
+                        <div class="card-box" style=" background-color:#3598DC; height: 143px; " @*style="height: 143px; border-color: #2C3E50; border: 3px solid #2C3E50; border-radius: 6px 6px 6px 6px; "*@>
+                            <div class="inner">
+                                <div class="row">
+                                    <label style="  padding-top: 5px;">PATIENT FLOW  </label>
+
+                                </div>
+                                <div class="row">
+                                    <h6 style=" margin-top: -9px; ">(Previous Day) </h6>
+
+                                </div>
+                                
+                                <div class="row">
+                                    <label style="text-align: right;  margin-left: 180px; margin-top: -30px; " id="lblTotalOpCount"></label>
+                                </div>
+                                <div class="row">
+                                    <label style="text-align: right;  margin-left: 182px" id="lblTotalIpCount"></label>
+                                </div>
+
+
+
+                                @*<label style="text-align: right; color: black; margin-top: 45px; margin-left: 116px; " id="lblTotalOpCount">OP</label>
+        <label style="text-align: right; color: black; margin-top: 45px; margin-left: 116px; " id="lblTotalIpCount">IP</label>*@
+                            </div>
+                            @*<div class="icon">
+                        <i class="fa fa-money" aria-hidden="true"></i>
+                    </div>*@
+                            <a onclick="PatientFlowDetailsPopup();" class="card-box-footer" @*style="color: #2C3E50; /* background-color: #0fc548; */ background-color: white; "*@>View More <i class="fa fa-arrow-circle-right"></i></a>
+                        </div>
+                    </div>
+
+                    <div @*class="col-lg-2 col-md-2 col-sm-6 col-xs-12"*@>
+                        <div class="card-box " style="  background-color: #36D7B7; height: 143px; " @*style="height: 143px; border-color: #36D7B7; border: 3px solid #36D7B7; border-radius: 6px 6px 6px 6px; "*@>
+                            <div class="inner">
+                                <div class="row">
+                                    <label style="text-transform: uppercase; margin-top: 7px;">Bed Occupancy   </label>
+                                </div>
+                                <div class="row">
+                                    <h6 style=" margin-top: -12px;">(As on date)   </h6>
+                                </div>
+                                <div class="row">
+                                    <label style="text-align: right; margin-top: -14px; margin-left: 140px; " id="lblTotalBedCount"></label>
+                                </div>
+                                @*<h6 style="text-transform: uppercase; margin-top: -24px;">Bed Occupancy </h6>
+        <h6 style="text-align: left; margin-top: -7px; color: black;" id="lblTotalBed">Total Bed</h6>
+        <h6 style="text-align: left; margin-top: -6px; color: black;" id="lblOccupiedBed">Occupied:</h6>
+        <h6 style="text-align: left; margin-top: -5px; color: black;" id="lblVacantBed">Vacant</h6>
+        <h6 style="text-align: left; margin-top: -5px; color: black; " id="lblOccupanyRate">Occupancy Rate</h6>*@
+                            </div>
+                            @*<div class="icon">
+                        <i class="fa fa-users"></i>
+                    </div>*@
+                            <a onclick="BedStatusDetailsPopup();" class="card-box-footer" @*style="color: #36D7B7; /* background-color: #0fc548; */ background-color: white; "*@>View More <i class="fa fa-arrow-circle-right"></i></a>
+                        </div>
+                    </div>
+                    <div @*class="col-lg-2 col-md-2 col-sm-6 col-xs-12"*@>
+                        <div class="card-box " style=" background-color:#EF4836; height: 143px; " @*style="height: 143px; border-color: #8E44AD; border: 3px solid #8E44AD; border-radius: 6px 6px 6px 6px; "*@>
+                            <div class="inner">
+                                <div class="row">
+                                    <label style="text-transform: uppercase; margin-top: 7px; ">Receivables  </label>
+                                </div>
+                                <div class="row">
+                                    <h6 style=" margin-top: -12px;">(As on date)   </h6>
+                                </div>
+                                <div class="row">
+                                    <label style="text-align: right; margin-top: -14px; margin-left: 130px; " id="lblTotalReceviable"></label>
+                                </div>
+                                @*<h6 style="text-transform: uppercase; margin-top: -24px;">  </h6>*@
+                                @*<h6 style="text-align: left; margin-top: -7px; color: black; " id="lblNewPatient">New Patient</h6>
+        <h6 style="text-align: left; margin-top: -6px; color: black; " id="lblFollowUpPatient">Follow Up:200343 </h6>
+        <h6 style="text-align: left; margin-top: -5px; color: black; " id="lblIPAdmission">IP Admission</h6>
+        <h6 style="text-align: left; margin-top: -5px; color: black; " id="lblNewPatient">IP Discharge</h6>*@
+                            </div>
+                            @*<div class="icon">
+                        <i class="fa fa-user-plus" aria-hidden="true"></i>
+                    </div>*@
+                            <a onclick="ReceivablesDetailsDetailsPopup();" class="card-box-footer" @*style="color: #8E44AD; /* background-color: #0fc548; */ background-color: white; "*@>View More <i class="fa fa-arrow-circle-right"></i></a>
+                        </div>
+                    </div>
+                    <div @*class="col-lg-3 col-md-2 col-sm-6 col-xs-12"*@>
+                        <div class="card-box" style=" background-color:#BF55EC ; height: 143px;" @*style="height: 143px; border-color: #EF4836; border: 3px solid #EF4836; border-radius: 6px 6px 6px 6px; "*@>
+                            <div class="inner">
+                                <div class="row">
+                                    <label style="text-transform: uppercase; margin-top: 7px; ">Pharmacy  </label>
+                                </div>
+                                <div class="row">
+                                    <h6 style=" margin-top: -12px;">(Current Year)   </h6>
+                                </div>
+                                <div class="row">
+                                    <label style="text-align: right; margin-left: 130px; margin-top: -14px; " id="lblTotalPharmacyRevenue"></label>
+                                </div>
+                            </div>
+
+                            <a  onclick="PharmacyDetailsDetailsPopup();" class="card-box-footer" @*style="color: #EF4836; /* background-color: #0fc548; */ background-color: white; "*@>View More <i class="fa fa-arrow-circle-right"></i></a>
+                        </div>
+                    </div>
+                </div>
+                <div class="row" style="display: grid; grid-template-columns: 1fr 1fr ; grid-gap: 20px;">
+                    @*<div>*@
+                    <div @*class="col-xs-6 col-sm-6 col-md-6"*@ @*class="col-md-5 col-sm-12"*@ style="box-shadow: 0 2px 6px rgb(0 0 0 / 20%); height: 560px; ">
+                        <span style=" margin-left: 235px; display: inline-block; font-weight: bold; color: #26C281; ">REVENUE SUMMARY<span style="color:black">  (Current Year)</span></span>
+                        <br />
+                        <div style="border-bottom: 1px solid #80808059; margin-top: 12px;"></div>
+                        <br />
+                        <canvas id="myCharts" style="width:100%;max-width:800px" onclick="GetRevenueDetails();"></canvas>
+                        @*<canvas id="canvas" height="100"></canvas>*@
+                    </div>
+
+                    <div @*class="col-xs-6 col-sm-6 col-md-6"*@ @*class="col-md-5 col-sm-12"*@ style="box-shadow: 0 2px 6px rgb(0 0 0 / 20%); height: 560px; ">
+                        <span style=" margin-left: 235px; display: inline-block; font-weight: bold; color: #26C281; ">BED OCCUPANCY<span style="color:black">  (As on date)</span></span>
+                        <br />
+                        <div style="border-bottom: 1px solid #80808059; margin-top: 12px;"></div>
+                        <h2 id='BedOccupancy'  style=" padding-top: 21px; font-size: 16px; margin-left: 260px;">BOR</h2>
+                        <br />
+                        <div class="control-section" style="border-right:0px;">
+                            <ejs-circulargauge id="circular" load="gaugeload">
+                                <e-circulargauge-titlestyle size="17px" fontFamily="Segoe UI"></e-circulargauge-titlestyle>
+                                <e-circulargauge-axes>
+                                    <e-circulargauge-axis startAngle="210" endAngle="150" minimum="0" maximum="100" radius="80%">
+                                        <e-axis-linestyle width="2"></e-axis-linestyle>
+                                        <e-axis-labelstyle position="@Syncfusion.EJ2.CircularGauge.Position.Inside" useRangeColor="false">
+                                        </e-axis-labelstyle>
+                                        <e-axis-majorticks height="16" offset="5" interval="20" color="#9E9E9E"></e-axis-majorticks>
+                                        <e-axis-minorticks height="8" interval="10"></e-axis-minorticks>
+                                    </e-circulargauge-axis>
+                                </e-circulargauge-axes>
+                            </ejs-circulargauge>
+
+                            @*<ejs-circulargauge id="circular" load="gaugeload">
+                <e-circulargauge-axes>
+                    <e-circulargauge-axis startAngle="230" endAngle="130" minimum="0" maximum="100" radius="80%">
+                        <e-axis-linestyle width="8"></e-axis-linestyle>
+                        <e-axis-labelstyle offset="-5">
+                        </e-axis-labelstyle>
+                        <e-axis-majorticks color="transparent"></e-axis-majorticks>
+                        <e-axis-minorticks color="transparent"></e-axis-minorticks>
+                    </e-circulargauge-axis>
+                </e-circulargauge-axes>
+            </ejs-circulargauge>*@
+                        </div>
+                        @*<div id="container" style="width:100%;max-width:800px"></div>*@
+                        @*<canvas id="myChart" style="width:100%;max-width:600px"></canvas>*@
+                    </div>
+                    @*</div>*@
+                </div>
+                <br />
+
+                <div class="row" style="display: grid; grid-template-columns: 1fr 1fr ; grid-gap: 20px;">
+                    <div @*class="col-xs-6 col-sm-6 col-md-6"*@ @*class="col-md-5 col-sm-12"*@ style="box-shadow: 0 2px 6px rgb(0 0 0 / 20%); height: 560px ">
+                        <span style=" margin-left: 235px; display: inline-block; font-weight: bold; color: #26C281; ">PATIENT FLOW<span style="color:black">  (Current Week)</span></span>
+                        <br />
+                        <div style="border-bottom: 1px solid #80808059; margin-top: 12px;"></div>
+                        <br />
+                        @*<canvas id="myCharts" style="width:100%;max-width:800px"></canvas>*@
+                        <canvas id="PatientFlowChart" style="width:100%;max-width:600px"></canvas>
+                    </div>
+                    <div @*class="col-xs-6 col-sm-6 col-md-6"*@ @*class="col-md-5 col-sm-12"*@ style="box-shadow: 0 2px 6px rgb(0 0 0 / 20%); height: 560px; ">
+                        <span style="margin-left: 235px; display: inline-block; font-weight: bold; color: #26C281; ">PHARMACY<span style="color:black">  (Current Year)</span></span>
+                        <br />
+                        <div style="border-bottom: 1px solid #80808059; margin-top: 12px;"></div>
+                        <br />
+                        <canvas id="PharmacyChart" style="width:100%;max-width:800px"></canvas>
+                    </div>
+
+                </div>
+                <div class="row">
+                    <div class="scroll-to-top ">
+                        <i style="display: inline-block; color: #687991; font-size: 32px; opacity: 0.7;" class="icon-arrow-up"></i>
+                    </div>
+
+                </div>
+
+                <div class="modal fade" id="modal-RevenueDetails">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">REVENUE DETAILS</h4>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body eventOthrsForm ">
+
+                                <div class="row">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        <table class="table table-bordered" id="tblRevenueDetails">
+                                            <thead>
+                                                <tr>
+                                                    <td>Details</td>
+                                                    <td>Prevoius Day</td>
+                                                    <td>Today</td>
+                                                    <td>Year</td>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+
+                                        </table>
+
+                                    </div>
+
+                                </div>
+                                <!--<br />
+                    <div class="row">
+                        <div class="col">-->
+                                @*<button class="btn btn-primary" id="btnSothrAdd" onclick="AddSurgicalOthers();">Add New</button>*@
+                                <!--<button class="btn btn-primary" id="btnSothrSave" onclick="saveSurgicalOthers();">Save</button>
+                            <button class="btn btn-primary" onclick="closeSurgicalOthers();">Cancel</button>
+
+                        </div>
+                    </div>-->
+                                <!-- /.modal-content -->
+                            </div>
+                            <!-- /.modal-dialog -->
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="modal fade" id="modal-PatientFlowDetails">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">PATIENT FLOW </h4>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body eventOthrsForm ">
+
+                                <div class="row">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        <table class="table table-bordered" id="tblPatientFlowDetails">
+                                            <thead>
+                                                <tr>
+                                                    <td>Details</td>
+                                                    <td>Prevoius Day</td>
+                                                    <td>Today</td>
+                                                    <td>Year</td>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+
+                                        </table>
+
+                                    </div>
+
+                                </div>
+                                <!--<br />
+                    <div class="row">
+                        <div class="col">-->
+                                @*<button class="btn btn-primary" id="btnSothrAdd" onclick="AddSurgicalOthers();">Add New</button>*@
+                                <!--<button class="btn btn-primary" id="btnSothrSave" onclick="saveSurgicalOthers();">Save</button>
+                            <button class="btn btn-primary" onclick="closeSurgicalOthers();">Cancel</button>
+
+                        </div>
+                    </div>-->
+                                <!-- /.modal-content -->
+                            </div>
+                            <!-- /.modal-dialog -->
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="modal fade" id="modal-BedStatusDetails">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Bed Status </h4>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body eventOthrsForm ">
+
+                                <div class="row">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        <label id="lblTotalBeds"> Total Beds:</label>
+                                        <table class="table table-bordered" id="tblBedStatusDetails">
+                                            <thead>
+                                                <tr>
+                                                    <td>Details</td>
+                                                    <td>Today</td>
+
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+
+                                        </table>
+
+                                    </div>
+
+                                </div>
+                                <!--<br />
+                    <div class="row">
+                        <div class="col">-->
+                                @*<button class="btn btn-primary" id="btnSothrAdd" onclick="AddSurgicalOthers();">Add New</button>*@
+                                <!--<button class="btn btn-primary" id="btnSothrSave" onclick="saveSurgicalOthers();">Save</button>
+                            <button class="btn btn-primary" onclick="closeSurgicalOthers();">Cancel</button>
+
+                        </div>
+                    </div>-->
+                                <!-- /.modal-content -->
+                            </div>
+                            <!-- /.modal-dialog -->
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="modal fade" id="modal-ReceviableDetails">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Receivables </h4>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body eventOthrsForm ">
+
+                                <div class="row">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        <table class="table table-bordered" id="tblReceivablesDetails">
+                                            <thead>
+                                                <tr>
+                                                    <td>Details</td>
+                                                    <td>OP</td>
+                                                    <td>IP</td>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+
+                                        </table>
+
+                                    </div>
+
+                                </div>
+                                <!--<br />
+                    <div class="row">
+                        <div class="col">-->
+                                @*<button class="btn btn-primary" id="btnSothrAdd" onclick="AddSurgicalOthers();">Add New</button>*@
+                                <!--<button class="btn btn-primary" id="btnSothrSave" onclick="saveSurgicalOthers();">Save</button>
+                            <button class="btn btn-primary" onclick="closeSurgicalOthers();">Cancel</button>
+
+                        </div>
+                    </div>-->
+                                <!-- /.modal-content -->
+                            </div>
+                            <!-- /.modal-dialog -->
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="modal fade" id="modal-PharmacyDetails">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Receivables </h4>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body eventOthrsForm ">
+
+                                <div class="row">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        <table class="table table-bordered" id="tblPharmacyDetails">
+                                            <thead>
+                                                <tr>
+                                                    <td>Details</td>
+                                                    <td>Prevoius Day</td>
+                                                    <td>Today</td>
+                                                    <td>Year</td>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+
+                                        </table>
+
+                                    </div>
+
+                                </div>
+                                <!--<br />
+                    <div class="row">
+                        <div class="col">-->
+                                @*<button class="btn btn-primary" id="btnSothrAdd" onclick="AddSurgicalOthers();">Add New</button>*@
+                                <!--<button class="btn btn-primary" id="btnSothrSave" onclick="saveSurgicalOthers();">Save</button>
+                            <button class="btn btn-primary" onclick="closeSurgicalOthers();">Cancel</button>
+
+                        </div>
+                    </div>-->
+                                <!-- /.modal-content -->
+                            </div>
+                            <!-- /.modal-dialog -->
+                        </div>
+
+                    </div>
+
+                </div>
+
+                
+                <div class="modal fade modal-fullscreen" id="modal-a">
+                    <div class="modal-dialog">
+                        <div class="modal-content CmodalSize">
+                            <div class="modal-header">
+                                <h4 class="modal-title"></h4>
+                                <button type="button" class="btn btn-secondary" data-dismiss="modal" aria-label="Close">
+                                Close</button>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body eventOthrsForm ">
+                               
+                                <div class="row" style=" margin-left: 40%;">
+                                        <ul class="nav nav-tabs" id="custom-tabs-one-tab" role="tablist" style="border: 1px solid #80808078; border-radius: 12px 12px 12px 12px; box-shadow: 0 2px 6px rgb(0 0 0 / 20%); }">
+                                            <li class="nav-item" id="liService">
+                                                <a class="nav-link active aLink" id="custom-tabs-one-home-tab" data-toggle="pill"  role="tab" aria-controls="custom-tabs-one-home" aria-selected="true" >Day</a>
+                                            </li>
+                                            <li class="nav-item" id="liMapping" >
+                                                <a class="nav-link aLink" id="custom-tabs-one-home-tab" data-toggle="pill"  role="tab" aria-controls="custom-tabs-one-home" aria-selected="true" >Week</a>
+                                            </li>
+                                            <li class="nav-item" id="liPickList">
+                                                <a class="nav-link  aLink" id="custom-tabs-one-home-tab" data-toggle="pill"  role="tab" aria-controls="custom-tabs-one-home" aria-selected="true" >Month</a>
+                                            </li>
+                                            <li class="nav-item" id="liCommontest" >
+                                                <a class="nav-link  aLink" id="custom-tabs-one-home-tab" data-toggle="pill"  role="tab" aria-controls="custom-tabs-one-home" aria-selected="true" >Year</a>
+                                            </li>
+                                        </ul>
+                                            </div>
+                                <div class="row">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        <label style=" font-size: 19px; font-weight: 600; color: #1919b5;">OP SUMMARY</label>
+                                    </div>
+                                    <div class="row" style="width: 100%;">
+                                        <div class="col-xs-6 col-sm-6 col-md-6">
+                                            <table class="table table-bordered" id="tblReceivablesDetails">
+                                                <thead>
+                                                    <tr>
+                                                        <td>S.No</td>
+                                                        <td>Revenue</td>
+                                                        <td>Credit Bills</td>
+                                                        <td>Due</td>
+                                                        <td>Credit Collection</td>
+                                                        <td>Due Collection</td>
+                                                        <td>Collection</td>
+                                                    </tr>
+                                                </thead>
+                                                <tbody></tbody>
+
+                                            </table>
+
+                                        </div>
+
+                                    </div>
+                                </div>
+
+
+                                <!-- /.modal-content -->
+                            </div>
+                            <!-- /.modal-dialog -->
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+</div>

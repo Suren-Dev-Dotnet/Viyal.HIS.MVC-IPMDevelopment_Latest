@@ -1,0 +1,958 @@
+﻿@{
+    ViewData["Title"] = "PateintDue";
+}
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+
+    .card-title {
+        color: white;
+    }
+
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB
+    }
+
+    .icon {
+        height: 32px;
+        width: 32px;
+    }
+
+    .floatTotal {
+        float: right;
+    }
+
+    .noborders .form-control {
+        width: 100px !important;
+    }
+
+    .form-control {
+        font-family: "Inter", sans-serif;
+        border-radius: 8px;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+        
+    }
+
+        .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+
+    .field {
+        font-family: "Inter", sans-serif;
+        border-radius: 8px;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+        border: none;
+    }
+
+        .field:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+    }
+
+    .icon {
+        height: 32px;
+        width: 32px;
+    }
+
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+    .amountwidth{
+        width:100px;
+    }
+
+    .amountwidthref {
+        width: 125px;
+    }
+</style>
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+</script>
+<script>
+    var hasDiscountFeature;
+    function GetFeaturesByRole() {
+        try {
+            var newurl = rootUrl + "/api/UserRoleApi/GetAllFeaturesByRoleID";
+            // console.log("Fetching features from:", newurl); Debugging API URL
+
+            $.ajax({
+                url: newurl,
+                type: 'GET',
+                contentType: "application/json",
+                dataType: "json",
+                success: function (response) {
+                    console.log("API Response:", response);
+
+                        hasPatientDueDiscount = response.some(feature => feature.FeatureName === "Due Collection Discount");
+
+                        if ( hasPatientDueDiscount ) {
+                       // console.log("Discount feature is available, showing #trDiscount.");
+                        $("#trDiscount").show();
+                    } else {
+                       // console.log("Discount feature is NOT available, hiding #trDiscount.");
+                        $("#trDiscount").hide();
+                        $(".discount-section").hide();
+
+                    }
+                },
+                error: function (response) {
+                   // console.error("Error fetching features:", response);
+                    alert("Error fetching features: " + response.responseText);
+                }
+            });
+        } catch (e) {
+            console.error("Exception in GetFeaturesByRole:", e);
+        }
+    }
+
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        document.getElementById('lblPatid').innerHTML = sessionStorage.getItem("PatientID");
+        document.getElementById('lblname').innerHTML = sessionStorage.getItem("FirstName");
+        document.getElementById('lblopdue').innerHTML = sessionStorage.getItem("Due");
+        document.getElementById('lblipdue').innerHTML = "0";
+        document.getElementById('lbltotaldue').innerHTML = sessionStorage.getItem("Due");
+        BindDueListTable();
+        GetFeaturesByRole();
+    });
+    function BindDueListTable() {
+        try {
+            var html = "";
+            var PatientID = sessionStorage.getItem("PatientID");
+            var FirstName = sessionStorage.getItem("FirstName");
+            var OrderID = sessionStorage.getItem("OrderID");
+            var PatOrderID = sessionStorage.getItem("PatOrderID");
+            var OrderDate = sessionStorage.getItem("OrderDate");
+            var TotalAmount = sessionStorage.getItem("TotalAmount");
+            var TotalDiscount = sessionStorage.getItem("TotalDiscount");
+            var TotalPaid = sessionStorage.getItem("TotalPaid");
+            var Due = sessionStorage.getItem("Due");
+            var NetTotal = sessionStorage.getItem("NetTotal");
+
+            $('#tblduedetails tbody').empty();
+            html += "<tr onclick='SelectedBillNo(this);'>";
+            html += "<td>1</td>";//0
+            // html += "<td >OP</td>";//1
+            html += "<td> <img src='/images/opicon.svg' class='icon' title='OP' /></td>"
+            html += "<td style='display:none;'>" + OrderID + "</td>";//2
+            html += "<td >" + PatOrderID + "</td>";//3
+            html += "<td>" + OrderDate + "</td>";//4
+            html += "<td>" + TotalAmount + "</td>";//5
+            html += "<td>" + TotalDiscount + "</td>";//6
+            html += "<td>" + NetTotal + "</td>";//7
+            html += "<td >" + TotalPaid + "</td>";//8
+            html += "<td id='DueAmt'>" + Due + "</td>";//9
+            html += "<td id='PayingAmt'><input  type=\"Text\" onchange='DueBillChange(this);' class='form-control' onkeypress='return isNumberKey(event)'></td>";//10
+            html += "</tr>";
+            $('#tblduedetails tbody').html(html);
+        }
+        catch (e) {
+
+        }
+    }
+    function DueBillChange(SelectedRow) {
+        try {
+            var PendingDueAmt = 0;
+            var row = SelectedRow.parentNode.parentNode;
+            var AvailableDueAmt = parseFloat(row.cells[9].innerHTML);
+            var DueCollected = row.cells[10].getElementsByTagName("input")[0].value;
+
+            if (DueCollected == AvailableDueAmt) {
+                document.getElementById('txtdiscountamt').disabled = false;
+                document.getElementById('txttotaldiscount').disabled = false;
+            }
+            else {
+                $("#txtdiscountamt").val("");
+                $("#txttotaldiscount").val("");
+                document.getElementById('txtdiscountamt').disabled = true;
+                document.getElementById('txttotaldiscount').disabled = true;
+            }
+            if (DueCollected == "" || DueCollected == null || DueCollected == "0") {
+                alert('Please Enter Valid Amount');
+                row.cells[10].getElementsByTagName("input")[0].value = "";
+                $("#txtDueCollected").val("");
+                document.getElementById('txtDueCollected').disabled = false;
+                $("#txtdiscountamt").val("");
+                $("#txttotaldiscount").val("");
+                $("#txtnetdue").val("");
+                $("#txtpendingdue").val("");
+            }
+            else {
+                DueCollected = parseFloat(DueCollected);
+                if (DueCollected > AvailableDueAmt) {
+                    alert('Please Enter Valid Amount');
+                    row.cells[10].getElementsByTagName("input")[0].value = "";
+                    document.getElementById('txtDueCollected').disabled = false;
+                }
+                else {
+                    document.getElementById('txtDueCollected').disabled = true;
+                    $("#txtDueCollected").val(DueCollected);
+                    Calculation();
+                }
+            }
+        }
+        catch (e) {
+
+        }
+    }
+    function DueCollectedChange() {
+        try {
+            var PendingDueAmt = 0;
+            var AvailableDueAmt = 0;
+            var Gridtable = document.getElementById("tblduedetails");
+            var GridRowCount = Gridtable.rows.length;
+            var DueCollected = $("#txtDueCollected").val();
+            if (DueCollected == "" || DueCollected == null || DueCollected == "0") {
+                if (GridRowCount > 0) {
+                    for (var i = 1; i < GridRowCount; i++) {
+                        Gridtable.rows[i].cells[10].getElementsByTagName("input")[0].disabled = false;
+                    }
+                }
+                alert('Please Enter Valid Amount');
+                $("#txtDueCollected").val("");
+                $("#txtdiscountamt").val("");
+                $("#txttotaldiscount").val("");
+                $("#txtnetdue").val("");
+                $("#txtpendingdue").val("");
+            }
+            else {
+                if (GridRowCount > 0) {
+                    for (var i = 1; i < GridRowCount; i++) {
+                        Gridtable.rows[i].cells[10].getElementsByTagName("input")[0].disabled = true;
+                        AvailableDueAmt = parseFloat(Gridtable.rows[i].cells[9].innerHTML);
+                    }
+                }
+                if (DueCollected > AvailableDueAmt) {
+                    alert('Please Enter Valid Amount');
+                    $("#txtDueCollected").val("");
+                }
+                else {
+                    var DiscountAmt = $("#txttotaldiscount").val();
+                    if (DiscountAmt != "" && DiscountAmt != null)
+                        DiscountAmt = parseFloat(DiscountAmt);
+                    else
+                        DiscountAmt = 0;
+                    var NetDue = DueCollected - DiscountAmt;
+
+                    if (DueCollected <= AvailableDueAmt) {
+                        PendingDueAmt = AvailableDueAmt - DueCollected;
+                    }
+                    $("#txtnetdue").val(NetDue);
+                    $("#txtpendingdue").val(PendingDueAmt);
+                }
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function Calculation() {
+        try {
+            var PendingDueAmt = 0;
+            var AvailableDueAmt = 0;
+            var Gridtable = document.getElementById("tblduedetails");
+            var GridRowCount = Gridtable.rows.length;
+            var CalculationType = $("#ddldiscounttype").val();
+            var Amount = $("#txtDueCollected").val();
+            var PrecentageValue = $("#txtdiscountamt").val();
+            if (PrecentageValue == "" || PrecentageValue == null)
+                PrecentageValue = 0;
+            if (GridRowCount > 0) {
+                for (var i = 1; i < GridRowCount; i++) {
+                    AvailableDueAmt = parseFloat(Gridtable.rows[i].cells[9].innerHTML);
+                }
+            }
+            if (CalculationType === "PER") {
+                if (Amount.length > 0) {
+                    if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                        if (parseFloat(PrecentageValue) <= 100) {
+                            var PrecResult = percentage(PrecentageValue, Amount);
+                            $("#txttotaldiscount").val(PrecResult);
+                            var NetAmount = (Amount - PrecResult);
+                            $("#txtnetdue").val(NetAmount);
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                                $("#txtpendingdue").val(PendingDueAmt);
+                            }
+                        }
+                        else {
+                            alert('Discount % shall not be more than 100% Or the total value of the Service');
+                            $("#txtdiscountamt").val("");
+                            $("#txttotaldiscount").val("");
+                            var DiscountAmt = 0;
+                            var NetDue = Amount - DiscountAmt;
+
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                            }
+                            $("#txtnetdue").val(NetDue);
+                            $("#txtpendingdue").val(PendingDueAmt);
+                        }
+                    }
+                }
+                else {
+                    alert('Please Enter a Valid Amount');
+                }
+            }
+            else {
+                if (Amount.length > 0) {
+                    if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                        if (parseFloat(PrecentageValue) <= parseFloat(Amount)) {
+                            var PrecResult = (Amount - PrecentageValue);
+                            $("#txttotaldiscount").val(PrecentageValue);
+                            $("#txtnetdue").val(PrecResult.toFixed(2));
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                                $("#txtpendingdue").val(PendingDueAmt);
+                            }
+                        }
+                        else {
+                            alert('Discount % shall not be more than 100% Or the total value of the Service');
+                            $("#txtdiscountamt").val("");
+                            $("#txttotaldiscount").val("");
+                            var DiscountAmt = 0;
+                            var NetDue = Amount - DiscountAmt;
+
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                            }
+                            $("#txtnetdue").val(NetDue);
+                            $("#txtpendingdue").val(PendingDueAmt);
+                        }
+                    }
+                }
+                else {
+                    alert('Please Enter a Valid Amount');
+                }
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function TotalDiscountCalculation() {
+        try {
+            var PendingDueAmt = 0;
+            var AvailableDueAmt = 0;
+            var Gridtable = document.getElementById("tblduedetails");
+            var GridRowCount = Gridtable.rows.length;
+            var CalculationType = $("#ddldiscounttype").val();
+            var Amount = $("#txtDueCollected").val();
+            var PrecentageValue = $("#txtdiscountamt").val();
+            if (PrecentageValue == "" || PrecentageValue == null)
+                PrecentageValue = 0;
+            if (GridRowCount > 0) {
+                for (var i = 1; i < GridRowCount; i++) {
+                    AvailableDueAmt = parseFloat(Gridtable.rows[i].cells[9].innerHTML);
+                }
+            }
+            if (CalculationType === "PER") {
+                if (Amount.length > 0) {
+                    if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                        if (parseFloat(PrecentageValue) <= 100) {
+                            var PrecResult = percentage(PrecentageValue, Amount);
+                            $("#txttotaldiscount").val(PrecResult);
+                            var NetAmount = (Amount - PrecResult);
+                            $("#txtnetdue").val(NetAmount);
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                                $("#txtpendingdue").val(PendingDueAmt);
+                            }
+                        }
+                        else {
+                            alert('Discount % shall not be more than 100% Or the total value of the Service');
+                            $("#txtdiscountamt").val("");
+                            $("#txttotaldiscount").val("");
+                            var DiscountAmt = 0;
+                            var NetDue = Amount - DiscountAmt;
+
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                            }
+                            $("#txtnetdue").val(NetDue);
+                            $("#txtpendingdue").val(PendingDueAmt);
+                        }
+                    }
+                }
+                else {
+                    alert('Please Enter a Valid Amount');
+                }
+            }
+            else {
+                if (Amount.length > 0) {
+                    if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                        if (parseFloat(PrecentageValue) <= parseFloat(Amount)) {
+                            var PrecResult = (Amount - PrecentageValue);
+                            $("#txttotaldiscount").val(PrecentageValue);
+                            $("#txtnetdue").val(PrecResult.toFixed(2));
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                                $("#txtpendingdue").val(PendingDueAmt);
+                            }
+                        }
+                        else {
+                            alert('Discount % shall not be more than 100% Or the total value of the Service');
+                            $("#txtdiscountamt").val("");
+                            $("#txttotaldiscount").val("");
+                            var DiscountAmt = 0;
+                            var NetDue = Amount - DiscountAmt;
+
+                            if (Amount <= AvailableDueAmt) {
+                                PendingDueAmt = AvailableDueAmt - Amount;
+                            }
+                            $("#txtnetdue").val(NetDue);
+                            $("#txtpendingdue").val(PendingDueAmt);
+                        }
+                    }
+                }
+                else {
+                    alert('Please Enter a Valid Amount');
+                }
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function ShowPaymentDiv() {
+        try {
+            var DueCollected = $("#txtDueCollected").val();
+            if (DueCollected == "" || DueCollected == null || DueCollected == "0") {
+                alert('Please Enter Valid Amount');
+                $("#txtDueCollected").val("");
+                document.getElementById('DueCollection').style.display = "none";
+            }
+            else {
+                document.getElementById('DueCollection').style.display = "block";
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    var loading = false;
+    function PatientOPDue() {
+        if(loading){
+            return false;
+        }
+        loading = true;
+        try{
+            DueCollection();
+        }catch(error){
+            console.error("Error Saving Order:", error);
+        }finally{
+            return false;
+        }
+    }
+
+    function DueCollection() {
+        try {
+            var AvailableDueAmt = 0;
+            var ReceivedAmt = 0;
+            var NetDue = parseFloat($("#txtnetdue").val());
+            var DueDiscountAmt = $("#txttotaldiscount").val();
+            var DuePendingAmt = $("#txtpendingdue").val();
+            var CashAmt = $("#txtcash").val();
+            var CreditAmt = $("#txtcredit").val();
+            var DebitAmt = $("#txtdebit").val();
+            var BankAmt = $("#txtbank").val();
+            var ChequeAmt = $("#txtcheque").val();
+            var Creditnum = $("#txtcreditnum").val();
+            var Debitnum = $("#txtdebitnum").val();
+            var BankReference = $("#txtbankreference").val();
+            var Chequeno = $("#txtchequeno").val();
+            var PatOrderID = "";
+            if (Creditnum == "" || Creditnum == null) {
+                Creditnum = 0;
+            }
+            else {
+                Creditnum = parseInt(Creditnum);
+            }
+            if (Debitnum == "" || Debitnum == null) {
+                Debitnum = 0;
+            }
+            else {
+                Debitnum = parseInt(Debitnum);
+            }
+            if (BankReference == "" || BankReference == null) {
+                BankReference = 0;
+            }
+            else {
+                BankReference = parseInt(BankReference);
+            }
+            if (Chequeno == "" || Chequeno == null) {
+                Chequeno = 0;
+            }
+            else {
+                Chequeno = parseInt(Chequeno);
+            }
+            if (DueDiscountAmt == "" || DueDiscountAmt == null || DueDiscountAmt == "0") {
+                DueDiscountAmt = 0;
+            }
+            else {
+                DueDiscountAmt = parseFloat(DueDiscountAmt);
+            }
+            if (DuePendingAmt == "" || DuePendingAmt == null || DuePendingAmt == "0") {
+                DuePendingAmt = 0;
+            }
+            else {
+                DuePendingAmt = parseFloat(DuePendingAmt);
+            }
+            if (CashAmt == "" || CashAmt == null || CashAmt == "0") {
+                CashAmt = 0;
+            }
+            else {
+                CashAmt = parseFloat(CashAmt);
+            }
+            if (CreditAmt == "" || CreditAmt == null || CreditAmt == "0") {
+                CreditAmt = 0;
+            }
+            else {
+                CreditAmt = parseFloat(CreditAmt);
+            }
+            if (DebitAmt == "" || DebitAmt == null || DebitAmt == "0") {
+                DebitAmt = 0;
+            }
+            else {
+                DebitAmt = parseFloat(DebitAmt);
+            }
+            if (BankAmt == "" || BankAmt == null || BankAmt == "0") {
+                BankAmt = 0;
+            }
+            else {
+                BankAmt = parseFloat(BankAmt);
+            }
+            if (ChequeAmt == "" || ChequeAmt == null || ChequeAmt == "0") {
+                ChequeAmt = 0;
+            }
+            else {
+                ChequeAmt = parseFloat(ChequeAmt);
+            }
+            ReceivedAmt = CashAmt + CreditAmt + DebitAmt + BankAmt + ChequeAmt;
+            if (ReceivedAmt < NetDue || ReceivedAmt > NetDue) {
+                alert('Please Enter Valid Amount to collect.It seems to be higher or lower than Net Due');
+                loading = false;
+            }
+            else {
+                var Gridtable = document.getElementById("tblduedetails");
+                var GridRowCount = Gridtable.rows.length;
+                if (GridRowCount > 0) {
+                    PatOrderID = Gridtable.rows[1].cells[3].innerHTML;
+                    for (var i = 1; i < GridRowCount; i++) {
+                        AvailableDueAmt = parseFloat(Gridtable.rows[i].cells[9].innerHTML);
+                    }
+                }
+                var sendJsonData = {
+                    Due_PatientId: sessionStorage.getItem("PatientID"),
+                    Due_OrderID: parseInt(sessionStorage.getItem("OrderID")),
+                    Due_CollectedAmt: ReceivedAmt,
+                    Due_DiscountAmt: DueDiscountAmt,
+                    Due_NetAmt: NetDue,
+                    Due_PendingAmt: DuePendingAmt,
+                    Due_Bycash: CashAmt,
+                    Due_ByCCard: CreditAmt,
+                    Due_ByDCard: DebitAmt,
+                    Due_ByBank: BankAmt,
+                    Due_ByCheque: ChequeAmt,
+                    Due_CreditCardNo: Creditnum,
+                    Due_DebitCardNo: Debitnum,
+                    Due_BankTransactionID: BankReference,
+                    Due_ChequeNo: Chequeno,
+                    AvailableDueAmt: AvailableDueAmt,
+                    PatType: 0,
+                    Due_PatOrderID: PatOrderID
+                };
+                $.ajax({
+                    url: "/Order/CreateNewDue",
+                    type: 'post',
+                    contentType: "application/json",
+                    data: JSON.stringify(sendJsonData),
+                    dataType: "json",
+                    beforeSend: function () { $("#loading").css("display", "block"); },
+                    success: function (data) {
+                        var DueID = parseInt(data.DueID);
+                        if (DueID > 0) {
+                            GetDueOrder(parseInt(sessionStorage.getItem("OrderID")));
+                            window.location.href = "/Due/DueRefund";
+                        }
+                        else {
+                            alert('Due Insertion Failed');
+                        }
+                    },
+                    complete: function () { $("#loading").css("display", "none"); }
+                    ,error: function(){
+                        loading = false;
+                    }
+                });
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function GetDueOrder(OrderID) {
+        try {
+            var tData = getValues("/Order/GetDueReprint?OrderID=" + OrderID + "");
+            if (tData != null && tData != '') {
+                sessionStorage.setItem("PrintDetails", tData);
+                openRequestedDuePrintPopup();
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function openRequestedDuePrintPopup() {
+        var url = '@Url.Action("Print", "Due")';
+        window.open(url, '_blank');
+        sessionStorage.setItem("PrintDetails", "");
+    }
+    function percentage(percent, total) {
+        try {
+            return ((percent / 100) * total).toFixed(2)
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function isNumeric(n) {
+        return !isNaN(parseFloat(n)) && isFinite(n);
+    }
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+            return false;
+        return true;
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+    function AddAmountPopup() {
+        try {
+            var DueCollected = $("#txtDueCollected").val();
+
+            if (DueCollected === "" || DueCollected === null || DueCollected === "0") {
+                alert('Please Enter Valid Amount');
+                $("#txtDueCollected").val("");
+            } else {
+                $('#modal-AddAmounts').modal({
+                    backdrop: 'static',
+                    keyboard: false
+                });
+            }
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function clearFields() {
+        document.getElementById('txtcash').value = '';
+        document.getElementById('txtcredit').value = '';
+        document.getElementById('txtcreditnum').value = '';
+        document.getElementById('txtdebit').value = '';
+        document.getElementById('txtdebitnum').value = '';
+        document.getElementById('txtbank').value = '';
+        document.getElementById('txtbankreference').value = '';
+        document.getElementById('txtcheque').value = '';
+        document.getElementById('txtchequeno').value = '';
+    }
+
+</script>
+
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="fullwidth" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card ">
+            <div class="card-header registration">
+
+
+                <h3 class="card-title">Patient Due</h3>
+
+                <img src="~/images/ShutdownWhite.png" onclick="GotoLogin();" class="shutdown" />
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-item-center shadow-lg p-3 mb-4 bg-body rounded" style="background-color:#c7e5f6; gap:1rem;">
+                    <div>
+                        <label>UHID : </label>
+                        <span id="lblPatid"></span>
+                    </div>
+
+                    <div>
+                        <label>Name : </label>
+                        <span id="lblname"></span>
+                    </div>
+
+
+                    <div style="display:none;">
+                        <label>OP DUE : </label>
+                        <span id="lblopdue"></span>
+                    </div>
+
+
+                    <div style="display:none;">
+                        <label>IP DUE : </label>
+                        <span id="lblipdue"></span>
+                    </div>
+
+
+                    <div style="display:none;">
+                        <label>TOTAL : </label>
+                        <span id="lbltotaldue"></span>
+
+                    </div>
+
+                    <div style="display:none;">
+                        <label>OrderID : </label>
+                        <span id="lblOrderID"></span>
+                    </div>
+
+
+                </div>
+
+
+                <div class="table-responsive  shadow-lg p-3 mb-4 bg-white rounded">
+                    <table id="tblduedetails" class="table">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Type</th>
+                                <th>Invoice No</th>
+                                <th>Invoice Date</th>
+                                <th>Invoice Value</th>
+                                <th>Discount</th>
+                                <th>Net Total</th>
+                                <th>Collected</th>
+                                <th>Due</th>
+                                <th>Balance To Pay</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+              
+
+                <div class=" floatTotal ml-5 shadow-lg p-3 mb-4 bg-white rounded">
+                    <table class="noborders">
+                        <tr class="form-group">
+                            <td>
+                                <label>Due Collected:</label>
+                            </td>
+                            <td>
+                                <input type="text" id="txtDueCollected" onchange="DueCollectedChange();"
+                                       onkeypress="return isNumberKey(this);" class="form-control" />
+                            </td>
+                        </tr>
+
+
+                        <tr class="form-group" id="trDiscount">
+                            <td>  <label>Discount:</label></td>
+                            <td>
+                                <select id="ddldiscounttype" onchange="TotalDiscountCalculation();" class="form-control">
+                                    @*<option>
+                                    PER
+                                    </option>*@
+                                    <option>
+                                        LS
+                                    </option>
+                                </select>
+                            </td>
+                            <td>
+                                <input type="text" id="txtdiscountamt" onkeypress="return isNumberKey(this);"
+                                       onchange="TotalDiscountCalculation();" class="form-control" disabled />
+                            </td>
+                            <td> <input type="text" id="txttotaldiscount" disabled class="form-control" /></td>
+                        </tr>
+
+                        <tr class="form-group" style="display:none;">
+                            <td>
+                                <label class="mr-2">Due Collected:</label>
+                            </td>
+                            <td>
+                                <input type="text" disabled class="form-control" />
+                            </td>
+                        </tr>
+                        <tr class="form-group">
+                            <td> <label class="mr-2">Net Due:</label></td>
+                            <td>   <input type="text" id="txtnetdue" disabled class="form-control" /></td>
+                        </tr>
+                        <tr class="form-group">
+                            <td>  <label class="mr-2">Pending:</label></td>
+                            <td>  <input type="text" id="txtpendingdue" disabled class="form-control" /></td>
+                        </tr>
+
+                    </table>
+                    <div>
+
+                        <button class="btn btn-outline-primary floatTotal" onclick="ShowPaymentDiv();">Save & Verify</button>
+                    </div>
+                </div>
+              
+
+
+                    <div class="floatTotal  shadow-lg p-3 mb-4 bg-white rounded" id="DueCollection" style="display:none;">
+
+
+                        <table>
+                            <tr class="form-group">
+                                <td><label>Cash:</label></td>
+                                <td>
+                                <input type="text" id="txtcash" onkeypress="return isNumberKey(this);"  class="form-control amountwidth" />
+                                </td>
+                            </tr>
+                            <tr class="form-group">
+                                <td><label>Credit Card:</label></td>
+                                <td>
+                                <input type="text" id="txtcredit" onkeypress="return isNumberKey(this);"  class="form-control amountwidth" />
+
+                                </td>
+                                <td>
+                                <input type="text" id="txtcreditnum" maxlength="4" placeholder="Last 4 Digits" class="form-control amountwidthref" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><label>Debit Card:</label></td>
+                                <td>
+                                <input type="text" id="txtdebit" onkeypress="return isNumberKey(this);" class="form-control amountwidth" />
+
+                                </td>
+                                <td>
+                                <input type="text" id="txtdebitnum" maxlength="4" placeholder="Last 4 Digits" class="form-control amountwidthref" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><label>Bank/UPI:</label></td>
+                                <td>
+                                <input type="text" id="txtbank" onkeypress="return isNumberKey(this);"  class="form-control amountwidth" />
+
+                                </td>
+                                <td>
+                                <input type="text" id="txtbankreference" placeholder="Reference No" class="form-control amountwidthref" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><label class="lab">Cheque/Other Cards:</label></td>
+                                <td>
+                                <input type="text" id="txtcheque" onkeypress="return isNumberKey(this);"  class="form-control amountwidth" />
+
+                                </td>
+                                <td>
+                                <input type="text" id="txtchequeno" placeholder="Cheque No" class="form-control amountwidthref" />
+                                </td>
+                            </tr>
+                            <tr style="display:none;">
+                                <td><label class="lab">Total:</label>></td>
+                                <td>
+                                    <input type="text" id="txttotalduecollected" disabled  class="form-control" />
+                                </td>
+                            </tr>
+                        </table>
+
+                        <div class="floatTotal">
+                        <button class="btn btn-outline-primary" onclick="PatientOPDue();">Submit</button>
+                            <button class="btn btn-outline-primary" onclick="clearFields();">Clear</button>
+
+                        </div>
+
+                    </div>
+                
+            </div>
+        </div>
+    </div>
+</div>
+
+
+

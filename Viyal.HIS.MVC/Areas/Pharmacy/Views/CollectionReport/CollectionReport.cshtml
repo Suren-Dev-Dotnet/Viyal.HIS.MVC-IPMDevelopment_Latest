@@ -1,0 +1,274 @@
+﻿<style>
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+
+    * {
+        font-family: "Inter", sans-serif;
+    }
+
+
+    td {
+        color: #787979;
+        text-align: left;
+        vertical-align: middle !important;
+        background-color: white;
+    }
+
+     th {
+        position: sticky;
+        top: 0;
+        background:white;
+    }
+
+    .table-wrap {
+        max-height: 90vh;
+        overflow-y: auto;
+        width:100%;
+    }
+   
+</style>
+
+<script src="~/js/Areas/CollectionReport/CollectionReport.js"></script>
+
+
+<div class="col-xs-12 col-sm-12 col-md-12">
+            <div class="card-body p-2">
+                <div class="shadow-lg p-3 mt-3 bg-body rounded d-flex flex-wrap align-items-center">
+                    <div class="d-flex align-items-center">
+                            <label>
+                               From:
+                            </label>
+                            <div class="datepicker ">
+                                <input id="txtFromDate" type="text" class="form-control ml-2 col-7" />
+
+                            </div>      
+                       
+                    </div>
+
+                    <div class="d-flex align-items-center">
+                      
+                            <label>
+                               To:
+                            </label>
+                            <div class="datepicker ">
+                                <input type="text" id="txtTodate" class="form-control ml-2 col-7" />
+                            </div>
+                        
+                    </div>
+                    
+                    <div class="d-flex align-items-center">
+                        
+                            <label>
+                                Pharmacy:
+                            </label>
+                            <select class="form-control ml-2 col-7"  id="drpPharmacy">
+                                <option value="All">All</option>
+                            </select>
+                        
+                    </div>
+                   
+                    <div>
+                            <button class="btn btn-outline-primary" onclick="SearchCollection('False');">Search</button>
+                            <button class="btn btn-outline-primary"  onclick="SearchAndPrint();">Print</button>
+                        
+                    </div>
+            <div>
+                <input type="time" id="txtToTime" class="form-control" hidden />
+            </div>
+            <div>
+                <label></label>
+                <div class="form-group">
+                    @*<button class="btn btn-primary" onclick="onReportDetails();">Print</button>*@
+
+                    <input type="hidden" id="hidAmount" />
+                    <input type="hidden" id="hidTax" />
+                    <input type="hidden" id="hidRound" />
+                    <input type="hidden" id="hidNetAmt" />
+                    <input type="hidden" id="hidAmountRecAmount" />
+                    <input type="hidden" id="hidPendingAmt" />
+
+                    <input type="hidden" id="hidRAmount" />
+                    <input type="hidden" id="hidRTax" />
+                    <input type="hidden" id="hidRRound" />
+                    <input type="hidden" id="hidRNetAmt" />
+                    <input type="hidden" id="hidRAmountRecAmount" />
+
+                    <input type="hidden" id="hideRecCashAmount" />
+                    <input type="hidden" id="hideRecCreditAmount" />
+                    <input type="hidden" id="hideRecDebitAmount" />
+                    <input type="hidden" id="hideRecBankAmount" />
+
+                    <input type="hidden" id="hideDueAmount" />
+                    <input type="hidden" id="hideDueColledtedAmount" />
+                    <input type="hidden" id="hidePendingAmount" />
+                    <input type="hidden" id="hideSummaryAmount" />
+                    <input type="hidden" id="hidePaymentAmount" />
+                    <input type="hidden" id="hideFinalRetAmt" />
+
+                    <input type="hidden" id="hideFAmount" />
+                    <input type="hidden" id="hideFTax" />
+                    <input type="hidden" id="hideFRoundoff" />
+                    <input type="hidden" id="hideFCollectedAmt" />
+                    <input type="hidden" id="hideCheckAmount" />
+                </div>
+            </div>
+                </div>
+                <br />
+                <div class="row" id="PirintTable">
+                    <div class="col-xs-12 col-sm-12 col-md-12" id="ClinetDeatils">
+
+                    </div>
+                    
+                    <div class="col-xs-12 col-sm-12 col-md-12">                                                
+                        <h4>Sales Collection</h4>
+                        <div>
+                    <div class="shadow-lg p-2 bg-white rounded d-flex justify-content-between  flex-wrap align-items-center table-responsive">
+                        <div class="table-wrap">
+                            <table class="table table-striped" id="tblCollectionReport">
+                                <thead>
+                                    <tr>
+                                        <th>S.No</th>
+                                        <th>Bill.No</th>
+                                        <th>Bill Date</th>  @*Removed from Comment to show Bill date as requested by user - Habib 14/09/2021 *@
+                                        <th>UHID</th>
+                                        <th>Name</th>
+                                        <th>Type</th>
+                                        <th>Amt</th>
+                                        <th>Tax</th>
+                                        <th>Round</th>
+                                        <th>Total</th>
+                                        <th>Collected</th>
+                                        <th>Due</th>
+                                        <th>Cash</th>
+                                        <th>Debit</th>
+                                        <th>Credit</th>
+                                        <th>Bank</th>
+                                        <th>Warehouse</th>
+                                        @*<th>Mode</th>*@
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                        <br/>
+                        <h4>Free Summary</h4>
+                        <div class="row table1">
+                           <div class="card-body p-2">
+                              <div class="shadow-lg p-2 bg-white rounded d-flex justify-content-between  flex-wrap align-items-center table-responsive">
+                                <div class="table-wrap">
+                                  <table class="table table-striped" id="tblFreeCollectionReport">
+                                    <thead>
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>Group Name</th>
+                                            <th>Amount</th>
+                                            <th>Tax</th>
+                                            <th>Collected</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                  </table>
+                           
+                                </div>
+                              </div>
+                           </div>
+                        </div>
+                        <br/>
+                        <h4>Due Collection</h4>
+                        <div class="card-body p-2">
+                           <div class="shadow-lg p-2 bg-white rounded d-flex justify-content-between  flex-wrap align-items-center table-responsive">
+                              <div class="table-wrap">                       
+                                <table class="table  table-striped" id="tblCollectionDueCollectionReport">
+                                    <thead>
+                                        <tr>
+                                            <th>Bill.No</th>
+                                            <th>Date</th>
+                                            <th>UHID</th>
+                                            <th>Name</th>
+                                            <th>Total Amount</th>
+                                            <th>Due</th>
+                                            <th>Collected</th>
+                                            <th>Pending To Pay</th>
+                                            <th style="display:none;">Received Amt</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                              </div>
+                           </div>
+                        </div>     
+                        
+                        <br />
+                        <h4>Return</h4>
+                        <div class="row table1">
+                         
+                          <div class="card-body p-2">
+                             <div class="shadow-lg p-2 bg-white rounded d-flex justify-content-between  flex-wrap align-items-center table-responsive">
+                                <div class="table-wrap">
+                                  <table class="table  table-striped" id="tblReturnCollectionReport">
+                                      <thead>
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>Bill No</th>
+                                            <th>Bill Date</th> @*Uncommented to show bill date as requested by user - Habib 14/09/2021*@
+                                            <th>UHID</th>
+                                            <th>Name</th>
+                                            <th>Amount</th>
+                                            <th>Tax</th>
+                                            <th>Rounded Of</th>
+                                            <th>Total Amount</th>
+                                            <th>Collected</th>
+                                            <th>Warehouse</th>
+                                            <th>Mode</th>
+                                        </tr>
+                                      </thead>
+                                        <tbody>
+                                        </tbody>
+                                  </table>
+
+                                </div>
+                             </div>
+                           </div>
+                        </div>
+                        <br />
+                        <h4>Collection Summary</h4><br />
+                        <div class="row">                         
+                            <div class="col-xs-5 col-sm-5 col-md-5">
+                              <div class="table-wrap">
+                                <table class="table table-striped" id="tblSummaryReport">
+                                    <thead>
+                                        <tr>
+                                            <th>Type</th>
+                                            <th>Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                               </div>
+                            </div>
+                            <div class="col-xs-5 col-sm-5 col-md-5">
+                                <table class="table table-bordered table-striped" id="tblPaymentReport" hidden>
+                                    <thead>
+                                        <tr>
+                                            <th>Payment Mode</th>
+                                            <th>Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+       
+    
+</div>

@@ -1,0 +1,349 @@
+﻿@{
+    ViewData["Title"] = "IP Admission";
+}
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+        cursor: pointer;
+    }
+    .table-wrap {
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+</style>
+<script>
+    function isNumberAndDecimal(el, evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        var number = el.value.split('.');
+        if (charCode != 46 && charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+            return false;
+        if (number.length > 1 && charCode == 46) {
+            return false;
+        }
+        return true;
+    }
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+            return false;
+        return true;
+    }
+</script>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        /*DateIPBind();*/
+        GetAllIPPatinetByDateSearch();
+        sessionStorage.setItem("IPAdmissionEdit", false);
+    });
+    function IPAdmissionEdit() {
+        /* DateBind();*/
+        GetAllIPPatinetByDateSearch();
+    }
+    function GetPrintAdmissionDetails(response) {
+        var admissionId = parseFloat(response);
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/IPAdmissionApi/GetPrintAdmissionDetailsByAdmissionId?AdmissionId=" + admissionId,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                if (response.Hospital.length > 0) {
+                    var html = ""
+                    var HospitalName = response.Hospital[0].HospitalName;
+                    var HospitalAddress = response.Hospital[0].HospitalAddress;
+                    var HospitalAddress1 = response.Hospital[0].HospitalAddress1;
+                    var HospitalAddress2 = response.Hospital[0].HospitalAddress2;
+                    var City = response.Hospital[0].City;
+                    var HospitalMobileNo = response.Hospital[0].HospitalMobileNo;
+                    var HospitalLogoUrl = response.Hospital[0].HospitalLogoUrl;
+                    var OtherLogoUrl = response.Hospital[0].OtherLogoUrl;
+                    var HospitalEmail = response.Hospital[0].HospitalEmail;
+                    var HospitalWebsite = response.Hospital[0].HospitalWebsite;
+                    var age = " Years ";
+                    html += "<table style='width:100%;'>";
+                    html += "<tr>";
+                    html += "<td style = 'width:20%'>";
+                    //html += "<table> ";
+                    //html += "<tr>";
+                    //html += "<td  style='border-left-color: white;border-right-color: white;border-top-color: white;'><img src='" + HospitalLogoUrl + "' width='90%' style='margin-left: 25px;'></td>";
+                    //html += "</tr>";
+                    //html += "</table>";
+                    html += "</td>";
+                    html += "<td style = 'width:60%'>";
+                    html += "<table style='width:100%;'> ";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:25px;width:100%;'>" + HospitalName + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress + " " + HospitalAddress1 + "</td>";
+                    html += "</tr>";
+                    if (HospitalAddress2 != "" || City != "") {
+                        html += "<tr>";
+                        if (HospitalAddress2 != "" && City != "") {
+                            html += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress2 + ", " + City + "</td> ";
+                        }
+                        else if (HospitalAddress2 != "") {
+                            html += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress2 + "</td> ";
+                        }
+                        else {
+                            html += "<td style='text-align:center;font-size:20px;width:100%;'>" + City + "</td> ";
+                        }
+                        html += "</tr>";
+                    }
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:20px;width:100%;'>Phone: " + HospitalMobileNo + "</td>";
+                    html += "</tr>";
+                    if (HospitalEmail != "") {
+                        html += "<tr>";
+                        html += "<td style='text-align:center;font-size:20px;width:100%;'>";
+                        html += HospitalEmail;
+                        html += "</td>";
+                        html += "</tr>";
+                    }
+                    if (HospitalWebsite != "") {
+                        html += "<tr>";
+                        html += "<td style='text-align:center;font-size:20px;width:100%;'>";
+                        html += HospitalWebsite;
+                        html += "</td>";
+                        html += "</tr>";
+                    }
+                    html += "</table>";
+                    html += "</td>";
+                    html += "<td style = 'width:20%'>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:20px;width:100%;'>IP Registration Details</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:14px;width:100%;'>PERSONAL DETAILS</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>UHID: " + response.PatientDetails.HIS_PatientID; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Admit Id: " + response.PatientDetails.HIS_Pat_AdmissionID; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Name: " + response.PatientDetails.FirstName; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>DOB: " + response.PatientDetails.AgeYear + age + " /" + response.PatientDetails.Gender + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Mobile: " + response.PatientDetails.MobileNumber; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Marital Status: " + response.PatientDetails.MaritalStatus; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Occupation: " + response.PatientDetails.Occupation + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>ID Type: " + response.PatientDetails.IDCardType; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>ID: " + response.PatientDetails.IDcardNumber; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    if (response.PatientDetails.PatientAddress1 != " ") {
+                        response.PatientDetails.PatientAddress1 = response.PatientDetails.PatientAddress1 + ", ";
+                    }
+                    if (response.PatientDetails.Area != "") {
+                        response.PatientDetails.Area = response.PatientDetails.Area + ",";
+                    }
+                    if (response.PatientDetails.City != "") {
+                        response.PatientDetails.City = response.PatientDetails.City + ", ";
+                    }
+                    if (response.State != "") {
+                        response.PatientDetails.State = response.PatientDetails.State + ",";
+                    }
+                    if (response.Country != "") {
+                        response.PatientDetails.Country = response.PatientDetails.Country;
+                    }
+                    $('#lblAddress').text(response.PatientDetails.PatientAddress1 + response.PatientDetails.Area + response.PatientDetails.City + response.PatientDetails.State + response.PatientDetails.Country);
+                    html += "<td style='text-align:left;font-size:13px;'>Blood Group: " + response.PatientDetails.BloodGroup + "</td>";
+                    html += "<td style='font-size:13px;'>Address: " + response.PatientDetails.PatientAddress1 + response.PatientDetails.Area + response.PatientDetails.City + response.PatientDetails.State + response.PatientDetails.Country + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Email: " + response.PatientDetails.Email; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Phone: " + response.PatientDetails.PhoneNumber + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Nationality: " + response.PatientDetails.Nationality; + "</td>";
+                    html += "</tr>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:14px;width:100%;'>BED DETAILS</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Bed:" + response.AdmitDetails[0].HIS_M_BEDDESC; + "</td>";
+                    html += "<td style='font-size:13px;'>Doctor:" + response.AdmitDetails[0].DoctorName + "</td>";
+                    html += "<td style='font-size:13px;'>Time Of Admission:" + response.AdmitDetails[0].HIS_AdmitDtTime; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Next Of Kin:" + response.AdmitDetails[0].HIS_NEXT_OF_KIN; + "</td>";
+                    html += "<td style='font-size:13px;'>Contact No:" + response.AdmitDetails[0].HIS_CONTACTNO + "</td>";
+                    html += "<td style='font-size:13px;'>Attender Name:" + response.AdmitDetails[0].HIS_STANDER_NAME; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Next Of Kin:" + response.AdmitDetails[0].HIS_STANDER_CONTACTNO; + "</td>";
+                    html += "</tr>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tfoot>";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;'>Medical Admission Patient Consent Form</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "</tfoot>";
+                    html += "</table>";
+                    //html += "<tr>";
+                    //html += "</tr>";
+                    //html += "<tr>";
+                    //html += "</tr>";
+                    sessionStorage.setItem("PrintDetails", html);
+                    openRequestedPopup();
+                }
+            }
+        });
+    }
+    function openRequestedPopup() {
+        var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+        var url = rootUrl + '/LabWorkflow/Print';
+        window.open(url, '_blank');
+        sessionStorage.setItem("PrintDetails", "");
+    }
+    function GetAllIPPatinetByDateSearch() {
+        var arg = $('#txtIPPatinetSearch').val();
+
+        $.ajax({
+            url: "/Patient/GetAllAdvancePatinetBySearch/?SearchTerm=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: OnSuccessPatientList
+        });
+    }
+    function OnSuccessPatientList(response) {
+        try {
+            var html = "";
+            html += "<table class='table table-hover'>";
+            html += "<thead><tr><th>S.No</th><th>UHID</th><th>Name</th><th>Admit ID</th>";
+            html += "<th>Admit Date</th><th>Bed</th><th>Admit Doctor</th>";
+            html += "</tr></thead><tbody>";
+            if (response.length > 0) {
+                for (PCount = 0; PCount < response.length; PCount++) {
+                    html += "<tr onclick='OnIPEditrowselect(this);'><td style='display:none;'>" + response[PCount].PatSeqID + "</td>";
+                    html += "<td>" + response[PCount].SNO + "</td>";//1
+                    html += "<td>" + response[PCount].HIS_PatientID + "</td>";//2
+                    html += "<td>" + response[PCount].PATIENT_NAME + "</td>";//3
+                    html += "<td >" + response[PCount].AdmissionID + "</td>";//4
+                    html += "<td>" + response[PCount].HIS_AdmitDtTime + "</td>";//5
+                    html += "<td>" + response[PCount].HIS_M_BEDCONCATALL + "</td>";//6
+                    html += "<td>" + response[PCount].DoctorName + "</td>";//7
+                    html += "<td style='display:none;'>" + response[PCount].Advance + "</td>";//8
+                    html += "<td style='right;display:none;'>" + response[PCount].BedAmt + "</td>";//9
+                    html += "<td style='display:none;'>" + response[PCount].HIS_Pat_AdmissionID + "</td>";//10
+                    html += "</tr>";
+                }
+                html += "</tbody></table>";
+            }
+            $("#IPPatientListDiv").html(html);
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function OnIPEditrowselect(SelectedRow) {
+        sessionStorage.setItem("PatientID", SelectedRow.cells[2].innerHTML);
+        var patientid = SelectedRow.cells[2].innerHTML;
+        var AdmissionId = SelectedRow.cells[10].innerHTML;
+        $.ajax({
+            url: rootUrl + "/api/IPAdmissionApi/ChekPatientAdmitornot/?PatientId=" + patientid,
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                sessionStorage.setItem("IPAdmission", patientid);
+                sessionStorage.setItem("IPAdmissionId", AdmissionId);
+                sessionStorage.setItem("IPAdmissionEdit", true);
+                window.location = rootUrl + "/IPAdmission/IPAdmissionAdmit";
+            }
+        });
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+</script>
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="shutdown" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<br />
+<div class="card-body shadow-lg p-3 mb-3 bg-white rounded ">
+    <div class="col-3 mb-4">
+        <input type="text" id="txtIPPatinetSearch" class="form-control" placeholder="Search"
+               onkeyup="GetAllIPPatinetByDateSearch();" />
+    </div>
+    <div class="table-responsive table-wrap">
+        <div id="IPPatientListDiv">
+        </div>
+    </div>
+</div>

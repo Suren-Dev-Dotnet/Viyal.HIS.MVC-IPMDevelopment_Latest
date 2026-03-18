@@ -1,0 +1,207 @@
+﻿
+<style>
+    * {
+        font-family: 'Inter', sans-serif;
+    }
+
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+
+    .modal-lg {
+        max-width: 85% !important;
+    }
+
+    .form-control {
+        border-radius: 8px;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+    .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+    }
+
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+        width: 100%;
+    }
+
+    th {
+        vertical-align: top;
+        text-align: left;
+    }
+
+    .table td {
+        text-align: left;
+        color: #787979 !important;
+        vertical-align:middle!important;
+    }
+
+    img {
+        width: 32px;
+    }
+
+   
+</style>
+<script src="~/js/Areas/OpeningStock/OpeningStock.js"></script>
+
+
+
+
+<div class="card shadow-lg p-3 mb-4 bg-body rounded mt-4">
+                    <div class="card-body ">
+                <div >
+                    <div class="row">
+                        <div class="col-3">
+                            <input id="txtOSSearch" type="text" class="form-control" placeholder="Search"
+                                   onkeyup="GetOSProductList();" />
+                            @*<input id="txtOSSearch" type="text" class="form-control" placeholder="Search" />*@
+                        </div>
+                        <div class="col-2">
+                            <select id="drpOSItemCat" class="form-control" onchange="GetOSProductList();"></select>
+                        </div>
+                        <div class="col-3">
+                            <select class='form-control' id="ddlOSWarehouse"
+                                    onchange="GetOSProductList();"></select>
+                        </div>
+                        <div class="col-2">
+                            <input type="button" value="Draft OP Stock" class="btn btn-outline-primary"
+                                   onclick="OpenDraftOpeningStock();" />
+                        </div>
+                    </div>
+
+                    <div class="col-xs-12 col-sm-12 col-md-12 table-wrap mt-3">
+                        <table class="table" id="tblDrugOpeningStock">
+                            <thead>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                        <label id="lblNoRowDrugOpeningStock" hidden></label>
+                    </div>
+
+                    <div class="row" hidden>
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <table class="table" id="tblSurgicalDispOPStock">
+                                <thead>
+                                    <tr>
+                                        <th>S.No</th>
+                                        <th>Item Name</th>
+                                        <th>Brand Name</th>
+                                        <th>Batch</th>
+                                        <th>Expiry Date</th>
+                                        <th>Stock Quantity</th>
+                                        <th>Rate</th>
+                                        <th>Value</th>
+                                        <th>MRP</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div id="ModelDraftOpStock"
+                         style="display: none; ">
+                        <div class="container-fluid">
+                            <div class="row">
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <div class="panel-body">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                       </div>
+                       
+                    </div>
+                   
+                    <div class="modal fade" id="modal-DraftOP">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title">Draft</h4>
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+                                <div class="modal-body ">
+                                    <div class="row">
+                                        <div class="col-xs-3 col-sm-3 col-md-3">
+                                            <input type="text" placeholder="Search" class="form-control"
+                                                id="txtDraftSearch" onkeyup="GetDraftOpeningStock();" />
+                                        </div>
+                                        <div class="col-xs-3 col-sm-3 col-md-3">
+                                            <input type="text" id="txtDraftItemCat" class="form-control" disabled />
+                                        </div>
+                                        <div class="col-xs-3 col-sm-3 col-md-3">
+                                            <input type="text" id="txtDraftWarehouse" class="form-control" disabled />
+                                        </div>
+                                        <div class="col-xs-3 col-sm-3 col-md-3">
+                                            <input type="button" id="btnDraftToOpStock" value="Convert To Opening Stock"
+                                                class="btn btn-outline-primary" onclick="OpenConfirmDraftToOpStock();"
+                                                disabled />
+                                        </div>
+                                    </div>
+                    <div class=" table-wrap mt-3">
+                                       
+                                            <table
+                                                class="table"
+                                                id="tblDraftOpStock"
+                                               >
+                                                <thead>
+                                                    <tr>
+                                                        <th>S.NO</th>
+                                                        <th>Brand Name</th>
+                                                        <th style="display:none;">Strength</th>
+                                                        <th>Batch</th>
+                                                        <th>Expiry Date</th>
+                                                        <th>Stock Quantity</th>
+                                                        <th>Rate</th>
+                                                        <th>Value</th>
+                                                        <th>MRP</th>
+                                                        <th>Action</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody></tbody>
+                                            </table>
+                                      
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                        @*/.modal-content*@
+                    </div>
+                    <div class="modal fade" id="modal-ConfirmConvertToOP">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title">Convert To Op Stock</h4>
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+                                <div class="modal-body">
+                                    <h6>The action cannot be undone and you cannot enter further list in the opening
+                                        stock.<br /> Do you want to proceed?</h6>
+                                </div>
+
+                                <div class="modal-footer ">
+                                    <button type="button" class="btn btn-outline-primary" 
+                                        onclick="ConvertDraftToOpStock();" data-dismiss="modal">Yes</button>
+                                    <button type="button" class="btn btn-outline-primary" 
+                                        data-dismiss="modal">No</button>
+                                </div>
+                            </div>
+                            <!-- /.modal-content -->
+                        </div>
+                        <!-- /.modal-dialog -->
+                    </div>
+                </div>
+            
+        
+   

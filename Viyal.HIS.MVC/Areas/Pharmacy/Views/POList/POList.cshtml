@@ -1,0 +1,48 @@
+﻿<script src="~/js/Areas/POList/POList.js"></script>
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                <div class="panel panel-default DivBox">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-4">
+                                <label>Search</label>
+                                <input type="text" placeholder="Search Po Number" class="form-control" id="txtPoNumber"
+                                    onkeyup="GetPoNumberDetailsBySearch()" />
+                            </div>
+                            <div class="col-4">
+                                <label>Suppiler Name </label>
+                                <select class="form-control" id="ddlPOListSuplier" onchange="OnChangePoListSupplier();">
+                                    <option value="0">--Select--</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row shadow-lg p-3 mb-4 bg-white rounded table-responsive">
+                            <div class="col-12">
+                                <table class="table table-wrap"
+                                    id="tblPOList">
+                                    <thead>
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>PO Number</th>
+                                            <th>Supplier Name</th>
+                                            <th>Date</th>
+                                            <th>Total Item</th>
+                                            <th>Total Amount</th>
+                                            <th>Warehouse</th>
+                                            <th>Status</th>
+                                            <th>Select</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

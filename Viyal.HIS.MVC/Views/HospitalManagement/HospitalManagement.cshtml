@@ -1,0 +1,1224 @@
+﻿@{
+    ViewData["Title"] = "HospitalManagement";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+}
+@using Syncfusion.EJ2
+@using Newtonsoft.Json
+@model Emr_web.Models.HospitalView
+<link href="~/AutoComplete/jquery-ui_1.11.4.css" rel="stylesheet" />
+<script src="~/AutoComplete/jquery-1.10.2.js"></script>
+<script src="~/AutoComplete/jquery-ui_1.11.4.js"></script>
+<style>
+    .fileupload {
+        margin: 20px auto;
+        width: 400px;
+    }
+
+    #dropareahos {
+        padding: 50px 25px;
+        margin: 30px auto;
+        border: 1px solid #c3c3c3;
+        text-align: center;
+        width: 20%;
+        display: inline-flex;
+    }
+
+    #dropareaot {
+        padding: 50px 25px;
+        margin: 30px auto;
+        border: 1px solid #c3c3c3;
+        text-align: center;
+        width: 20%;
+        display: inline-flex;
+    }
+
+    .e-file-select,
+    .e-file-drop {
+        display: none;
+    }
+
+    body .e-upload-drag-hover {
+        outline: 2px dashed brown;
+    }
+
+    #uploadfile {
+        width: 60%;
+        display: inline-flex;
+        margin-left: 5%;
+    }
+</style>
+
+<style>
+    .main-page {
+        background: linear-gradient(-141deg, #FBFAFF 14%, #FBFAFF 100%);
+        margin: 0;
+    }
+
+    body,
+    text {
+        font-family: "Helvetica Neue", "Helvetica", "Arial", sans-serif, "-apple-system", "BlinkMacSystemFont";
+    }
+
+    .form-group.required .control-label:after {
+        content: "*";
+        color: red;
+    }
+
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 19px;
+    }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .multiselect-container {
+        width: 100% !important;
+    }
+</style>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        GetHospitalName();
+        //document.getElementById('hospitalmob').disabled = true;
+        //document.getElementById('landline').disabled = true;
+        //document.getElementById('landline1').disabled = true;
+        //document.getElementById('hospitaladd').disabled = true;
+        //document.getElementById('hospitaladd1').disabled = true;
+        //document.getElementById('hospitaladd2').disabled = true;
+        //document.getElementById('city').disabled = true;
+        //document.getElementById('country').disabled = true;
+        //document.getElementById('pin').disabled = true;
+        //document.getElementById('btnhospital').disabled = true;
+
+        $("#txtOPOrderPrefix").on('change', function () {
+            CheckPrefixExists('OPOrderID');
+        });
+        $("#txtIPOrderPrefix").on('change', function () {
+            CheckPrefixExists('IPOrderID');
+        });
+        $("#prefix").on('change', function () {
+            CheckPrefixExists('PatientID');
+        });
+        $("#txtDueIDPrefix").on('change', function () {
+            CheckPrefixExists('DueVoucherID');
+        });
+        $("#txtRefundIDPrefix").on('change', function () {
+            CheckPrefixExists('RefundVoucherID');
+        });
+        $("#txtIPFinalBillPrefix").on('change', function () {
+            CheckPrefixExists('IPFinalBillID');
+        });
+        $("#drpBillingClinic").hide();
+        GroupClinicbyClinicID();
+        //DeleteGrouperclinic();
+        //ClinicBind();
+        //BillingClinicBind();
+    });
+    function GetHospitalName() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/Patient/GetHospitalname",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (response) {
+                    var data = response;
+                    if (data != "" && data != null) {
+                        var Hospitalname = data[0].HospitalName;
+                        var State = data[0].State;
+                        var Stateid = data[0].Stateid;
+                        $("#lblhosname").text(Hospitalname);
+                        if (data[0].HospitalMobileNo != 0)
+                            document.getElementById('hospitalmob').ej2_instances[0].value = data[0].HospitalMobileNo;
+                        if (data[0].HospitalLandlineNo != 0)
+                            document.getElementById('landline').ej2_instances[0].value = data[0].HospitalLandlineNo;
+                        if (data[0].HospitalLandlineNo1 != 0)
+                            document.getElementById('landline1').ej2_instances[0].value = data[0].HospitalLandlineNo1;
+                        document.getElementById('hospitaladd').ej2_instances[0].value = data[0].HospitalAddress;
+                        document.getElementById('hospitaladd1').ej2_instances[0].value = data[0].HospitalAddress1;
+                        document.getElementById('hospitaladd2').ej2_instances[0].value = data[0].HospitalAddress2;
+                        if (data[0].Cityid != 0) {
+                            document.getElementById('city').ej2_instances[0].text = data[0].City;
+                            document.getElementById('city').ej2_instances[0].value = data[0].Cityid;
+                        }
+                        if (data[0].Countryid != 0) {
+                            document.getElementById('country').ej2_instances[0].text = data[0].Country;
+                            document.getElementById('country').ej2_instances[0].value = data[0].Countryid;
+                        }
+                        if (data[0].TimezoneSeqID != 0) {
+                            document.getElementById('timezone').ej2_instances[0].value = data[0].TimezoneSeqID;
+                        }
+                        //if (State != "" && State != null) {
+                        if (data[0].Stateid != 0) {
+                            document.getElementById('state').ej2_instances[0].text = State; //add new ticket no 245
+                            document.getElementById('state').ej2_instances[0].value = Stateid; //add new ticket no 245
+                        }
+                        document.getElementById('pin').ej2_instances[0].value = data[0].Pin;
+                        document.getElementById('prefix').ej2_instances[0].value = data[0].Prefix;
+                        document.getElementById('hospitalemail').ej2_instances[0].value = data[0].HospitalEmail;
+                        document.getElementById('hospitalwebsite').ej2_instances[0].value = data[0].HospitalWebsite;
+                        document.getElementById('HosNoOfBeds').ej2_instances[0].value = data[0].NoOfBeds;
+                        document.getElementById('Bankname').ej2_instances[0].value = data[0].Bankname; //add new ticket no 245
+                        document.getElementById('AccountName').ej2_instances[0].value = data[0].AccountName; //add new ticket no 245
+                        document.getElementById('AccountNumber').ej2_instances[0].value = data[0].AccountNumber; //add new ticket no 245
+                        document.getElementById('IFSC').ej2_instances[0].value = data[0].IFSC; //add new ticket no 245
+                        document.getElementById('Swift').ej2_instances[0].value = data[0].Swift; //add new ticket no 245
+                        document.getElementById('UPI').ej2_instances[0].value = data[0].UPI; //add new ticket no 245
+                        document.getElementById('PanNumber').ej2_instances[0].value = data[0].HospitalPanNo; //add new ticket no 245 HospitalPanNo
+                        document.getElementById('HosGraceTimne').ej2_instances[0].value = data[0].GraceTime;
+                        document.getElementById('txtOPOrderPrefix').ej2_instances[0].value = data[0].OPOrderPrefix;
+                        document.getElementById('txtIPOrderPrefix').ej2_instances[0].value = data[0].IPOrderPrefix;
+                        document.getElementById('txtDueIDPrefix').ej2_instances[0].value = data[0].DueVoucherPrefix;
+                        document.getElementById('txtRefundIDPrefix').ej2_instances[0].value = data[0].RefundVoucherPrefix;
+                        document.getElementById('txtIPFinalBillPrefix').ej2_instances[0].value = data[0].IPFinalBillPrefix;
+
+                         document.getElementById('NoOfOTRoom').ej2_instances[0].value = data[0].NoOfOTRoom;
+
+                        var hosplogo = data[0].HospitalLogo;
+                        var otherlogo = data[0].HospitalOtherLogo;
+                        var hospitalSeal = data[0].HospitalSeal;
+                        $("#Imgotherdiv").css("display", "block");
+                        $("#Imghospdiv").css("display", "block");
+                        $("#Imghospsealdiv").css("display", "block");
+                        $("#Imghosp").attr("src", "data:image/png;base64," + hosplogo + "");
+                        $("#Imgother").attr("src", "data:image/png;base64," + otherlogo + "");
+                        $("#Imghospseal").attr("src", "data:image/png;base64," + hospitalSeal + "");
+                    }
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function CheckExistHospital() {
+        try {
+            var hosname = document.getElementById('hospitalname').ej2_instances[0].value;
+            if (hosname == '')
+                alert('Please Enter Hospital Name');
+            else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/CheckHospitalname/?HosName=" + hosname,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data == 'success') {
+                            alert('Hospital Name Exist.Please Enter Other Hospital Name');
+                            document.getElementById('hospitalname').ej2_instances[0].value = "";
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+        }
+        catch (e) {
+        }
+    }
+    //function CheckPrefixExist() {
+    //    try {
+    //        var Prefix = document.getElementById('prefix').ej2_instances[0].value;
+    //        if (Prefix != "") {
+    //            $.ajax({
+    //                type: "GET",
+    //                url: rootUrl + "/api/Patient/CheckPrefixExist/?Prefix=" + Prefix,
+    //                contentType: "application/json; charset=utf-8",
+    //                dataType: "json",
+    //                async: true,
+    //                success: function (response) {
+    //                    var data = response;
+    //                    if (data == 'success') {
+    //                        alert('Patientid Prefix Exist.Please Enter Other Patientid Prefix');
+    //                        document.getElementById('prefix').ej2_instances[0].value = "";
+    //                    }
+    //                },
+    //                failure: function (response) {
+    //                },
+    //                error: function (response) {
+    //                }
+    //            });
+    //        }
+    //    }
+    //    catch (e) {
+
+    //    }
+    //}
+    function CheckPrefixExists(Type) {
+        try {
+            var Prefix = "";
+            if (Type == "OPOrderID")
+                Prefix = document.getElementById('txtOPOrderPrefix').ej2_instances[0].value;
+            else if (Type == "IPOrderID")
+                Prefix = document.getElementById('txtIPOrderPrefix').ej2_instances[0].value;
+            else if (Type == "PatientID")
+                Prefix = document.getElementById('prefix').ej2_instances[0].value;
+            else if (Type == "DueVoucherID")
+                Prefix = document.getElementById('txtDueIDPrefix').ej2_instances[0].value;
+            else if (Type == "RefundVoucherID")
+                Prefix = document.getElementById('txtRefundIDPrefix').ej2_instances[0].value;
+            else if (Type == "IPFinalBillID")
+                Prefix = document.getElementById('txtIPFinalBillPrefix').ej2_instances[0].value;
+
+            if (Prefix != "") {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/CheckPrefixExists/?Prefix=" + Prefix + "&Type=" + Type,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        if (response.length > 0) {
+                            if (Type == "OPOrderID") {
+                                alert('OP Order ID Prefix Exists.Please Enter Other Prefix.');
+                                document.getElementById('txtOPOrderPrefix').ej2_instances[0].value = "";
+                            }
+                            else if (Type == "IPOrderID") {
+                                alert('IP Order ID Prefix Exists.Please Enter Other Prefix.');
+                                document.getElementById('txtIPOrderPrefix').ej2_instances[0].value = "";
+                            }
+                            else if (Type == "PatientID") {
+                                alert('Patient ID Prefix Exists.Please Enter Other Prefix.');
+                                document.getElementById('prefix').ej2_instances[0].value = "";
+                            }
+                            else if (Type == "DueVoucherID") {
+                                alert('Due ID Prefix Exists.Please Enter Other Prefix.');
+                                document.getElementById('txtDueIDPrefix').ej2_instances[0].value = "";
+                            }
+                            else if (Type == "RefundVoucherID") {
+                                alert('Refund ID Prefix Exists.Please Enter Other Prefix.');
+                                document.getElementById('txtRefundIDPrefix').ej2_instances[0].value = "";
+                            }
+                            else if (Type == "IPFinalBillID") {
+                                alert('IP Final Bill ID Prefix Exists.Please Enter Other Prefix.');
+                                document.getElementById('txtIPFinalBillPrefix').ej2_instances[0].value = "";
+                            }
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function Cityonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('CityName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.City)), query);
+    }
+    function Countryonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('CountryName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.Country)), query);
+    }
+    function Stateonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('StateName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.State)), query);
+    }
+    function Timezoneonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('TimezoneName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.Timezone)), query);
+    }
+    function Countryblur() {
+        try {
+            var countryname = document.getElementById('country').ej2_instances[0].text;
+            var countryid = document.getElementById('country').ej2_instances[0].value;
+            if (countryid == countryname) {
+                alert('Please Enter Valid Country Name');
+                document.getElementById('country').ej2_instances[0].value = "";
+            }
+        }
+        catch (e) {
+
+        }
+    }
+    function Stateblur1() {
+        try {
+            var statename = document.getElementById('state').ej2_instances[0].text;
+            var stateid = document.getElementById('state').ej2_instances[0].value;
+            //if (statename != null && stateid != null) {
+            if (stateid == statename) {
+                alert('Please Enter Valid State Name');
+                document.getElementById('state').ej2_instances[0].value = "";
+            }
+            //}
+        }
+        catch (e) {
+
+        }
+    }
+    function Cityblur() {
+        try {
+            var cityname = document.getElementById('city').ej2_instances[0].text;
+            var cityid = document.getElementById('city').ej2_instances[0].value;
+            if (cityid == cityname) {
+                alert('Please Enter Valid City Name');
+                document.getElementById('city').ej2_instances[0].value = "";
+            }
+        }
+        catch (e) {
+
+        }
+    }
+</script>
+<script>
+    function rowSelected(args) {
+        try {
+            document.getElementById('hospitalmob').disabled = false;
+            document.getElementById('landline').disabled = false;
+            document.getElementById('landline1').disabled = false;
+            document.getElementById('hospitaladd').disabled = false;
+            document.getElementById('hospitaladd1').disabled = false;
+            document.getElementById('hospitaladd2').disabled = false;
+            document.getElementById('city').disabled = false;
+            document.getElementById('country').disabled = false;
+            document.getElementById('Bankname').disabled = false;// add new ticket no 245
+            document.getElementById('AccountName').disabled = false;// add new ticket no 245
+            document.getElementById('AccountNumber').disabled = false;// add new ticket no 245
+            document.getElementById('IFSC').disabled = false;// add new ticket no 245
+            document.getElementById('Swift').disabled = false;// add new ticket no 245
+            document.getElementById('UPI').disabled = false;// add new ticket no 245
+            document.getElementById('PanNumber').disabled = false;// add new ticket no 245
+            document.getElementById('state').disabled = false;// add new ticket no 245
+            document.getElementById('pin').disabled = false;
+            document.getElementById('btnhospital').disabled = false;
+            var selectedrecords = this.getSelectedRecords();
+            document.getElementById('hospitalmob').ej2_instances[0].value = selectedrecords[0].HospitalMobileNo;
+            document.getElementById('landline').ej2_instances[0].value = selectedrecords[0].HospitalLandlineNo;
+            document.getElementById('landline1').ej2_instances[0].value = selectedrecords[0].HospitalLandlineNo1;
+            document.getElementById('hospitaladd').ej2_instances[0].value = selectedrecords[0].HospitalAddress;
+            document.getElementById('hospitaladd1').ej2_instances[0].value = selectedrecords[0].HospitalAddress1;
+            document.getElementById('hospitaladd2').ej2_instances[0].value = selectedrecords[0].HospitalAddress2;
+            document.getElementById('city').ej2_instances[0].value = args.data.Cityid;
+            document.getElementById('country').ej2_instances[0].value = args.data.Countryid;
+            document.getElementById('Bankname').ej2_instances[0].value = args.data.Bankname;// add new ticket no 245
+            document.getElementById('Accountname').ej2_instances[0].value = args.data.AccountName;// add new ticket no 245
+            document.getElementById('AccountNumber').ej2_instances[0].value = args.data.AccountNumber;// add new ticket no 245
+            document.getElementById('IFSC').ej2_instances[0].value = args.data.IFSC;// add new ticket no 245
+            document.getElementById('Swift').ej2_instances[0].value = args.data.Swift;// add new ticket no 245
+            document.getElementById('UPI').ej2_instances[0].value = args.data.Swift;// add new ticket no 245
+            document.getElementById('PanNumber').ej2_instances[0].value = args.data.HospitalPanNo;// add new ticket no 245
+            //document.getElementById('state').ej2_instances[0].text = args.data.StateName; // add new ticket no 245
+            document.getElementById('state').ej2_instances[0].value = args.data.StateSeqID; // add new ticket no 245
+            document.getElementById('pin').ej2_instances[0].value = selectedrecords[0].Pin;
+            var hosplogo = selectedrecords[0].HospitalLogo;
+            var otherlogo = selectedrecords[0].HospitalOtherLogo;
+            $("#Imgotherdiv").css("display", "block");
+            $("#Imghospdiv").css("display", "block");
+            $("#Imghosp").attr("src", "data:image/png;base64," + hosplogo + "");
+            $("#Imgother").attr("src", "data:image/png;base64," + otherlogo + "");
+        }
+        catch (e) {
+        }
+    }
+    function CancelClick() {
+        try {
+            window.location.href = "/HospitalManagement/HospitalManagement";
+        }
+        catch (e) {
+        }
+    }
+    function Otherlogoclick() {
+        try {
+            $("#Imgotherdiv").css("display", "none");
+        }
+        catch (e) {
+        }
+    }
+    function Hospitallogoclick() {
+        try {
+            $("#Imghospdiv").css("display", "none");
+        }
+        catch (e) {
+        }
+    }
+    function HospitalSealclick() {
+        try {
+            $("#Imghospsealdiv").css("display", "none");
+        }
+        catch (e) {
+
+        }
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+    function ValidateHospitalEmail() {
+        var email = document.getElementById("hospitalemail").value;
+        if (email != null && email != "") {
+            var expr = /^([\w-\.]+)@@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.)|(([\w-]+\.)+))([a-zA-Z]{2,4}|[0-9]{1,3})(\]?)$/;
+            if (!expr.test(email)) {
+                alert("Invalid Email Address.");
+                $("#hospitalemail").val('');
+                return false;
+            }
+        }
+        else {
+            return true;
+        }
+    }
+
+    function ClinicBind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/OrderApi/GetClinicByHospitalID",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpGroupClinic").empty();
+                    $("#drpGroupClinic").append($("<option></option>").val(0).html("Select"));
+                    $.each(data, function (key, value) {
+                        $("#drpGroupClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+
+        }
+        catch (e) { console.log(e); }
+    }
+
+    //function GroupClincbyClinicID
+    //    {
+    //        var ClinicID = $("#drpGroupClinic").val();
+    //        if(ClinicID != "")
+    //        {
+    //            ClinicID=parseInt(ClinicID);
+    //        }
+    //        try {
+    //            $.ajax({
+    //                type: "GET",
+    //                url: rootUrl + "/Hospital/GetGroupingClincbyClinicID",
+
+    //               // url: rootUrl + "/Hospital/GetGroupingClincbyClinicID",
+    //                contentType: "application/json; charset=utf-8",
+    //                dataType: "json",
+    //                async: true,
+    //                success: function (data) {
+    //                    $("#drpGroupClinic").empty();
+    //                    $("#drpGroupClinic").append($("<option></option>").val(0).html("Select"));
+    //                    $.each(data, function (key, value) {
+    //                        $("#drpGroupClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+    //                    });
+    //                },
+    //                failure: function (response) {
+    //                    alert("Grouper clinic is not mapped");
+    //                },
+    //                error: function (response) {
+    //                }
+    //            });
+    //        }
+    //        catch (e) { console.log(e); }
+    //    }
+
+    function GroupClinicbyClinicID() {
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/HospitalManagement/GetGroupingClincbyClinicID",
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: true,
+            success: function (data) {
+                if (data && data.length > 0) {
+                    $("#drpGroupClinic").empty();
+                    $("#drpGroupClinic").append($("<option></option>").val(0).html("--Select--"));
+                    $.each(data, function (key, value) {
+                        $("#drpGroupClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));                       
+                    });
+                } else {
+                    console.error("No data received from server.");
+                }
+            },
+            error: function (xhr, status, error) {
+                //   console.error("AJAX Error:", status, error);
+                //alert("Error occurred while fetching data.");
+            }
+        });
+    }
+    function BillingClinicByClinicID() {     
+        $("#deleteImg").show();
+        $("#drpBillingClinic").show();
+        var Grouperid = $("#drpGroupClinic").val();
+        if (Grouperid != "") {
+            Grouperid = parseInt(Grouperid);
+        }
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/HospitalManagement/GetBillingClinicByClinicID",
+            contentType: "application/json; charset=utf-8",
+            data: {
+                Grouperid: Grouperid
+            },
+            dataType: "json",
+            async: true,
+            success: function (data) {
+                if (data && data.length > 0) {
+                    $('#drpBillingClinic').html('');
+                    $('#drpBillingClinic').multiselect('destroy');
+                    // $("#drpBillingClinic").empty();
+                    $.each(data, function (key, value) {
+                        var BillingClinicType = value.BillingClinicType;
+                        var BillingClinicID = value.ClinicID;
+                        if (Grouperid != BillingClinicID) {
+                            if (BillingClinicType === "Billing")
+                                $("#drpBillingClinic").append($("<option selected></option>").val(value.ClinicID).html(value.ClinicName));
+                            else
+                                $("#drpBillingClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+                        }
+                    });
+                    $('#drpBillingClinic').multiselect({
+                        enableFiltering: true,
+                        includeSelectAllOption: true,
+                        maxHeight: 400,
+                        buttonWidth: '100%',
+                        dropUp: false
+                    });
+
+                } else {
+                    $('#drpBillingClinic').html('');
+                    $('#drpBillingClinic').multiselect('destroy');                 
+                    console.error("No data received from server.");
+                }
+            },
+            error: function (xhr, status, error) {
+                //   console.error("AJAX Error:", status, error);
+                //alert("Error occurred while fetching data.");
+            }
+        });
+    }
+
+
+    //function BillingClinicByClinicID
+    //{
+    //    var Grouperid = $("#drpBillingClinic").val();
+    //    if (Grouperid != "") {
+    //        Grouperid = parseInt(Grouperid);
+    //    }
+    //    if (Grouperid>0)
+    //    {
+    //         $.ajax({
+    //            type: "GET",
+    //                url: rootUrl + "/HospitalManagement/GetBillingClinicByClinicID",
+    //            contentType: "application/json; charset=utf-8",
+    //            dataType: "json",
+    //            async: true,
+    //            success: function (data) {
+    //                $("#drpBillingClinic").empty();
+
+    //                $.each(data, function (key, value) {
+    //                  var BillingClinicType = value.BillingClinicType;
+    //                    if(BillingClinicByClinicID =="Billing");
+    //                    {
+    //                      $("#drpBillingClinic").append($("<option selected></option>").val(value.ClinicID).html(value.ClinicName));
+    //                    }
+    //                    else{
+    //                      $("#drpBillingClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+    //                    }
+    //                });
+    //            },
+    //            failure: function (response) {
+    //            },
+    //            error: function (response) {
+    //            }
+    //        });
+    //    }
+
+
+    function DeleteGrouperclinic() {
+
+        var Grouperid = $("#drpGroupClinic").val();
+
+        if (Grouperid != "") {
+            Grouperid = parseInt(Grouperid);
+        }
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/HospitalManagement/DeleteGrouperclinic",
+            contentType: "application/json; charset=utf-8",
+            data: {
+                Grouperid: Grouperid
+            },
+            dataType: "json",
+            async: true,
+            success: function (data) {
+                $("#drpGroupClinic").empty();
+
+                if (data && data.length > 0) {
+                    $.each(data, function (key, value) {
+                        if (Grouperid != "") {
+                            $("#drpGroupClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+                        }
+
+                    });
+                } else {
+                    console.error("No data received from server.");
+                }
+                location.reload();
+            },
+            complete: function () {
+                $("#loading").css("display", "none");
+                alert("reset successfully");
+            }
+
+        });
+    }
+
+
+
+
+    //function BillingClinicBind()
+    //{
+    //    var ClinicID = $("#drpGroupClinic").val();
+    //    if (ClinicID != "") {
+    //        ClinicID = parseInt(ClinicID);
+    //    }
+    //    try {
+    //        $.ajax({
+    //            type: "GET",
+    //            url: rootUrl + "/api/OrderApi/GetClinicByHospitalID",
+    //            contentType: "application/json; charset=utf-8",
+    //            dataType: "json",
+    //            async: true,
+    //            success: function (data) {
+    //                $("#drpBillingClinic").empty();
+    //                $.each(data, function (key, value) {
+    //                    var BindClinicId = parseInt(value.ClinicID);
+    //                    if (ClinicID != BindClinicId)
+    //                        $("#drpBillingClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+    //                });
+
+    //            },
+    //            failure: function (response) {
+    //            },
+    //            error: function (response) {
+    //            }
+    //        });
+    //    }
+    //    catch (e) { console.log(e); }
+    //}
+
+    // function BillingClinicBind()
+    //{
+    //    var GrouperID = $("#drpGroupClinic").val();
+    //    if (GrouperID != "") {
+    //        GrouperID = parseInt(GrouperID);
+    //    }
+    //    try {
+    //        $.ajax({
+    //            type: "GET",
+    //            url: rootUrl + "/api/OrderApi/GetClinicByHospitalID",
+    //            contentType: "application/json; charset=utf-8",
+    //            dataType: "json",
+    //            async: true,
+    //            success: function (data) {
+    //                $("#drpBillingClinic").empty();
+    //                $.each(data, function (key, value) {
+    //                    var BindClinicId = parseInt(value.ClinicID);
+    //                    if (GrouperID != BindClinicId)
+    //                        $("#drpBillingClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+    //                });
+
+    //            },
+    //            failure: function (response) {
+    //            },
+    //            error: function (response) {
+    //            }
+    //        });
+    //    }
+    //    catch (e) { console.log(e); }
+    //}
+
+</script>
+
+<div class="content-wrapper">
+    <section class="content">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card card-primary">
+                        <div class="card-header" style="margin-top:15px;">
+                            <h3 class="card-title">Hospital Master</h3>
+                            <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+                        </div>
+                        <form role="form" autocomplete="off" method="post" style="font-size:small;" asp-controller="HospitalManagement" asp-action="HospitalMaster" data-toggle="validator">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        <div class="form-group">
+                                            <label class="control-label" id="lblhosname" asp-for="HospitalName" style="color: black;font-size:25px;font-family:'Times New Roman'">
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;">
+                                                Mobile No
+                                            </label>
+                                            <ejs-textbox id="hospitalmob" placeholder="Mobile No" ejs-for="HospitalMobileNo" maxlength="10" autocomplete="off" autofocus required></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group">
+                                            <label class="control-label" style="color: black;">
+                                                Landline No 1
+                                            </label>
+                                            <ejs-textbox id="landline" placeholder="Landline No 1" ejs-for="HospitalLandlineNo" maxlength="10" autocomplete="off"></ejs-textbox>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group">
+                                            <label class="control-label" style="color: black;">
+                                                Landine No 2
+                                            </label>
+                                            <ejs-textbox id="landline1" placeholder="Landline No 2" ejs-for="HospitalLandlineNo1" maxlength="10" autocomplete="off"></ejs-textbox>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group">
+                                            <label class="control-label" style="color: black;">
+                                                Address 1
+                                            </label>
+                                            <ejs-textbox id="hospitaladd" placeholder="Hospital Address 1" ejs-for="HospitalAddress"></ejs-textbox>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group">
+                                            <label class="control-label" style="color: black;">
+                                                Address 2
+                                            </label>
+                                            <ejs-textbox id="hospitaladd1" placeholder="Hospital Address 2" ejs-for="HospitalAddress1"></ejs-textbox>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group">
+                                            <label class="control-label" style="color: black;">
+                                                Area
+                                            </label>
+                                            <ejs-textbox id="hospitaladd2" placeholder="Area" ejs-for="HospitalAddress2"></ejs-textbox>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;">
+                                                Country
+                                            </label>
+                                            <ejs-combobox id="country" autofill="true" ejs-for="Country" allowFiltering="true" filtering="Countryonfiltering" blur="Countryblur"
+                                                          dataSource="@ViewBag.Country" placeholder="Country" popupHeight="230px" required>
+                                                <e-combobox-fields text="CountryName" value="CountrySeqId"></e-combobox-fields>
+                                            </ejs-combobox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;">
+                                                State
+                                            </label>
+                                            <ejs-combobox id="state" autofill="true" ejs-for="StateSeqID" allowFiltering="true" filtering="Stateonfiltering" blur="Stateblur1"
+                                                          dataSource="@ViewBag.State" placeholder="State" popupHeight="230px" required>
+                                                <e-combobox-fields text="StateName" value="StateSeqID"></e-combobox-fields>
+                                            </ejs-combobox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required ">
+                                            <label class="control-label" style="color: black;">
+                                                City
+                                            </label>
+                                            <ejs-combobox id="city" autofill="true" ejs-for="City" allowFiltering="true" filtering="Cityonfiltering" blur="Cityblur"
+                                                          dataSource="@ViewBag.City" placeholder="City" popupHeight="230px" required>
+                                                <e-combobox-fields text="CityName" value="CitySeqID"></e-combobox-fields>
+                                            </ejs-combobox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                @*add ticket no 245*@
+                                <div class="row">
+
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;">
+                                                Bank Name
+                                            </label>
+                                            <ejs-textbox id="Bankname" placeholder="BankName" ejs-for="Bankname" autofocus required></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;">
+                                                Account Name
+                                            </label>
+                                            <ejs-textbox id="AccountName" placeholder="Account Name" ejs-for="AccountName" autofocus required></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;">
+                                                Account Number
+                                            </label>
+                                            <ejs-textbox id="AccountNumber" placeholder="Account Number" ejs-for="AccountNumber" maxlength="11" autofocus required></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                @*add ticket no 245*@
+                                <div class="row">
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;">
+                                                IFSC
+                                            </label>
+                                            <ejs-textbox id="IFSC" placeholder="IFSC Code" ejs-for="IFSC" maxlength="11" autofocus required></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group ">
+                                            <label class="control-label" style="color: black;">
+                                                Swift Code
+                                            </label>
+                                            <ejs-textbox id="Swift" placeholder="Swift Code" ejs-for="Swift" maxlength="11"></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;">
+                                                UPI Code
+                                            </label>
+                                            <ejs-textbox id="UPI" placeholder="UPI Code" ejs-for="UPI" autofocus required></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row" style="display:none">
+                                    <div class="col-xs-3 col-sm-3 col-md-3">
+                                        <div class="form-group ">
+                                            <label class="control-label" style="color: black;">
+                                                Patient ID Prefix
+                                            </label>
+                                            <ejs-textbox id="prefix" placeholder="Patient ID Prefix" ejs-for="Prefix"></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-3 col-sm-3 col-md-3">
+                                        <div class="form-group ">
+                                            <label class="control-label" style="color: black;">
+                                                OP Order Prefix
+                                            </label>
+                                            <ejs-textbox id="txtOPOrderPrefix" placeholder="OP Order Prefix" ejs-for="OPOrderPrefix"></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-xs-3 col-sm-3 col-md-3">
+                                        <div class="form-group ">
+                                            <label class="control-label" style="color: black;">
+                                                Due ID Prefix
+                                            </label>
+                                            <ejs-textbox id="txtDueIDPrefix" placeholder="Due ID Prefix" ejs-for="DueVoucherPrefix"></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-3 col-sm-3 col-md-3">
+                                        <div class="form-group ">
+                                            <label class="control-label" style="color: black;">
+                                                Refund ID Prefix
+                                            </label>
+                                            <ejs-textbox id="txtRefundIDPrefix" placeholder="Refund ID Prefix" ejs-for="RefundVoucherPrefix"></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-xs-3 col-sm-3 col-md-3" style="display:none">
+                                        <div class="form-group ">
+                                            <label class="control-label" style="color: black;">
+                                                IP Order Prefix
+                                            </label>
+                                            <ejs-textbox id="txtIPOrderPrefix" placeholder="IP Order Prefix" ejs-for="IPOrderPrefix"></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-3 col-sm-3 col-md-3" style="display:none">
+                                        <div class="form-group ">
+                                            <label class="control-label" style="color: black;">
+                                                IP Final Bill ID Prefix
+                                            </label>
+                                            <ejs-textbox id="txtIPFinalBillPrefix" placeholder="IP Final Bill ID Prefix" ejs-for="IPFinalBillPrefix"></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-3 col-sm-3 col-md-3" style="display:none">
+                                        <div class="form-group">
+                                            <label class="control-label" style="color: black;">
+                                                Website
+                                            </label>
+                                            <ejs-textbox id="hospitalwebsite" placeholder="Website" ejs-for="HospitalWebsite"></ejs-textbox>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+
+                                    <div class="col-xs-2 col-sm-2 col-md-2">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;">
+                                                PAN Number
+                                            </label>
+                                            <ejs-textbox id="PanNumber" placeholder="PAN Number" ejs-for="HospitalPanNo" maxlength="10" autofocus required></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-2 col-sm-2 col-md-2">
+                                        <div class="form-group">
+                                            <label class="control-label" style="color: black;">
+                                                Email
+                                            </label>
+                                            <ejs-textbox id="hospitalemail" placeholder="Email" ejs-for="HospitalEmail" change="ValidateHospitalEmail"></ejs-textbox>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required ">
+                                            <label class="control-label" style="color: black;">
+                                                Timezone
+                                            </label>
+                                            <ejs-combobox id="timezone" autofill="true" ejs-for="TimezoneSeqID" allowFiltering="true" filtering="Timezoneonfiltering"
+                                                          dataSource="@ViewBag.Timezone" placeholder="Timezone" popupHeight="230px" required>
+                                                <e-combobox-fields text="TimezoneName" value="Seqno"></e-combobox-fields>
+                                            </ejs-combobox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;">
+                                                PIN Code
+                                            </label>
+                                            <ejs-textbox id="pin" placeholder="PIN/Zip" ejs-for="Pin" required></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-3 col-sm-3 col-md-3" style="display:none">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;">
+                                                No Of Beds
+                                            </label>
+                                            <ejs-textbox id="HosNoOfBeds" placeholder="No Of Beds" ejs-for="NoOfBeds" readonly></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-3 col-sm-3 col-md-3" style="display:none">
+                                        <div class="form-group required">
+                                            <label class="control-label" style="color: black;">
+                                                Grace Time in Minutes
+                                            </label>
+                                            <ejs-textbox id="HosGraceTimne" placeholder="Grace Time in Minutes" ejs-for="GraceTime"></ejs-textbox>
+                                            <div class="help-block with-errors"></div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group">
+                                            <div id="Imghospdiv" style="display:none;">
+                                                <div class="form-group">
+                                                    <image id="Imghosp" style="width:40%;"></image>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label class="control-label" style="color: black;">
+                                                    Hospital Logo
+                                                </label>
+                                            </div>
+                                            <ejs-uploader id="FileHospital" multiple="false"
+                                                          autoUpload="false" onchange="Hospitallogoclick();" allowedExtensions=".jpg,.png,.jpeg'"></ejs-uploader>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group">
+                                            <div id="Imgotherdiv" style="display:none;">
+                                                <div class="form-group">
+                                                    <image id="Imgother" style="width:40%;"></image>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label class="control-label" style="color: black;">
+                                                    Other Logo
+                                                </label>
+                                            </div>
+                                            <ejs-uploader id="FileHospital1" multiple="false"
+                                                          autoUpload="false" onchange="Otherlogoclick();" allowedExtensions=".jpg,.png,.jpeg'"></ejs-uploader>
+                                        </div>
+                                    </div>
+                                    <div class="col-xs-4 col-sm-4 col-md-4">
+                                        <div class="form-group">
+                                            <div id="Imghospsealdiv" style="display:none;">
+                                                <div class="form-group">
+                                                    <image id="Imghospseal" style="width:40%;"></image>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label class="control-label" style="color: black;">
+                                                    Hospital Seal
+                                                </label>
+                                            </div>
+                                            <ejs-uploader id="FileHospitalSeal" multiple="false"
+                                                          autoUpload="false" onchange="HospitalSealclick();" allowedExtensions=".jpg,.png,.jpeg'"></ejs-uploader>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xs-2 col-sm-2 col-md-2">
+                                        <label style="font-family: serif; font-size: 14px;padding-left:5px; margin-top:32px" ;>Company Batch & Collection</label>
+                                    </div>
+                                    <div class="col-xs-3 col-sm-3 col-md-3">
+                                        <label style="font-family: serif; font-size: 15px;">Grouper Clinic</label>
+                                        <span style="color:red">*</span>
+                                        <select id="drpGroupClinic" asp-for="GroupId" class="form-control" onchange="BillingClinicByClinicID();"></select>
+                                        <div class="help-block with-errors"></div>
+                                    </div>
+                                    <div class="col-xs-1 col-sm-1 col-md-1" style="padding-left:5px; margin-top:32px;">                                      
+                                        <img src="~/images/Delete.png" id="deleteImg" onclick="DeleteGrouperclinic();" style="width:32px;display:none;">
+                                    </div>
+                                    <div class="col-xs-3 col-sm-3 col-md-3">
+                                        <label style="font-family: serif; font-size: 15px;">Billing Clinic</label>
+                                        <span style="color:red">*</span>
+                                        <select id="drpBillingClinic" asp-for="BillId" class="form-control" multiple></select>
+                                        <div class="help-block with-errors"></div>
+                                    </div>
+                                </div>
+
+
+                                <div class="row">
+                                      <div class="col-xs-4 col-sm-4 col-md-4">
+                                            <div class="form-group ">
+                                                <label class="control-label" style="color: black;">
+                                                    No Of OTRoom
+                                                </label>
+                                            <ejs-textbox id="NoOfOTRoom" placeholder="No of OTRoom" ejs-for="NoOfOTRoom" readonly></ejs-textbox>
+                                                <div class="help-block with-errors"></div>
+                                            </div>
+                                      </div>
+                                </div>
+
+
+
+                              
+
+                                <div class="row">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        <div class="col-xs-6 col-sm-6 col-md-6">
+                                            <div class="form-group">
+                                                <button type="submit" id="btnhospital" style="background-color:blue;" class="btn btn-info Save">
+                                                    Update
+                                                </button>
+                                                <button type="button" id="btnhosCancel" style="background-color:blue;" onclick="CancelClick();"
+                                                        class="btn btn-info">
+                                                    Cancel
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row" style="display:none;">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        <div class="form-group">
+                                            <ejs-grid id="GridMainmenu" width="98%" style="padding:0px 20px;" dataSource="ViewBag.HospitalDetails"
+                                                      allowPaging="true" toolbar="@(new List<string>() { "Search"})" rowSelected="rowSelected">
+                                                <e-grid-searchsettings fields="@(new string[] { "HospitalID","HospitalName","HospitalAddress","City",
+                                                                         "Country","HospitalMobileNo"})"
+                                                                       operator="contains" ignoreCase="true"></e-grid-searchsettings>
+                                                <e-grid-selectionsettings type="Single"></e-grid-selectionsettings>
+                                                <e-grid-pagesettings pageSize="5" pageCount="10"></e-grid-pagesettings>
+                                                <e-grid-columns>
+                                                    <e-grid-column field="HospitalID" headerText="SNO"></e-grid-column>
+                                                    <e-grid-column field="HospitalName" headerText="Hospital Name"></e-grid-column>
+                                                    <e-grid-column field="HospitalAddress" headerText="Hospital Address"></e-grid-column>
+                                                    <e-grid-column field="City" headerText="City"></e-grid-column>
+                                                    <e-grid-column field="Country" headerText="Country"></e-grid-column>
+                                                    <e-grid-column field="Bankname" headerText="Bank name"></e-grid-column>  @*@*add new ticket no 245*@
+                                                    <e-grid-column field="AccountName" headerText="AccountName"></e-grid-column>  @*@*add new ticket no 245*@
+                                                    <e-grid-column field="AccountNumber" headerText="AccountNumber"></e-grid-column>  @*@*add new ticket no 245*@
+                                                    <e-grid-column field="IFSC" headerText="IFSC"></e-grid-column>  @*@*add new ticket no 245*@
+                                                    <e-grid-column field="Swift" headerText="Swift"></e-grid-column>  @*@*add new ticket no 245*@
+                                                    <e-grid-column field="UPI" headerText="UPI"></e-grid-column>  @*@*add new ticket no 245*@
+                                                    <e-grid-column field="PanNumber" headerText="PanNumber"></e-grid-column>  @*@*add new ticket no 245*@
+                                                    <e-grid-column field="State" headerText="State"></e-grid-column>  @*add new ticket no 245*@
+                                                    <e-grid-column field="HospitalMobileNo" headerText="Mobile"></e-grid-column>
+                                                    <e-grid-column visible="false" field="HospitalAddress1" headerText="Address1"></e-grid-column>
+                                                    <e-grid-column visible="false" field="HospitalAddress2" headerText="Address2"></e-grid-column>
+                                                    <e-grid-column visible="false" field="HospitalLandlineNo" headerText="Landline"></e-grid-column>
+                                                    <e-grid-column visible="false" field="HospitalLandlineNo1" headerText="Landline1"></e-grid-column>
+
+
+                                                    <e-grid-column visible="false" field="NoOfOTRoom" headerText="NoOfOTRoom"></e-grid-column>
+
+
+                                                    <e-grid-column visible="false" field="Pin" headerText="Pin"></e-grid-column>
+                                                    <e-grid-column visible="false" field="HospitalLogo" headerText="Hospital Logo"></e-grid-column>
+                                                    <e-grid-column visible="false" field="OtherLogo" headerText="Other Logo"></e-grid-column>
+                                                    <e-grid-column visible="false" field="Cityid" headerText="City Id"></e-grid-column>
+                                                    <e-grid-column visible="false" field="Countryid" headerText="Country Id"></e-grid-column>
+                                                    <e-grid-column visible="false" field="Stateid" headerText="State Id"></e-grid-column> @**add new ticket no 245*@
+                                                </e-grid-columns>
+                                            </ejs-grid>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+
+
+

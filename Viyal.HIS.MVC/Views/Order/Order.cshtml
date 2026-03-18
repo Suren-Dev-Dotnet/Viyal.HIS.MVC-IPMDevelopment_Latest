@@ -1,0 +1,1109 @@
+﻿@{
+    ViewData["Title"] = "Order";
+}
+@using Syncfusion.EJ2.Navigations;
+<link href="~/AutoComplete/jquery-ui_1.11.4.css" rel="stylesheet" />
+<script src="~/AutoComplete/jquery-1.10.2.js"></script>
+<script src="~/AutoComplete/jquery-ui_1.11.4.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://getbootstrap.com/docs/5.3/assets/css/docs.css" rel="stylesheet">
+<style type="text/css">
+    * {
+        font-family: 'Inter', sans-serif;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    img {
+        width: 32px;
+    }
+    th {
+        vertical-align: top;
+        text-align: left;
+    }
+    td {
+        text-align: left;
+        color: #787979 !important;
+    }
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+    .searchCard {
+        padding: 10px;
+    }
+    .nav-link.active {
+        color: #498dcb !important;
+    }
+    .form-control {
+        border-radius: 8px;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    .hoverEffect {
+        -webkit-transition: color 2s;
+        transition: color .3s ease-in-out, box-shadow .3s ease-in-out;
+        color: #787979;
+        box-shadow: inset 0 0 0 0 #498dcb;
+    }
+        .hoverEffect:hover {
+            color: white !important;
+            box-shadow: inset 100px 100px 0 0 #498dcb;
+        }
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+        width: 100%;
+    }
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+</style>
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+</script>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        Statusbind();
+        ClinicBind();
+        IPStatusbind();
+        IPClinicBind();
+        GetFeaturesByRole();
+        //BindOrdertable();
+        Bindspeciality();
+        Binddepartment();
+        BindIPspeciality();
+        BindIPdepartment();
+    });
+    function GetFeaturesByRole() {
+        var groupName = "Order";
+        var OrderFeatures = new Array();
+        $.ajax({
+            url: rootUrl + "/api/UserRoleApi/GetFeaturesByFeatureGroupName?FeatureGroupName=" + groupName + "",
+            type: 'GET',
+            contentType: "application/json",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    for (var fea = 0; fea < response.length; fea++) {
+                        var FeatureId = response[fea].FeatureId;
+                        var FeatureName = response[fea].FeatureName;
+                        var FeatureGroupName = response[fea].FeatureGroupName;
+                        OrderFeatures[fea] = FeatureName;
+                    }
+                    sessionStorage.setItem("OrderFeaturesArray", JSON.stringify(OrderFeatures));
+                };
+            }
+        });
+    }
+    function OnkeyorderSearch() {
+        $('#hfCurrentPageIndex').val("1");
+        BindOrdertable();
+    }
+    function OPorderOnPageSzieChage() {
+        BindOrdertable();
+    }
+    function BindOrdertable() {
+        try {
+            //var r = document.getElementById("drprowcount");
+            // var RowCount = r.options[r.selectedIndex].text;
+            var s = document.getElementById("drpstatus");
+            var StatusID = s.options[s.selectedIndex].value;
+            var txtsearch = document.getElementById("txtordersearch").value;
+            var ClinicId = $("#drpOrderClinic").val();
+            var s = document.getElementById("drpspeciality");
+            var Speciality = s.options[s.selectedIndex].value;
+            var s = document.getElementById("drpdepartment");
+            var Department = s.options[s.selectedIndex].value;
+            var PatType = "OP";
+            var pageIndex = 1;
+            var pageSize = parseInt($('#ddlOPorderPageSize').val());
+            if ($('#hfCurrentPageIndex').val() !== "")
+                pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            //var RecordCount=$("#").val();
+            var tData = getValues("/Order/GetTodayPatients?ClinicId=" + ClinicId + "&Search=" + txtsearch + "&StatusID=" + StatusID + "&Speciality=" + Speciality + "&Department=" + Department + "&PatType=" + PatType + "&pageIndex=" + pageIndex + "&pageSize=" + pageSize);
+            BindOrderList(tData);
+        }
+        catch (e) {
+        }
+    }
+    function BindOrderList(tData) {
+        try {
+            var html = "";
+            var GenderImageUrl = "";
+            var OrderFeatures = JSON.parse(sessionStorage.getItem("OrderFeaturesArray"));
+            var ShowRelationName = OrderFeatures.includes("Show Relation Name");
+            var ShowCompanyName = OrderFeatures.includes("Show Company Name");
+            var TotalPageCount = 0;
+            var TotalRecordCount = 0;
+            var pageIndex = 1;
+            if ($('#hfCurrentPageIndex').val() !== "")
+                pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            var pageSize = parseInt($('#ddlOPorderPageSize').val());
+            var SNO = 0;
+            if (tData != null && tData != '') {
+                $('#tblorder tbody').empty();                
+                for (var i = 0; i < tData.length; i++) {
+                    var SNO = tData[i].SNO;
+                    //SNO++;
+                    var PatSeqID = tData[i].PatSeqID;
+                    var PatientID = tData[i].PatientID;
+                    var FirstName = tData[i].FirstName;
+                    var SecondName = tData[i].SecondName;
+                    var PatientName = tData[i].PatientName;
+                    var Gender = tData[i].Gender;
+                    var DoctorName = tData[i].DoctorName;
+                    var Status = tData[i].Status;
+                    var VisitID = tData[i].VisitID;
+                    var DoctorID = tData[i].DoctorID;
+                    var DueAmt = tData[i].DueAmt;
+                    var PatientType = tData[i].PatientType;
+                    var MobileNumber = tData[i].MobileNumber;
+                    var PatientTypeName = tData[i].PatientTypeName;
+                    var StatusName = tData[i].StatusName;
+                    var OrderID = tData[i].OrderID;
+                    var PatType = tData[i].PatType;
+                    var RefferdById = tData[i].RefferdById;
+                    var GroupId = tData[i].GroupId;
+                    var GroupName = tData[i].GroupName;
+                    var RELATION_NAME = tData[i].RELATION_NAME;
+                    var Age = tData[i].Age;
+                    TotalPageCount = tData[0].TotalPageCount;
+                    TotalRecordCount = tData[0].TotalRecordCount;
+                    if (Gender == 'Male')
+                        GenderImageUrl = "/images/MALE.png";
+                    else if (Gender == 'Female')
+                        GenderImageUrl = "/images/FEMALE.png";
+                    else if (Gender == 'Transgender')
+                        GenderImageUrl = "/images/OTHERS.png";
+                    if (PatType == "OP") {
+                        html += "<tr onclick='SelectedBillNo(this)' style='cursor: pointer;'>";
+                    }
+                    else if (PatType == "IP") {
+                        html += "<tr onclick='SelectedBillNo(this)' style='cursor: pointer;' >";
+                    }
+                    html += "<td >" + SNO + "</td>"; //0
+                    html += " <td >" + PatientID + "</td>"; //1
+                    //html += "<td>" + FirstName + " " + SecondName+"</td>"; //2
+                    html += "<td>" + PatientName + "</td>"; //2
+                    html += "<td ><img src=" + GenderImageUrl + " title=" + Gender + "></td>"; //3
+                    html += "<td style='display:none;'>" + SNO + "</td>"; //4
+                    html += "<td>" + Age + "</td>"; //5
+                    html += "<td>" + MobileNumber + "</td>"; //6
+                    if (ShowRelationName) {
+                        $("#thRelation").prop('hidden', false);
+                        html += "<td>" + RELATION_NAME + "</td>"; //7
+                    }
+                    else {
+                        $("#thRelation").prop('hidden', true);
+                        html += "<td style='display:none;'>" + RELATION_NAME + "</td>"; //7
+                    }
+                    if (ShowCompanyName) {
+                        html += "<td style='display:none;'><img src=" + PatientType + " title=" + PatientTypeName + "></td>"; //8
+                        if (PatientTypeName != "Self")
+                            html += "<td>" + GroupName + "</td>"; //9
+                        else
+                            html += "<td>SELF</td>"; //9
+                        // document.getElementById("thPatType").style.width = "12%";
+                    }
+                    else {
+                        html += "<td><img src=" + PatientType + " title=" + PatientTypeName + "></td>"; //8
+                        html += "<td style='display:none;'>" + GroupName + "</td>"; //9
+                        // document.getElementById("thPatType").style.width = "3%";
+                    }
+                    html += "<td>" + DoctorName + "</td>"; //10
+                    html += "<td style='display:none;'>" + DueAmt + "</td>"; //11
+                    html += "<td style='display:none;'>" + PatType + "</td>"; //12
+                    html += "<td><img src=" + Status + " title=" + StatusName + "></td>"; //13
+                    html += "<td style='display:none;'>" + DoctorID + "</td>"; //14
+                    html += "<td style='display:none;'>" + VisitID + "</td>"; //15
+                    html += "<td style='display:none;'>" + PatSeqID + "</td>"; //16
+                    html += "<td style='display:none;'>" + OrderID + "</td>"; //17
+                    html += "<td style='display:none;'>" + Gender + "</td>"; //18
+                    html += "<td style='display:none;'>" + RefferdById + "</td>"; //19
+                    html += "<td style='display:none;'>" + GroupId + "</td>"; //20
+                    html += "</tr>";
+                }
+            }
+            else if (tData == '' || tData == null) {
+                $('#tblorder tbody').empty();
+                html += "<tr >";
+                html += "<td  colspan='12' style='text-align:center;'>No Records Found</td>";
+                html += "</tr>";
+            }
+            $('#tblorder tbody').html(html);
+            $("#tblOPorderPagenation tbody").empty();
+            $("#tblOPorderPagenation tbody").append(pageHtml);
+            var pageHtml = "";
+            pageHtml += "<tr>";
+            pageHtml += "<td style='border: none;width:1%'><img src='" + rootUrl + "/Images/Chevron-Arrow-Left--Streamline-Plump.png'  onclick='return PreviousClick()' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+            pageHtml += "<td style='border: none;width:5%;' ><input class='form-control' style='width: 100%;margin:0px;' value=" + pageIndex + "  type=\"Text\" onchange='PagerClick(this)' onkeypress='return isNumberKey(event)'/></td>";
+            pageHtml += "<td style='border: none;width:4%;'> of " + TotalPageCount + "</td>";
+            pageHtml += "<td style='border: none;width:15%'><img src='" + rootUrl + "/Images/Chevron-Arrow-Right--Streamline-Plump.png'  onclick='return NextClick(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+            pageHtml += "<td style='display:none;'>" + TotalPageCount + "</td>";
+            pageHtml += "</tr>";
+            $("#tblOPorderPagenation tbody").append(pageHtml);
+        }
+        catch (e) {
+        }
+    }
+    function PagerClick(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var pagenum = 1;
+        var LastPage = parseInt(row.cells[4].innerHTML);
+        if (row.cells[1].getElementsByTagName("input")[0].value != "") {
+            pagenum = parseInt(row.cells[1].getElementsByTagName("input")[0].value);
+            if (pagenum <= LastPage) {
+                document.getElementById("hfCurrentPageIndex").value = pagenum;
+                BindOrdertable();
+            }
+            else {
+                document.getElementById("hfCurrentPageIndex").value = LastPage;
+                BindOrdertable();
+            }
+        }
+    }
+    function PreviousClick() {
+        var pageIndex = 1;
+        if ($('#hfCurrentPageIndex').val() !== "") {
+            pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            if (pageIndex > 1) {
+                pageIndex = parseInt($('#hfCurrentPageIndex').val()) - 1;
+                document.getElementById("hfCurrentPageIndex").value = pageIndex;
+            }
+            BindOrdertable();
+        }
+        else {
+            document.getElementById("hfCurrentPageIndex").value = pageIndex;
+            BindOrdertable();
+        }
+    }
+    function NextClick(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var LastPage = parseInt(row.cells[4].innerHTML);
+        var pageIndex = 2;
+        if ($('#hfCurrentPageIndex').val() !== "")
+            pageIndex = parseInt($('#hfCurrentPageIndex').val());
+        else
+            document.getElementById("hfCurrentPageIndex").value = 1;
+        if (pageIndex <= LastPage) {
+            pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            if (pageIndex != LastPage)
+                pageIndex = parseInt($('#hfCurrentPageIndex').val()) + 1;
+            document.getElementById("hfCurrentPageIndex").value = pageIndex;
+            BindOrdertable();
+        }
+        else {
+            document.getElementById("hfCurrentPageIndex").value = LastPage;
+            BindOrdertable();
+        }
+    }
+    function Statusbind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/OrderApi/GetOrderStatus",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpstatus").empty();
+                    $.each(data, function (key, value) {
+                        $("#drpstatus").append($("<option></option>").val(value.SeqID).html(value.StatusName));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }    
+    function Bindspeciality() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/OrderApi/GetSpecialityStatus",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpspeciality").empty();
+                    $("#drpspeciality").append($("<option value='0'>All</option>"));
+                    $.each(data, function (key, value) {                        
+                        $("#drpspeciality").append($("<option></option>").val(value.SpecialityID).html(value.Speciality_Name));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }   
+    function BindIPspeciality() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/OrderApi/GetSpecialityStatus",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpIPspeciality").empty();
+                    $("#drpIPspeciality").append($("<option value='0'>All</option>"));
+                    $.each(data, function (key, value) {
+                        $("#drpIPspeciality").append($("<option></option>").val(value.SpecialityID).html(value.Speciality_Name));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function Binddepartment() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/OrderApi/GetDepartmentByHospitalID",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpdepartment").empty();
+                    $("#drpdepartment").append($("<option value='0'>All</option>"));
+                    $.each(data, function (key, value) {                        
+                        $("#drpdepartment").append($("<option></option>").val(value.DeptSeqID).html(value.DepartmentName));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function BindIPdepartment() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/OrderApi/GetDepartmentByHospitalID",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpIPdepartment").empty();
+                    $("#drpIPdepartment").append($("<option value='0'>All</option>"));
+                    $.each(data, function (key, value) {
+                        $("#drpIPdepartment").append($("<option></option>").val(value.DeptSeqID).html(value.DepartmentName));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function ClinicBind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/OrderApi/GetClinicByHospitalID",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpOrderClinic").empty();
+                    $.each(data, function (key, value) {
+                        $("#drpOrderClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+                    });
+                    GetPinClinic();
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+    function StatusChange() {
+        try {
+            var e = document.getElementById("drpstatus");
+            var StatusID = e.options[e.selectedIndex].value;
+            var ClinicId = $("#drpOrderClinic").val();
+            var tData = getValues("/Order/GetTodayPatientsByStatus?StatusID=" + StatusID + "&ClinicId=" + ClinicId);
+            BindOrderList(tData);
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function RowCountChange() {
+        try {
+            var e = document.getElementById("drprowcount");
+            var RowCount = e.options[e.selectedIndex].text;
+            var ClinicId = $("#drpOrderClinic").val();
+            var tData = getValues("/Order/GetTodayPatientsByRowCount?RowCount=" + RowCount + "&ClinicId=" + ClinicId);
+            BindOrderList(tData);
+        }
+        catch (e) {
+        }
+    }
+    function TableSearch() {
+        try {
+            //var $rows = $('#tblorder tr');
+            //$('#txtordersearch').keyup(function () {
+            //    var val = $.trim($(this).val()).replace(/ +/g, ' ').toLowerCase();
+            //    $rows.show().filter(function () {
+            //        var text = $(this).text().replace(/\s+/g, ' ').toLowerCase();
+            //        return !~text.indexOf(val);
+            //    }).hide();
+            //});
+            var txtsearch = document.getElementById("txtordersearch").value;
+            var ClinicId = $("#drpOrderClinic").val();
+            var tData = getValues("/Order/GetTodayPatientsBySearch?Search=" + txtsearch + "&ClinicId=" + ClinicId);
+            BindOrderList(tData);
+        }
+        catch (e) {
+        }
+    }
+    function SelectedBillNo(SelectedRow) {
+        sessionStorage.setItem("PatientID", SelectedRow.cells[1].innerHTML);
+        sessionStorage.setItem("FirstName", SelectedRow.cells[2].innerHTML);
+        sessionStorage.setItem("Gender", SelectedRow.cells[18].innerHTML);
+        sessionStorage.setItem("Age", SelectedRow.cells[5].innerHTML);
+        sessionStorage.setItem("MobileNumber", SelectedRow.cells[6].innerHTML);
+        sessionStorage.setItem("DoctorID", SelectedRow.cells[14].innerHTML);
+        sessionStorage.setItem("VisitID", SelectedRow.cells[15].innerHTML);
+        sessionStorage.setItem("OrderID", SelectedRow.cells[17].innerHTML);
+        sessionStorage.setItem("ReferredById", SelectedRow.cells[19].innerHTML);
+        var PatientType = SelectedRow.cells[12].innerHTML;
+        if (PatientType === "IP")
+            openIPOrderEntry();
+        else {
+            sessionStorage.setItem("GroupId", SelectedRow.cells[20].innerHTML);
+            openOrderEntry();
+        }
+    }
+    function GetPinClinic() {
+        try {
+            $.ajax({
+                url: rootUrl + "/api/OrderApi/GetClinicPin",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    if (response.length > 0) {
+                        var ClinicId = response[0].ClinicId;
+                        $("#drpOrderClinic").val(ClinicId);
+                    }
+                    BindOrdertable();
+                }
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function ClinicPinclick() {
+        try {
+            var ClinicId = $("#drpOrderClinic").val();
+            $.ajax({
+                url: rootUrl + "/api/OrderApi/CreateOrUpdateClinicPin",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                data: {
+                    ClinicId: ClinicId
+                },
+                success: function (response) {
+                    if (response) {
+                        alert('Clinic Pinned Successfully.');
+                    }
+                },
+            });
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function openOrderEntry() {
+        var url = '@Url.Action("Orders", "Order")';
+        window.location.href = url;
+        win.focus();
+    }
+    function openIPOrderEntry() {
+        var url = '@Url.Action("IPorder", "IPOrder")';
+        window.location.href = url;
+        win.focus();
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+    function OnkeyIPorderSearch(){
+        $('#hfIPorderCurrentPageIndex').val("1");
+        BindIPOrdertable();
+    }
+    function IPorderOnPageSizeChage() {
+        BindIPOrdertable();
+    }
+    function BindIPOrdertable() {
+        try {
+            // var r = document.getElementById("drpIProwcount");
+            // var RowCount = r.options[r.selectedIndex].text;
+            var s = document.getElementById("drpIPstatus");
+            var StatusID = s.options[s.selectedIndex].value;
+            var txtsearch = document.getElementById("txtIPordersearch").value;
+            var ClinicId = $("#drpIPOrderClinic").val();
+            var s = document.getElementById("drpIPspeciality");
+            var Speciality = s.options[s.selectedIndex].value;
+            var s = document.getElementById("drpIPdepartment");
+            var Department = s.options[s.selectedIndex].value;
+            var PatType = "IP";
+            var pageIndex = 1;
+            var pageSize = parseInt($('#ddlIPorderPageSize').val());
+            if ($('#hfIPorderCurrentPageIndex').val() !== "")
+                pageIndex = parseInt($('#hfIPorderCurrentPageIndex').val());
+            //var RecordCount=$("#").val();
+            var tData = getValues("/Order/GetTodayPatients?ClinicId=" + ClinicId + "&Search=" + txtsearch + "&StatusID=" + StatusID + "&PatType=" + PatType
+                + "&Speciality=" + Speciality + "&Department=" + Department  + "&pageIndex=" + pageIndex + "&pageSize=" + pageSize
+            );
+            BindIPOrderList(tData);
+        }
+        catch (e) {
+        }
+    }
+    function BindIPOrderList(tData) {
+        try {
+            var html = "";
+            var GenderImageUrl = "";
+            var OrderFeatures = JSON.parse(sessionStorage.getItem("OrderFeaturesArray"));
+            var ShowRelationName = OrderFeatures.includes("Show Relation Name");
+            var ShowCompanyName = OrderFeatures.includes("Show Company Name");
+            var TotalPageCount = 0;
+            var TotalRecordCount = 0;
+            var pageIndex = 1;
+            var pageSize = parseInt($('#ddlIPorderPageSize').val());
+            if ($('#hfIPorderCurrentPageIndex').val() !== "")
+                pageIndex = parseInt($('#hfIPorderCurrentPageIndex').val());
+            if (tData != null && tData != '') {
+                $('#tblIPorder tbody').empty();
+                for (var i = 0; i < tData.length; i++) {
+                    var SNO = tData[i].SNO;
+                    var PatSeqID = tData[i].PatSeqID;
+                    var PatientID = tData[i].PatientID;
+                    var FirstName = tData[i].FirstName;
+                    var SecondName = tData[i].SecondName;
+                    var PatientName = tData[i].PatientName;
+                    var Gender = tData[i].Gender;
+                    var DoctorName = tData[i].DoctorName;
+                    var Status = tData[i].Status;
+                    var VisitID = tData[i].VisitID;
+                    var DoctorID = tData[i].DoctorID;
+                    var DueAmt = tData[i].DueAmt;
+                    var PatientType = tData[i].PatientType;
+                    var MobileNumber = tData[i].MobileNumber;
+                    var PatientTypeName = tData[i].PatientTypeName;
+                    var StatusName = tData[i].StatusName;
+                    var OrderID = tData[i].OrderID;
+                    var PatType = tData[i].PatType;
+                    var RefferdById = tData[i].RefferdById;
+                    var RELATION_NAME = tData[i].RELATION_NAME;
+                    var Age = tData[i].Age;
+                    var GroupName = tData[i].GroupName;
+                    var OrderFeatures = JSON.parse(sessionStorage.getItem("OrderFeaturesArray"));
+                    TotalPageCount = tData[0].TotalPageCount;
+                    TotalRecordCount = tData[0].TotalRecordCount;
+                    if (Gender == 'Male')
+                        GenderImageUrl = "/images/MALE.png";
+                    else if (Gender == 'Female')
+                        GenderImageUrl = "/images/FEMALE.png";
+                    else if (Gender == 'Transgender')
+                        GenderImageUrl = "/images/OTHERS.png";
+                    if (PatType == "OP") {
+                        html += "<tr onclick='SelectedBillNo(this)' style='cursor:pointer;'>";
+                    }
+                    else if (PatType == "IP") {
+                        html += "<tr  onclick='SelectedBillNo(this)' style='cursor:pointer;'>";
+                    }
+                    //html += "<tr class='head1' onclick='SelectedBillNo(this)'>";
+                    html += "<td>" + SNO + "</td>"; //0
+                    html += " <td>" + PatientID + "</td>"; //1
+                    html += "<td>" + PatientName + "</td>"; //2
+                    //html += "<td>" + FirstName + " " + SecondName + "</td>"; //2
+                    html += "<td><img src=" + GenderImageUrl + " title=" + Gender + "></td>"; //3
+                    html += "<td style='display:none;'>" + SNO + "</td>"; //4
+                    html += "<td>" + Age + "</td>"; //5
+                    html += "<td>" + MobileNumber + "</td>"; //6
+                    if (ShowRelationName) {
+                        $("#thIPRelation").prop('hidden', false);
+                        html += "<td>" + RELATION_NAME + "</td>"; //7
+                    }
+                    else {
+                        $("#thIPRelation").prop('hidden', true);
+                        html += "<td style='display:none;'>" + RELATION_NAME + "</td>"; //7
+                    }
+                    if (ShowCompanyName) {
+                        html += "<td style='display:none;'><img src=" + PatientType + " title=" + PatientTypeName + "></td>"; //8
+                        if (PatientTypeName != "Self")
+                            html += "<td>" + GroupName + "</td>"; //9
+                        else
+                            html += "<td>SELF</td>"; //9
+                        // document.getElementById("thIPPatType").style.width = "12%";
+                    }
+                    else {
+                        html += "<td style='text-align:center'><img src=" + PatientType + " title=" + PatientTypeName + "></td>"; //8
+                        html += "<td style='display:none;'>" + GroupName + "</td>"; //9
+                        // document.getElementById("thIPPatType").style.width = "3%";
+                    }
+                    html += "<td>" + DoctorName + "</td>"; //10
+                    html += "<td style='display:none;'>" + DueAmt + "</td>"; //11
+                    html += "<td style='display:none;'>" + PatType + "</td>"; //12
+                    html += "<td><img src=" + Status + " title=" + StatusName + "></td>"; //13
+                    html += "<td style='display:none;'>" + DoctorID + "</td>"; //14
+                    html += "<td style='display:none;'>" + VisitID + "</td>"; //15
+                    html += "<td style='display:none;'>" + PatSeqID + "</td>"; //16
+                    html += "<td style='display:none;'>" + OrderID + "</td>"; //17
+                    html += "<td style='display:none;'>" + Gender + "</td>"; //18
+                    html += "<td style='display:none;'>" + RefferdById + "</td>"; //19
+                    html += "</tr>";
+                }
+            }
+            else if (tData == '' || tData == null) {
+                $('#tblIPorder tbody').empty();
+                html += "<tr >";
+                html += "<td style='text-align:center;' colspan='12'>No Records Found</td>";
+                html += "</tr>";
+            }
+            $('#tblIPorder tbody').html(html);
+            $("#tblIPorderPagenation tbody").empty();
+            var pageHtml = "";
+            pageHtml += "<tr>";
+            pageHtml += "<td style='border: none;width:1%'><img src='" + rootUrl + "/Images/Chevron-Arrow-Left--Streamline-Plump.png'  onclick='return PreviousClickIPorder()' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+            pageHtml += "<td style='border: none; width:5%' ><input class='form-control' style='width: 100%;margin: 2px;' value=" + pageIndex + "  type=\"Text\" onchange='PageClickIPorder(this)' onkeypress='return isNumberKey(event)'/></td>";
+            pageHtml += "<td style='border: none; width:3%'>of " + TotalPageCount + "</td>";
+            pageHtml += "<td style='border: none; width:15%'><img src='" + rootUrl + "/Images/Chevron-Arrow-Right--Streamline-Plump.png'  onclick='return NextClickIPorder(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+            pageHtml += "<td style='display:none;'>" + TotalPageCount + "</td>";
+            pageHtml += "</tr>";
+            $("#tblIPorderPagenation tbody").append(pageHtml);
+        }
+        catch (e) {
+        }
+    }
+    function PreviousClickIPorder() {
+        var pageIndex = 1;
+        if ($('#hfIPorderCurrentPageIndex').val() !== "") {
+            pageIndex = parseInt($('#hfIPorderCurrentPageIndex').val());
+            if (pageIndex > 1) {
+                pageIndex = parseInt($('#hfIPorderCurrentPageIndex').val()) - 1;
+                document.getElementById("hfIPorderCurrentPageIndex").value = pageIndex;
+            }
+            BindIPOrdertable();
+        }
+        else {
+            document.getElementById("hfIPorderCurrentPageIndex").value = pageIndex;
+            BindIPOrdertable();
+        }
+    }
+    function PageClickIPorder(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var pagenum = 1;
+        var LastPage = parseInt(row.cells[4].innerHTML);
+        if (row.cells[1].getElementsByTagName("input")[0].value != "") {
+            pagenum = parseInt(row.cells[1].getElementsByTagName("input")[0].value);
+            if (pagenum <= LastPage) {
+                document.getElementById("hfIPorderCurrentPageIndex").value = pagenum;
+                BindIPOrdertable();
+            }
+            else {
+                document.getElementById("hfIPorderCurrentPageIndex").value = LastPage;
+                BindIPOrdertable();
+            }
+        }
+    }
+    function NextClickIPorder(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var LastPage = parseInt(row.cells[4].innerHTML);
+        var pageIndex = 2;
+        if ($('#hfIPorderCurrentPageIndex').val() !== "")
+            pageIndex = parseInt($('#hfIPorderCurrentPageIndex').val());
+        else
+            document.getElementById("hfIPorderCurrentPageIndex").value = 1;
+        if (pageIndex <= LastPage) {
+            pageIndex = parseInt($('#hfIPorderCurrentPageIndex').val());
+            if (pageIndex != LastPage)
+                pageIndex = parseInt($('#hfIPorderCurrentPageIndex').val()) + 1;
+            document.getElementById("hfIPorderCurrentPageIndex").value = pageIndex;
+            BindIPOrdertable();
+        }
+        else {
+            document.getElementById("hfIPorderCurrentPageIndex").value = LastPage;
+            BindIPOrdertable();
+        }
+    }
+    function IPClinicBind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/OrderApi/GetClinicByHospitalID",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpIPOrderClinic").empty();
+                    $.each(data, function (key, value) {
+                        $("#drpIPOrderClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+                    });
+                    GetIPPinClinic();
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+    function GetIPPinClinic() {
+        try {
+            $.ajax({
+                url: rootUrl + "/api/OrderApi/GetClinicPin",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    if (response.length > 0) {
+                        var ClinicId = response[0].ClinicId;
+                        $("#drpIPOrderClinic").val(ClinicId);
+                    }
+                    BindIPOrdertable();
+                }
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function IPStatusbind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/OrderApi/GetOrderStatus",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpIPstatus").empty();
+                    $.each(data, function (key, value) {
+                        $("#drpIPstatus").append($("<option></option>").val(value.SeqID).html(value.StatusName));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+            return false;
+        return true;
+    }
+</script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header card-style">
+                <h3 class="card-title">Patient Order</h3>
+                <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <ul class="nav  nav-tabs " id="custom-tabs-one-tab" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active aLink hoverEffect" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabopOrder" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">OP ORDER</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link aLink hoverEffect" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabipOrder" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">IP ORDER</a>
+                    </li>
+                </ul>
+                <br />
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="tabopOrder">
+                        <div class="shadow-lg p-3 mb-4 bg-body rounded">
+                            <div class="d-flex searchCard align-items-center">
+                                <div class="col-2">
+                                    <input type="text" placeholder="Search" id="txtordersearch" onkeyup="OnkeyorderSearch();"
+                                           class="form-control" />
+                                </div>
+                                <div class="col-2">
+                                    <div class="d-flex align-items-center">
+                                        <div class="col-3">
+                                            <label>Status:</label>
+                                        </div>
+                                        <div class="col-7 ">
+                                            <select class="form-select " id="drpstatus" onchange="OnkeyorderSearch();" title="Status">
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="col-4">
+                                            <label>Department:</label>
+                                        </div>
+                                        <div class="col-7 ">
+                                            <select class="form-select " id="drpdepartment" onchange="OnkeyorderSearch();" title="Department">
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="col-4">
+                                            <label>Speciality:</label>
+                                        </div>
+                                        <div class="col-7 ">
+                                            <select class="form-select " id="drpspeciality" onchange="OnkeyorderSearch();" title="Speciality">
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>                                
+                            </div>
+                        </div>
+                        <div class="shadow-lg p-3 mb-4 bg-body rounded cardtable">
+                            <div class=" table-responsive table-wrap">
+                                <table id="tblorder" class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>UHID</th>
+                                            <th>Patient Name</th>
+                                            <th>Gender</th>
+                                            <th>Age</th>
+                                            <th style=" display: none;">T No</th>
+                                            <th>Mobile No</th>
+                                            <th id="thRelation">Relation</th>
+                                            <th id="thPatType">Type</th>
+                                            <th>Doctor</th>
+                                            <th style="display:none;"> Due</th>
+                                            <th style="display:none;">Pat Type</th>
+                                            <th>Status</th>
+                                            <th style="display:none;">DoctorID</th>
+                                            <th style="display:none;">VisitID</th>
+                                            <th style="display:none;">PatseqID</th>
+                                            <th style="display:none;">OrderID</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-row align-items-center justify-content-start">
+                            <div class="d-flex align-items-center mr-4">
+                                <div style="width:100%;">Rows per page</div>
+                                <select class="form-select" id="ddlOPorderPageSize" onchange="OPorderOnPageSzieChage();" style="width:50%;margin-left:10px;">
+                                    <option value="10">10</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
+                                    <option value="500">500</option>
+                                </select>
+                            </div>
+                            <div>
+                                <table id="tblOPorderPagenation" style="cursor:pointer;">
+                                    <tbody></tbody>
+                                </table>
+                                <input type="hidden" id="hfCurrentPageIndex" name="OPordercurrentPageIndex" class="form-control" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="tabipOrder">
+                        <div class="shadow-lg p-3 mb-4 bg-body rounded">
+                            <div class="d-flex searchCard align-items-center">
+                                <div class="col-2">
+                                    <input type="text" placeholder="Search" id="txtIPordersearch" onkeyup="OnkeyIPorderSearch();"
+                                           class="form-control" />
+                                </div>
+                                <div class="col-2">
+                                    <div class="d-flex align-items-center">
+                                        <div class="col-3">
+                                            <label>Status:</label>
+                                        </div>
+                                        <div class="col-9">
+                                            <select id="drpIPstatus" onchange="OnkeyIPorderSearch();" class="form-select">
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="col-4">
+                                            <label>Department:</label>
+                                        </div>
+                                        <div class="col-7 ">
+                                            <select class="form-select " id="drpIPdepartment" onchange="OnkeyIPorderSearch();" title="Department">
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="col-4">
+                                            <label>Speciality:</label>
+                                        </div>
+                                        <div class="col-7 ">
+                                            <select class="form-select " id="drpIPspeciality" onchange="OnkeyIPorderSearch();" title="Speciality">
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="shadow-lg p-3 mb-4 bg-body rounded">
+                            <div class="table-responsive table-wrap">
+                                <table id="tblIPorder" class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>UHID</th>
+                                            <th>Patient Name</th>
+                                            <th>Gender</th>
+                                            <th>Age</th>
+                                            <th style=" display: none;">T No</th>
+                                            <th>Mobile No</th>
+                                            <th id="thIPRelation">Relation</th>
+                                            <th id="thIPPatType">Type</th>
+                                            <th>Doctor</th>
+                                            <th style="display:none;"> Due</th>
+                                            <th style="display:none;">Pat Type</th>
+                                            <th>Status</th>
+                                            <th style="display:none;">DoctorID</th>
+                                            <th style="display:none;">VisitID</th>
+                                            <th style="display:none;">PatseqID</th>
+                                            <th style="display:none;">OrderID</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <br />
+                        <div class="d-flex flex-row align-items-center justify-content-start">
+                            <div class="d-flex align-items-center mr-4">
+                                <div style="width:100%;">Rows per page</div>
+                                <select class="form-select" id="ddlIPorderPageSize" onchange="IPorderOnPageSizeChage();" style="width:50%;margin-left:10px;">
+                                    <option value="10">10</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
+                                    <option value="500">500</option>
+                                </select>
+                            </div>
+                            <div>
+                                <table id="tblIPorderPagenation" style="cursor:pointer;">
+                                    <tbody></tbody>
+                                </table>
+                                <input type="hidden" id="hfIPorderCurrentPageIndex" name="IPordercurrentPageIndex" class="form-control" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

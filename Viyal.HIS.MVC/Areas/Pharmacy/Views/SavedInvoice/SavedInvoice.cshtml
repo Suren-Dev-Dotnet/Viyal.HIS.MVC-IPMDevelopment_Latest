@@ -1,0 +1,268 @@
+﻿<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 9998;
+    }
+
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 9998;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    /* The slider */
+    
+    .table-wrap {
+        max-height: 500px;
+        overflow-y: auto;
+    }
+
+    .form-control {
+        font-family: "Inter", sans-serif;
+        border-radius: 8px;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+
+    .checked {
+        height: 20px;
+        width: 20px;
+        vertical-align: middle;
+        margin-right: 10px;
+    }
+
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+        text-align: left;
+        position: sticky;
+        top: 0;
+        background: white;
+    }
+
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+    }
+  .detail{
+     font-weight: bold;
+     margin-top: 8px;
+  }
+   .box{
+         margin-left: 4px;
+         margin-top: 7px;"
+   }
+           
+</style>
+<script src="~/js/Areas/SavedInvoice/SavedInvoice.js"></script>
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                <div class="panel panel-default DivBox">
+                    <div class="card-body">
+                        <div class="col-1 " style="margin-left: auto;">
+                            <label >Detail</label>
+                            <label class="switch " >
+                                <input type="checkbox" class="checked" id="chkTestActive" onchange="OnChangeIsActive();">
+                                
+                            </label>
+                        </div>
+                        <div class="row" id="SavedInvoiceFilter">
+                            <div class="col-4">
+                                <label>Search Invoice Number</label>
+                                <input type="text" class="form-control" placeholder="Search Invoice Number" id="txtInvNumber" onkeyup="GetInvoiceNumberDetailsBySearch();" autocomplete="off" />
+                            </div>
+                            <div class="col-4">
+                                <label>Suppiler Name </label>
+                                <select class="form-control" id="ddlSavedInvoiceListSuplier" onchange="OnChangeSavedInvoiceSupplier();" autocomplete="off">
+                                    <option value="0">--Select--</option>
+                                </select>
+                            </div>   
+                        </div>
+                        <div class="row shadow-lg p-3 mb-4 bg-white rounded" id="SavedInvoiceTable">
+                            <div class="col-12 table-responsive">
+                                <table class="table" id="tblSavedInvoice" >
+                                    <thead>
+                                        <tr>
+                                            <th></th>
+                                            <th>S.No</th>
+                                            <th>Supplier Name</th>
+                                            <th>Invoice Number</th>
+                                            <th>Invoice Date</th>
+                                            <th>Invoice Type</th>
+                                            <th>GST Type</th>
+                                            <th>Amount(After Discount)</th>
+                                            <th>Tax</th>
+                                            <th>Discount</th>
+                                            <th>Net Amount</th>
+                                            <th>Report</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody >
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="row shadow-lg p-3 mb-4 bg-white rounded" id="SavedInvoiceDetailFilter">
+                            <div class="col-2 ">
+                                <label >Search Invoice Number</label>
+                                <input type="text" class="form-control"  placeholder="Search Invoice Number" id="txtSIDInvNumber" autocomplete="off" />
+                            </div>
+                            <div class="col-2">
+                                <div class="form-group">
+                                    <label >
+                                        Supplier Name
+                                    </label>
+                                    <input type="text" id="txtSupplierName"   placeholder="Supplier Name" class="form-control" onclick="SearchSIDSupplierDetailsClick();" autocomplete="off" />
+                                    <input type="hidden" id="hidDrugCode2" />
+                                </div>
+                            </div>
+                            <div class="col-2">
+                                <div class="form-group">
+                                    <label >
+                                        Drug Name
+                                    </label>
+                                    <input type="text" id="txtDrugSearch"   placeholder="Drug Search" class="form-control" onkeyup="return SearchSIDDrug();" autocomplete="off" />
+                                    <input type="hidden" id="hidDrugCode" />
+                                </div>
+                            </div>
+                            <div class="col-2">
+                                <div class="form-group">
+                                    <label >
+                                        From 
+                                    </label>
+                                    <input type="text"  id="txtStockMoveFromDate1" class="form-control"  autocomplete="off" />
+                                </div>
+                            </div>
+                            <div class="col-2">
+                                <div class="form-group">
+                                    <label >
+                                        To 
+                                    </label>
+                                    <input type="text"  id="txtStockMoveToDate1" class="form-control" autocomplete="off" />
+                                </div>
+                            </div>
+                            <div class="col-2">
+                                <div class="form-group">
+                                    <button class="btn btn-outline-primary" style="margin-top: 31px;" onclick="GetSavedInvoiceDetailsBySearch();">Search</button>
+                                    <button class="btn btn-outline-primary" style="margin-top: 31px;" onclick="GetSavedInvoiceDetailsPrint();">Print</button>
+                                </div>
+                            </div>
+                        </div><br />
+
+                        <div class="row  " id="SavedInvoiceDetailTotalTable">
+                            <div class="col-12"> 
+                                <div class="table-responsive" style="margin-top: -20px">
+                                    <table class="table shadow-lg p-3 mb-4 bg-white rounded" id="tblSavedInvoiceTotalDetails" style="width:400px;  margin-left:auto;">
+                                        <thead >
+                                            <tr>
+                                                <th></th>
+                                                <th> Value</th>
+                                                <th> GST</th>
+                                                <th> Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody >
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row shadow-lg p-3 mb-4 bg-white rounded" id="SavedInvoiceDetailTable">
+                            <div class="col-12">
+                              
+                                    <div class="table-responsive table-wrap">
+                                        <table class="table" id="tblSavedInvoiceDetails" style='width:130%';>
+                                            <thead>
+                                                <tr>
+                                                    <th>S.No</th>
+                                                    <th>Supplier Name</th>
+                                                    <th>Invoice Number</th>
+                                                    <th>Invoice Date</th>
+                                                    <th>Drug Name</th>
+                                                    <th>Batch</th>
+                                                    <th>Expiry Date</th>
+                                                   @* <th>Pack Qty</th>*@
+                                                    <th>Rate.BD</th>
+                                                    <th>GST(%)</th>
+                                                    <th>Quantity</th>
+                                                    <th>MRP</th>
+                                                    <th>Discount</th>
+                                                    <th>Free</th>
+                                                    <th>Pack</th>
+                                                  @*  <th>T.Qty</th>*@                                                    
+                                                    <th>Value</th>
+                                                    <th>GST</th>
+                                                    <th>Total</th>
+                                                    <th>Rate.AD</th>
+                                                    @*  <th>Report</th>*@
+                                                </tr>
+                                            </thead>
+                                            <tbody >
+                                            </tbody>
+                                        </table> 
+                                      </div>
+
+                              
+                                <br />
+                                 <div >
+                                    <table class="d-flex flex-wrap align-item-center justify-content-between ">
+                                     
+                                            <label-text>Rate BD- Purchase Rate before discount</label-text>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                                            <label-text1> Pack - Total No of Packs including free</label-text1>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                                            <label-text2> Value -Total value of purchase exlcuding GST</label-text2>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                                            <label-text2> Qty -Purchase Quantity</label-text2>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                                             <label-text>Rate AD- Purchase Rate after discount</label-text>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                                              <label-text>Discount- Purchase Discount Amount</label-text>
+                                         
+                                    </table>   
+                                  @*</div>*@
+                              </div>
+                        </div>                                      
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>

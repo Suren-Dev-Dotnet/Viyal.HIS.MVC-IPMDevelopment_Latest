@@ -1,0 +1,412 @@
+﻿@{
+    ViewData["Title"] = "Order Reprint";
+}
+@model Emr_web.Models.PatientView;
+
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    .form-control:hover {
+        transform: scale(1);
+        filter: brightness(1.1);
+        box-shadow: 0 0 10px #007bff;
+    }
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+    th {
+        text-align: left;
+    }
+    .table-wrap {
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    td {
+        color: #787979;
+        text-align: left;
+        vertical-align: middle !important;
+        font-family: "Inter", sans-serif;
+    }
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+</style>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {     
+        var today = new Date();
+        var currentyear = today.getFullYear();
+        var onetwentyyearback = currentyear - 120;
+        var daterange = onetwentyyearback + ':' + currentyear;
+        $('#txtFromDate').datepicker({
+            changeMonth: true,
+            changeYear: true,
+            yearRange: daterange,
+            dateFormat: 'dd/mm/yy',
+            endDate: "today",
+            maxDate: today,
+        });
+        $('#txtToDate').datepicker({
+            changeMonth: true,
+            changeYear: true,
+            yearRange: daterange,
+            dateFormat: 'dd/mm/yy',
+            endDate: "today",
+            maxDate: today,
+        });
+        $("#txtFromDate").datepicker('setDate', new Date());
+        $("#txtToDate").datepicker('setDate', new Date());
+        BindFiltertable();
+        //BindOrderCanceltable();
+    });
+    function BindOrderCanceltable() {
+    try {
+        var newurl = rootUrl + "/Order/GetTodayOrderReprintPatients";
+        $.ajax({
+            url: newurl,
+            type: 'GET',
+            contentType: "application/json",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                        BindOrderReprintList(response);
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error("Error occurred: " + status + " " + error);
+            }
+        });
+    } catch (e) {
+        console.error("Exception occurred: " + e.message);
+    }
+}
+    function BindOrderReprintList(response) {
+        try {
+            var html = "";
+            var TotalPageCount = 0;
+            var TotalRecordCount = 0;
+            var pageIndex = 1;
+            if ($('#hfCurrentPageIndex').val() !== "")
+                pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            if (response != null && response != '') {
+                $('#tblorderreprint tbody').empty();
+                var orderPatients = response.orderPatient; // Access the orderPatient array
+                var isWhatsappFeaturePresent = response.isWhatsappFeaturePresent;
+                for (var i = 0; i < orderPatients.length; i++) {
+                    var SNO = orderPatients[i].SNO;
+                    var PatSeqID = orderPatients[i].PatSeqID;
+                    var PatientID = orderPatients[i].PatientID;
+                    var FirstName = orderPatients[i].FirstName;
+                    var PatientName = orderPatients[i].PatientName;
+                    var DoctorName = orderPatients[i].DoctorName;
+                    var VisitID = orderPatients[i].VisitID;
+                    var DoctorID = orderPatients[i].DoctorID;
+                    var OrderID = orderPatients[i].OrderID;
+                    var PatOrderID = orderPatients[i].PatOrderID;
+                    var OrderDate = orderPatients[i].OrderDate;
+                    var Nettotal = orderPatients[i].Nettotal;
+                    var Currentpendingamount = orderPatients[i].Currentpendingamount;
+                    var CancelStatus = orderPatients[i].CancelStatus;
+                    var CancelStatusName = orderPatients[i].CancelStatusName;
+                    var isWhatsappFeaturePresent = isWhatsappFeaturePresent;
+                    TotalPageCount = orderPatients[0].TotalPageCount;
+                    TotalRecordCount = orderPatients[0].TotalRecordCount;
+
+                    html += "<tr  class='head1'>";
+                    html += "<td>" + SNO + "</td>";
+                    html += " <td>" + PatientID + "</td>";
+                    html += "<td>" + PatientName + "</td>";
+                    html += "<td style='display:none;'>" + OrderID + "</td>";
+                    html += "<td>" + PatOrderID + "</td>";
+                    html += "<td>" + OrderDate + "</td>";
+                    html += "<td style='text-align:left;'>" + Nettotal + "</td>";
+                    html += "<td style='text-align:left;'>" + Currentpendingamount + "</td>";
+                    if(isWhatsappFeaturePresent==1)
+                    {
+                        html += "<td style='text-align:center;'><img  src='/images/Print.png' title='Print' onclick='GetOrderReprint(this);' style='height:30px;cursor:pointer;'/>"+
+
+                        "<img id='OrderReprintWhatsapp' src='/images/whatsapp.png'title ='whatsapp' onclick = 'GetWhatsapp(this);' style = 'height:30px;cursor:pointer;'/></td>";
+
+                    }
+                    else 
+                    {
+                     html += "<td style='text-align:center;'><img  src='/images/Print.png' title='Print' onclick='GetOrderReprint(this);' style='height:30px;cursor:pointer;'/></td>";
+                    }
+
+                        // "<img src='/images/whatsapp.png' onclick='return Whatsapp(this)' title='whatsapp' style='cursor:pointer;width: 30px !important;height:30px !important;'/></td>";
+
+                
+                    //html += "<td> <input type='image' src='/images/Edit1.png' style='height:20px' onclick = 'GetLabReagentmappingSelect(this);' />" +
+                    //    "<input type='image' src='/images/Delete1.jpg' style='height:25px;margin-left:3px;margin-left: 12px;' onclick='DeleteLabReagentMappingRow(this);' /></td >"; // DeleteLabReagentMapping //DeleteLabReagentMappingRow
+
+
+
+                    html += "<td style='display:none;'>" + DoctorID + "</td>";
+                    html += "<td style='display:none;'>" + VisitID + "</td>";
+                    html += "<td style='display:none;'>" + PatSeqID + "</td>";
+                    if (CancelStatus == 1) {
+                        html += "<td><img  src='/images/Partially.png' title='Partially Cancelled' style='height:30px;cursor:pointer;'>";
+                        html += "</td>";
+                    }
+                    else if (CancelStatus == 2) {
+                        html += "<td><img  src='/images/Cancelled.png' title='Cancelled' style='height:30px;cursor:pointer;'>";
+                        html += "</td>";
+                    }
+                    else
+                        html += "<td><img src='/images/Active.png' title='Active' style='height:30px;cursor:pointer;'>";
+                    html += "</td>";
+                    html += "</tr>";
+                    $("#tblPagenation tbody").empty();
+                    var pageHtml = "";
+                    pageHtml += "<tr>";
+                    pageHtml += "<td style='border: none;width: 1%;'><img src='" + rootUrl + "/Images/Chevron-Arrow-Left--Streamline-Plump.png'  onclick='return PreviousClick()' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+                    pageHtml += "<td style='border: none;width:4%;' ><input style='width: 100%;height: 100%;margin: 0px;' value=" + pageIndex + "  type=\"Text\" onchange='PagerClick(this)' class='form-control' onkeypress='return isNumberKey(event)'/></td>";
+
+                    pageHtml += "<td style='border: none;width:4%;'>of " + TotalPageCount + "</td>";
+                    pageHtml += "<td style='border: none;width: 10%;'><img src='" + rootUrl + "/Images/Chevron-Arrow-Right--Streamline-Plump.png'  onclick='return NextClick(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+                    pageHtml += "<td style='color: #007bff;text-align: center;display:none;'>" + TotalPageCount + "</td>";
+                    pageHtml += "</tr>";
+                    $("#tblPagenation tbody").append(pageHtml);
+                }
+            }
+            else if (response == '' || response == null) {
+                $('#tblorderreprint tbody').empty();
+                html += "<tr class='head1'>";
+                html += "<td style='text-align:center;' colspan='9'>No Records Found</td>";
+                html += "</tr>";
+            }
+            $('#tblorderreprint tbody').html(html);
+        }
+        catch (e) {
+        }
+    }
+    function OnkeyorderreprintSearch() {
+        $('#hfCurrentPageIndex').val("1");
+        BindFiltertable();
+    }
+    function BindFiltertable() {
+        try {
+            var Fromdatestr = $("#txtFromDate").val();
+            var Todatestr = $("#txtToDate").val();
+            var Search = $("#txtsearch").val();
+            var e = document.getElementById("drpdays");
+            var Days = e.options[e.selectedIndex].text;
+            var f = document.getElementById("drppatienttype");
+            var PatientType = f.options[f.selectedIndex].text;
+            var g = document.getElementById("drprowcount");
+            var RowCount = g.options[g.selectedIndex].text;
+            var ClinicID = $("#OrderreprintClinicid").val();
+            var pageIndex = 1;
+            if ($('#hfCurrentPageIndex').val() !== "")
+                pageIndex = parseInt($('#hfCurrentPageIndex').val());
+           // var Url = "/Order/GetTodayOrderReprintPatientsSearch?Fromdate=" + Fromdatestr + "&Todate=" + Todatestr + "&Search=" + Search + "&Days=" + Days + "&PatientType=" + PatientType + "&RowCount=" + RowCount + " &pageIndex=" + pageIndex + "";
+           var Url = "/Order/GetTodayOrderReprintPatientsSearch?Fromdate=" + Fromdatestr + "&Todate=" + Todatestr + "&Search=" + Search + "&Days=" + Days + "&PatientType=" + PatientType + "&RowCount=" + RowCount + " &pageIndex=" + pageIndex + "&ClinicID=" + ClinicID + ""; // add clini id new ticket no 225
+            var response = getValues(Url);
+            BindOrderReprintList(response);
+        }
+        catch (e) {
+        }
+    }
+    function GetOrderReprint(SelectedRow) {
+        try {
+            var row = SelectedRow.parentNode.parentNode;
+            var OrderID = row.cells[3].innerHTML;
+            var tData = getValues("/Order/GetOrderReprint?OrderID=" + OrderID + "");
+            if (tData != null && tData != '') {
+                sessionStorage.setItem("PrintDetails", tData);
+                openRequestedPopup();
+            }
+        }
+        catch (e) {
+        }
+    }
+    function openRequestedPopup() {
+        var url = '@Url.Action("Print", "Home")';
+        window.open(url, '_blank');
+        sessionStorage.setItem("PrintDetails", "");
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+    function PagerClick(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var pagenum = 1;
+        var LastPage = parseInt(row.cells[4].innerHTML);
+        if (row.cells[1].getElementsByTagName("input")[0].value != "") {
+            pagenum = parseInt(row.cells[1].getElementsByTagName("input")[0].value);
+            if (pagenum <= LastPage) {
+                document.getElementById("hfCurrentPageIndex").value = pagenum;
+                BindFiltertable();
+            }
+            else {
+                document.getElementById("hfCurrentPageIndex").value = LastPage;
+                BindFiltertable();
+            }
+        }
+    }
+    function PreviousClick() {
+        var pageIndex = 1;
+        if ($('#hfCurrentPageIndex').val() !== "") {
+            pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            if (pageIndex > 1) {
+                pageIndex = parseInt($('#hfCurrentPageIndex').val()) - 1;
+                document.getElementById("hfCurrentPageIndex").value = pageIndex;
+            }
+            BindFiltertable();
+        }
+        else {
+            document.getElementById("hfCurrentPageIndex").value = pageIndex;
+            BindFiltertable();
+        }
+    }
+    function NextClick(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var LastPage = parseInt(row.cells[4].innerHTML);
+        var pageIndex = 2;
+        if ($('#hfCurrentPageIndex').val() !== "")
+            pageIndex = parseInt($('#hfCurrentPageIndex').val());
+        else
+            document.getElementById("hfCurrentPageIndex").value = 1;
+        if (pageIndex <= LastPage) {
+            pageIndex = parseInt($('#hfCurrentPageIndex').val());
+            if (pageIndex != LastPage)
+                pageIndex = parseInt($('#hfCurrentPageIndex').val()) + 1;
+            document.getElementById("hfCurrentPageIndex").value = pageIndex;
+            BindFiltertable();
+        }
+        else {
+            document.getElementById("hfCurrentPageIndex").value = LastPage;
+            BindFiltertable();
+        }
+    }
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+            return false;
+        return true;
+    }
+
+
+    
+   
+    function GetWhatsapp(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var OrderID = row.cells[3].innerHTML;
+        var PatientID = row.cells[1].innerHTML;
+        var PatientName = row.cells[2].innerHTML;
+        console.log("OrderID:", OrderID);
+        $.ajax({          
+            url: rootUrl + "/Order/OrderReprintwhatsapp?OrderID=" + OrderID + "&PatientID=" + PatientID + "&PatientName=" + PatientName,
+            type: 'GET',           
+            dataType: "json",
+            async: true,
+            
+            success: function (response) {
+
+                  console.log("Response:", response);                
+                var Ph = response.MobileNumber;
+                var Ccode = response.Ccode;
+                const msg = encodeURIComponent(response.Message);
+
+                if (msg.trim() !== "") {
+                    //const waLink = `https://api.whatsapp.com/send?phone=${Ph}&text=${msg}`;
+                    const waLink = `http://api.whatsapp.com/send?phone=${Ccode}${Ph}&text=${msg}`;
+                    window.open(waLink);
+
+                    const whatsAppBtn = $("#wa-btn");
+                    whatsAppBtn.attr("href", waLink);
+                    whatsAppBtn.removeClass("d-none").addClass("d-block");
+                }
+
+
+            },
+            complete: function () {
+                $("#loading").css("display", "none");
+            }
+            
+        });
+    }
+
+</script>
+<div class="card-body p-2">
+    <div class=" shadow-lg p-3 mb-4 bg-white rounded d-flex  justify-content-between flex-wrap align-items-center column-gap-3">
+        <div class="d-flex align-items-center col-2">
+            <label>From:</label>
+            <input type="text" id="txtFromDate" class="form-control ml-2 col-7" placeholder="DD/MM/YYYY" />
+        </div>
+        <div class="d-flex align-items-center col-2">
+            <label>To:</label>
+            <input type="text" id="txtToDate" class="form-control ml-2 col-7" placeholder="DD/MM/YYYY" />
+        </div>
+        <div>
+            <button onclick="BindFiltertable();" class="btn btn-outline-primary">Search</button>
+        </div>
+        <div class="d-flex align-items-center col-3">
+            <input type="text" id="txtsearch" onkeyup="OnkeyorderreprintSearch();" class="form-control mr-2" placeholder="Search" />
+        </div>
+        <div class="rows" style="display:none;">
+            <select class="Tex" id="drpdays">
+                <option>Today</option>
+                <option>2 Days</option>
+                <option>7 Days</option>
+            </select>
+        </div>
+        <div class="rows" style="display:none;">
+            <select class="Tex" id="drppatienttype">
+                <option>All</option>
+                <option>Normal</option>
+                <option>AT Patient</option>
+            </select>
+        </div>
+        <div class="rows" style="display:none;">
+            <button onclick="BindFiltertable();" class="btn btn-primary">Search</button>
+        </div>
+    </div>
+</div>
+<div class="col-12">
+    <div class="d-flex shadow-lg p-3 mb-4 bg-white rounded">
+        <div class="table-responsive  table-wrap ">
+            <table id="tblorderreprint" class="table">
+                <thead>
+                    <tr>
+                        <th>S.No</th>
+                        <th>UHID</th>
+                        <th>Patient Name</th>
+                        <th>Bill.No</th>
+                        <th>Invoice Date</th>
+                        <th>Invoice Value</th>
+                        <th>Due Amount</th>
+                        <th>Print</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<div class="d-flex flex-row align-items-center justify-content-start">
+    <div>Rows per page</div>
+    <div class="col-1 ">
+        <select id="drprowcount" class="form-control" onchange=" BindFiltertable();" style="cursor:pointer;">
+            <option>10</option>
+            <option>20</option>
+            <option>30</option>
+            <option>40</option>
+        </select>
+    </div>
+    <div>
+        <table id="tblPagenation" style="cursor:pointer;">
+            <tbody></tbody>
+        </table>
+        <input type="hidden" id="hfCurrentPageIndex" name="currentPageIndex" class="form-control" />
+    </div>
+</div>

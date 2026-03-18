@@ -1,0 +1,34 @@
+﻿@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <link href="~/css/LabWorkflow.css" rel="stylesheet" />
+
+    <title>Print</title>
+    <script type="text/javascript">
+        function bind() {
+            var PID = sessionStorage.getItem("PrintDetails");
+            document.getElementById("divprint").innerHTML = PID;
+            window.print();
+        }
+    </script>
+</head>
+<body onload="bind()">
+    @*<div class="page-header" style="text-align: center">
+    I'm The Header
+    <br />
+    </div>
+
+    <div class="page-footer">
+    I'm The Footer
+    </div>*@
+
+    <div id="divprint" style="width:max-content;">
+    </div>
+</body>
+</html>

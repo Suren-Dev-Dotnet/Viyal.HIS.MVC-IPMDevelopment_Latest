@@ -1,0 +1,384 @@
+﻿@{
+    ViewData["Title"] = "DC Invoice";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+
+
+
+
+    .table-wrap {
+        height: 225px;
+        overflow-y: auto;
+    }
+
+
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB;
+        color: white;
+    }
+
+    .checked {
+        height: 20px;
+        width: 20px;
+        vertical-align: middle;
+    }
+
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+        cursor: pointer;
+    }
+
+    .form-control {
+        font-family: "Inter", sans-serif;
+        border-radius: 8px;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+
+</style>
+<script src="~/js/Areas/DcInvoice/DcInvoice.js" asp-append-version="true"></script>
+<div class="content-wrapper">
+    <div class="content">
+        <div class="container-fluid">
+            <div class="card">
+                <div class="card-header registration">
+                    <h3 class="card-title">Dc To Invoice</h3>
+                    <img src="~/images/ShutdownWhite.png" class="shutdown" onclick="GotoLogin();" />
+                </div>
+
+                <div class="card-body">
+                    <div class="row shadow-lg p-3 mb-4 bg-white rounded">
+                        <div class="col-2">
+                            <div class="form-group">
+                                <label>Suppiler Name </label>
+                                <select class="form-control" id="ddlSuplier" onchange="OnSupplierChanges();">
+                                    <option value="0">--Select--</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-2">
+                            <div class="form-group">
+                                <label>
+                                    Supplier InvoiceNo
+                                </label>
+                                <input type="text" id="txtInvoiceNo" class="form-control" autocomplete="off" />
+                            </div>
+                        </div>
+                        <div class="col-1">
+                            <div class="form-group">
+                                <label>
+                                    Invoice Date
+                                </label>
+                                <input type="text" id="txtInvoiceDate" class="form-control" autocomplete="off" />
+                            </div>
+                        </div>
+                        <div class="col-2" style="display:none;">
+                            <div class="form-group">
+                                <label>
+                                    GST Type
+                                </label>
+                                <select class="form-control" id="ddlDcGstType">
+                                    <option value="GST purchase">GST purchase</option>
+                                    <option value="IGST purchase">IGST purchase</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-0" style="display:none;">
+                            <div class="form-group">
+                                <label>
+                                    Item Type
+                                </label>
+                                <select class="form-control" id="ddlInvoiceType">
+                                    <option value="Medicine">Medicine</option>
+                                    <option value="Surgicals">Surgicals</option>
+                                    <option value="Others">Others</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-1">
+                            <label></label>
+                            <div class="form-group">
+                                <button style="margin-left:7px;margin-top:7px;" class="btn btn-outline-primary" onclick="OpenInvoice();">Invoice</button>
+                            </div>
+                        </div>
+                        <div class="col-2">
+                            <div>
+                                <label></label>
+                                <input type="text" id="txtAllDiscount" class="form-control" placeholder="Enter Discount %" autocomplete="off" />
+                            </div>
+                        </div>
+                        <!--Apply Discount Changes-->
+                        <div class="col-2">
+                            <div>
+                                <label style="margin-left: 5px;"></label>
+                                <div class="form-group">
+                                    <button style="margin-left:7px;margin-top:7px;" class="btn btn-outline-primary" onclick="ApplyForAllDiscoutCalculation();">Apply For All</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="row ">
+                                <div class="col-4">
+
+                                    <input type="text" id="txtBrandSearch" style="display:none;" class="form-control" onkeypress="OnKeyPressBrandSearch();" />
+
+                                    <div class="table-responsive table-wraps shadow-lg p-3 mb-4 bg-white rounded">
+
+                                        <table class="table" id="tblDrugBind">
+                                            <thead>
+                                                <tr>
+                                                    <th>S.No</th>
+                                                    <th>Brand Name</th>
+                                                    <th>Batch</th>
+                                                    <th>
+                                                        <input type="checkbox" class="checked"  id="SelectAll" name="select-all" onclick="SelectAll(this);" />
+                                                    </th>
+
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                            </tbody>
+                                        </table>
+
+                                    </div>
+                                    <br />
+                                    <div class="row">
+                                        <div class="col-12">
+                                            <div class="form-group">
+                                                <button class="btn btn-outline-primary" onclick="MoveToInvoiceTable();">Move To</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-8">
+                                    <div class="table-responsive table-wraps shadow-lg p-3 mb-4 bg-white rounded">
+
+                                        <table class="table" id="tblSelectDrugBind">
+                                            <thead>
+                                                <tr>
+                                                    <th>Brand Name</th>
+                                                    <th>Batch</th>
+                                                    <th>Expiry</th>
+                                                    <th>Quantity</th>
+                                                    <th>Free</th>
+                                                    <th>Rate</th>
+                                                    <th>MRP</th>
+                                                    <th>Amount</th>
+                                                    <th>GST</th>
+                                                    <th>Tax</th>
+                                                    <th>Net Amount</th>
+                                                    <th>Discount %</th>
+                                                    <th>Delete</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                            </tbody>
+                                        </table>
+
+                                    </div>
+                                    <br />
+                                    <div class="row">
+                                        <div class="col-12" id="DivInvoiceTotal">
+                                            <div class="row" style="display:none;">
+                                                <div class="col-6">
+                                                    <table class="table" id="tblInvoiceSummary">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>GST %</th>
+                                                                <th>Amount</th>
+                                                                <th>Tax</th>
+                                                                <th>Total Amount</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-2">
+                                                    <div class="form-group">
+                                                        <label style="margin-left: 5px;">
+                                                            Total
+                                                        </label>
+                                                        <input type="text" id="txtSummaryAmt" class="form-control" onkeypress='return isNumberAndDecimal(this,event)' />
+                                                    </div>
+                                                </div>
+                                                <div class="col-2">
+                                                    <div class="form-group">
+                                                        <label style="margin-left: 5px;">
+                                                            Tax
+                                                        </label>
+                                                        <input type="text" id="txtSummaryTax" class="form-control" onkeypress='return isNumberAndDecimal(this,event)' />
+                                                    </div>
+                                                </div>
+                                                <div class="col-2">
+                                                    <div class="form-group">
+                                                        <label style="margin-left: 5px;">
+                                                            Total amount
+                                                        </label>
+                                                        <input type="text" id="txtSummaryNetAmt" class="form-control" onkeypress='return isNumberAndDecimal(this,event)' />
+
+                                                    </div>
+                                                </div>
+                                                <div class="col-2" style="display:none;">
+                                                    <div class="form-group">
+                                                        <label style="margin-left: 5px;">
+                                                            Discount
+                                                        </label>
+                                                        <Select id="ddlDiscountType" class="form-control" onchange="TotalDiscountCalculation();">
+                                                            <option Value='PER'>PER</option>
+                                                            <option Value='LS'>LS</option>
+                                                        </Select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-2" style="display:none;">
+                                                    <div class="form-group">
+                                                        <label style="margin-left: 5px;">
+                                                            Dis Value
+                                                        </label>
+                                                        <input type="text" id="txtRateValue" value="0" class="form-control" onkeypress='return isNumberAndDecimal(this,event)' onchange="TotalDiscountCalculation();" />
+                                                    </div>
+                                                </div>
+                                                <div class="col-2" style="display:none;">
+                                                    <div class="form-group">
+                                                        <label style="margin-left: 5px;">
+                                                            Dis Amt
+                                                        </label>
+                                                        <input type="text" id="txtDiscountAmt" value="0" class="form-control" onkeypress='return isNumberAndDecimal(this,event)' />
+                                                    </div>
+                                                </div>
+                                                <div class="col-2">
+                                                    <div class="form-group">
+                                                        <label style="margin-left: 5px;">
+                                                            Net Amount
+                                                        </label>
+                                                        <input type="text" id="txtNetTotal" class="form-control" onkeypress='return isNumberAndDecimal(this,event)' />
+
+                                                    </div>
+                                                </div>
+                                                <div class="col-4">
+                                                    <label style="margin-left: 5px;"></label>
+                                                    <div class="form-group">
+                                                        <button style="margin-left:7px;margin-top:7px;" class="btn btn-outline-primary" onclick="InvoiceSave();">Save</button>
+                                                        <button style="margin-left:7px;margin-top:7px;" class="btn btn-outline-primary" onclick="CleanAll();">Cancel</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="ModelInvoice" style="display: none; width: 600px;">
+                        <div class="container-fluid">
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="panel-body">
+                                        <div class="row">
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-12">
+                                                <table class="table table-bordered table-striped dataTable table-reflow tableHB" id="tblInvoice" style="color: black;margin-left: 5px;">
+                                                    <thead>
+                                                        <tr>
+                                                            <th></th>
+                                                            <th>S.No</th>
+                                                            <th>Supplier Name</th>
+                                                            <th>Invoice Number</th>
+                                                            <th>Invoice Date</th>
+                                                            <th>Invoice Type</th>
+                                                            <th>GST Type</th>
+                                                            <th>Amount</th>
+                                                            <th>Tax</th>
+                                                            <th>Discount</th>
+                                                            <th>Net Amount</th>
+                                                            <th>Report</th>
+                                                            @*<th>Delete</th>*@
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

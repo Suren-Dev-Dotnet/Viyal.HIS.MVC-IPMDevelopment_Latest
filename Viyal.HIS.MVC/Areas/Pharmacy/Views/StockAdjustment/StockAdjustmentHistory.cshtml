@@ -1,0 +1,979 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+
+*@
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+
+
+<style>
+    .rate {
+        width: 100px;
+    }
+
+    .batch {
+        width: 120px;
+    }
+
+    .card-body {
+        padding: 1.25rem 0.5rem;
+    }
+
+    .cardPadding {
+        padding: 2rem 0 !important;
+    }
+
+    .table-wrap {
+        margin: 0 auto; /* Center align the table */
+    }
+
+    #tblStadDrugSalesHistory {
+        margin: 0 auto; /* Center align table within its parent */
+        text-align: center; /* Optional for text alignment */
+    }
+
+   
+
+
+    .nav-link.active {
+        color: #498dcb !important;
+    }
+
+     #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+        z-index: 1000;
+    }
+
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+  
+
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+
+    .nav-link.active {
+        color: #498dcb !important;
+    }
+   
+    .hoverEffect {
+        -webkit-transition: color 2s;
+        transition: color .3s ease-in-out, box-shadow .3s ease-in-out;
+        color: #787979;
+        box-shadow: inset 0 0 0 0 #498dcb;
+    }
+
+    .hoverEffect:hover {
+            color: white !important;
+            box-shadow: inset 100px 100px 0 0 #498dcb;
+    }
+
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+        width: 100%;
+    }
+
+    .subTable-wrap {
+        max-height:45vh;
+        overflow-y:auto;
+    }
+
+    .table thead {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background-color:#fff;
+    }
+
+    .highlight-red {
+        background-color: none; /* Red background */
+        color: red; /* White text for contrast */
+        font-weight: normal; /* Optional: Make the text bold */
+    }
+   
+
+</style>
+
+
+<div class="content-wrapper">
+    <div class="container-fluid">
+       
+           
+                <div class="card ">
+            <div class="card-header card-style">
+                        <h3 class="card-title">Drug Stock</h3>
+                        <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;"
+                             onclick="GotoLogin();" />
+                    </div>
+                    <div class="card-body">
+
+                <div class="content">
+                    <div class="container-fluid">
+                        <div class="card shadow-lg p-2 mb-4 bg-body rounded mt-4">
+                            <div class="card-body cardPadding">
+                                <div class="row">
+                                    <div class="col-3 mr-2">
+                                        <input type="text"
+                                               id="txtStadBrandSearchHistory"
+                                               placeholder="Brand Search"
+                                               class="form-control"
+                                               style="margin-left: 5px;"
+                                               onkeyup="return SearchStadDrugHistory();" />
+                                    </div>
+
+                                </div>
+
+                                <div class="table-wrap mt-3">
+                                    <table class="table table-bordered table-striped" id="tblStadDrugSalesHistory">
+                                        <thead>
+                                            <tr>
+                                                <th> </th>
+                                                <th>S.No</th>
+                                                <th>Warehouse</th>
+                                                <th>Item Name</th>
+                                                <th>Batch</th>
+                                                <th>Expiry Date</th>
+                                                <th>Stock</th>
+                                                <th>Rate</th>
+                                                <th>MRP</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        </tbody>
+                                    </table>
+
+                                    <div>
+                                        <div class="form-group mr-2" style="margin-bottom: 20px;">
+                                            <button class="btn btn-outline-primary" style="margin-top: 10px;" onclick="GoBack();">Go Back</button>
+                                            @* <button  class="btn btn-outline-primary" id="goToStockHistory" data-url="@Url.Action("StockAdjustmentHistory", "DrugStock", new { area = "Pharmacy" })">
+                                            Go to Stock Adjustment History
+                                            </button>*@
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                           
+                       
+                    </div>
+                </div>
+         
+       
+    </div>
+</div>
+
+
+
+
+<script> 
+
+$(document).ready(function () {
+    GetuserDetailsByHospitalId();
+   // GetuserDetailsByHospitalIdforApporval();
+    //var activeTab = sessionStorage.getItem('activeTab');
+
+    //if (activeTab === 'stockAdjustment') {
+    //    // Switch to the Stock Adjustment tab programmatically
+    //    document.getElementById('stockAdjustmentTab').click();  // Adjust this based on your tab system
+    //}
+});
+function SearchStadDrugHistory() {
+    $("#txtStadBrandSearchHistory").autocomplete({
+        source: function (request, response) {
+            $.ajax({
+                url: "/Pharma/StockAdjust/GetDrugFromDrugMasterHistoryByclinic",
+                type: "GET",
+                data: {
+                    SearchTearm: request.term
+                },
+                dataType: "json",
+                success: function (data) {
+                    response($.map(data, function (el) {
+                        return {
+                            label: el.PH_CUR_DRUGBRANDNAME,
+                            value: el.PH_CUR_DRUGCODE
+                        };
+                    }));
+                }
+            });
+        },
+        focus: function (event, ui) {
+            event.preventDefault();
+            $("#txtStadBrandSearchHistory").val(ui.item.label);
+        },
+        select: function (event, ui) {
+            // $("#txtDrugSearch").prop('disabled', true);
+            $("#txtStadBrandSearchHistory").val(ui.item.label);
+            var DrugCode = parseInt(ui.item.value);
+            $("#hidStockAdjustDrugIDHistory").val(DrugCode);
+            GetStockAdjustCurretntStockByDrugCode(DrugCode);
+            return false;
+        },
+        minLength: 0
+    });
+}
+function LoadMoreStockHistory() {
+    var DrugCode = parseFloat($("#hidStockAdjustDrugIDHistory").val());
+    if (DrugCode !== 'NaN') {
+        GetLoadMoreCurrentStockByDrugCodeByCosting(DrugCode);
+    }
+    else {
+        alert('Please Select Drug');
+    }
+}
+function GetStockAdjustCurretntStockByDrugCode(DrugCode) {
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $.ajax({
+            url: "/Pharma/StockAdjust/GetCurrentStockHistoryByDrugCodeByCosting",
+        type: "GET",
+        data: {
+            DrugCode: DrugCode,
+        },
+        dataType: "json",
+        beforeSend: function () { $("#loading").css("display", "block"); },
+        success: function (response) {
+            if (response.length > 0) {
+                $("#tblStadDrugSalesHistory tbody").empty();
+                var html = "";
+                var table = document.getElementById("tblStadDrugSalesHistory");
+                var tbodyRowCount = table.tBodies[0].rows.length;
+               
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var PH_CUR_DRUGCODE = response[PCHeader].PH_CUR_DRUGCODE;
+                        var PH_CUR_DRUGBRANDNAME = response[PCHeader].PH_CUR_DRUGBRANDNAME;
+                        var PH_CUR_STOCK_EXPIRYDT = response[PCHeader].PH_CUR_STOCK_EXPIRYDT;
+                        var PH_CUR_STOCK_BILLINGPRICE = response[PCHeader].PH_CUR_STOCK_BILLINGPRICE;
+                        var PH_CUR_STOCK_BATCHNO = response[PCHeader].PH_CUR_STOCK_BATCHNO;
+                        var PH_CUR_STOCK = response[PCHeader].PH_CUR_STOCK;
+
+                        var PH_ITEM_DRUG_VAT = response[PCHeader].PH_ITEM_DRUG_VAT;
+                        var PH_CUR_STOCKUOM = response[PCHeader].PH_CUR_STOCKUOM;
+                        var PH_ITEM_HSNCODE = response[PCHeader].PH_ITEM_HSNCODE;
+                        var PH_CUR_STOCK_PURCHCOST = response[PCHeader].PH_CUR_STOCK_PURCHCOST;
+                        var ExpiryDt = response[PCHeader].ExpiryDt;
+                        var PH_CUR_STOCK_STORENAME = response[PCHeader].PH_CUR_STOCK_STORENAME;
+                        var Sno = PCHeader + 1;
+                        //var Sno = tbodyRowCount + 1;
+                        html += "<tr data-id=\"" + PH_CUR_DRUGCODE + "\">";//0
+                        html += "<td><input type='image' style='width:21px;height:21px;' src='" + rootUrl + "/Images/details_open.png' onclick='return CheckHistoryListSelect(this)'></td>"; // Expand-Collapse Button
+                        html += "<td>" + Sno + "</td>";
+                        html += "<td style='display:none;'>" + PH_CUR_DRUGCODE + "</td>";//1
+                        html += "<td>" + PH_CUR_STOCK_STORENAME + "</td>";//2
+                        html += "<td>" + PH_CUR_DRUGBRANDNAME + "</td>";//3
+                        html += "<td><input class='form-control batch'  value='" + PH_CUR_STOCK_BATCHNO + "' type=\"Text\" disabled/> </td>";//4
+                        html += "<td><input class='form-control batch' value='" + ExpiryDt + "' type=\"Text\" /> </td>";//5
+                        html += "<td><input class='form-control rate' value='" + PH_CUR_STOCK + "' type=\"Text\"  onkeypress='return isNumberKey(event)'/></td>";//6
+                        html += "<td><input class='form-control rate'  value='" + PH_CUR_STOCK_PURCHCOST + "' type=\"Text\"  onkeypress='return isNumberAndDecimal(this,event)'/> </td>";//7
+                        html += "<td><input class='form-control rate'  value='" + PH_CUR_STOCK_BILLINGPRICE + "' type=\"Text\"  onkeypress='return isNumberAndDecimal(this,event)'/> </td>";//8
+                        html += "<td style='display:none;'>" + PH_CUR_STOCK_BATCHNO + "</td>";//9
+                        html += "<td style='display:none;'>" + ExpiryDt + "</td>";//10
+                        html += "<td style='display:none;'>" + PH_CUR_STOCK + "</td>";//11
+                        html += "<td style='display:none;'>" + PH_CUR_STOCK_PURCHCOST + "</td>";//12
+                        html += "<td style='display:none;'>" + PH_CUR_STOCK_BILLINGPRICE + "</td>";//13
+
+                        //html += "<td> <img src='/images/DELETE-32.png'  onclick='return DeleteStockOrdersRow(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+                        
+                        //html += "<td class='d-flex'><button class='btn btn-outline-primary px-1 mr-1' type='button' onclick='return SelectStockAdjustBind(false)'>Save</button> ";
+                        //html += "<button class='btn btn-outline-primary px-1' type='button' onclick='return SelectStockAdjustBind(true)'>Save & Approve</button>";
+                        html += "</td > ";//8
+                        html += "</tr>";
+                    }
+                
+                
+                $("#tblStadDrugSalesHistory tbody").append(html);
+            }
+        },
+        complete: function () { $("#loading").css("display", "none"); }
+    });
+    return false;
+}
+
+function GetLoadMoreCurrentStockByDrugCodeByCosting(DrugCode) {
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $.ajax({
+        url: "/Pharma/StockAdjust/GetLoadMoreCurrentStockByDrugCodeByCosting",
+        type: "GET",
+        data: {
+            DrugCode: DrugCode,
+        },
+        dataType: "json",
+        beforeSend: function () { $("#loading").css("display", "block"); },
+        success: function (response) {
+            if (response.length > 0) {
+                $("#tblStadDrugSalesHistory tbody").empty();
+                var html = "";
+                var table = document.getElementById("tblStadDrugSalesHistory");
+                var tbodyRowCount = table.tBodies[0].rows.length;
+                for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                    var PH_CUR_DRUGCODE = response[PCHeader].PH_CUR_DRUGCODE;
+                    var PH_CUR_DRUGBRANDNAME = response[PCHeader].PH_CUR_DRUGBRANDNAME;
+                    var PH_CUR_STOCK_EXPIRYDT = response[PCHeader].PH_CUR_STOCK_EXPIRYDT;
+                    var PH_CUR_STOCK_BILLINGPRICE = response[PCHeader].PH_CUR_STOCK_BILLINGPRICE;
+                    var PH_CUR_STOCK_BATCHNO = response[PCHeader].PH_CUR_STOCK_BATCHNO;
+                    var PH_CUR_STOCK = response[PCHeader].PH_CUR_STOCK;
+
+                    var PH_ITEM_DRUG_VAT = response[PCHeader].PH_ITEM_DRUG_VAT;
+                    var PH_CUR_STOCKUOM = response[PCHeader].PH_CUR_STOCKUOM;
+                    var PH_ITEM_HSNCODE = response[PCHeader].PH_ITEM_HSNCODE;
+                    var PH_CUR_STOCK_PURCHCOST = response[PCHeader].PH_CUR_STOCK_PURCHCOST;
+                    var ExpiryDt = response[PCHeader].ExpiryDt;
+                    var PH_CUR_STOCK_STORENAME = response[PCHeader].PH_CUR_STOCK_STORENAME;
+                    var Sno = PCHeader + 1;
+
+                    html += "<tr data-id=\"" + PH_CUR_DRUGCODE + "\"> <td>" + Sno + "</td>";//0
+                    html += "<td style='display:none;'>" + PH_CUR_DRUGCODE + "</td>";//1
+                    html += "<td>" + PH_CUR_STOCK_STORENAME + "</td>";//2
+                    html += "<td>" + PH_CUR_DRUGBRANDNAME + "</td>";//3
+                    html += "<td><input class='form-control batch' value='" + PH_CUR_STOCK_BATCHNO + "' type=\"Text\" disabled/> </td>";//4
+                    html += "<td><input class='form-control batch' value='" + ExpiryDt + "' type=\"Text\" /> </td>";//5
+                    html += "<td><input class='form-control rate' value='" + PH_CUR_STOCK + "' type=\"Text\"  onkeypress='return isNumberKey(event)'/></td>";//6
+                    html += "<td><input class='form-control rate' value='" + PH_CUR_STOCK_PURCHCOST + "' type=\"Text\"  onkeypress='return isNumberAndDecimal(this,event)'/> </td>";//7
+                    html += "<td><input class='form-control rate' value='" + PH_CUR_STOCK_BILLINGPRICE + "' type=\"Text\"  onkeypress='return isNumberAndDecimal(this,event)'/> </td>";//8
+                    html += "<td style='display:none;'>" + PH_CUR_STOCK_BATCHNO + "</td>";//9
+                    html += "<td style='display:none;'>" + ExpiryDt + "</td>";//10
+                    html += "<td style='display:none;'>" + PH_CUR_STOCK + "</td>";//11
+                    html += "<td style='display:none;'>" + PH_CUR_STOCK_PURCHCOST + "</td>";//12
+                    html += "<td style='display:none;'>" + PH_CUR_STOCK_BILLINGPRICE + "</td>";//13
+                    //html += "<td> <img src='/images/DELETE-32.png'  onclick='return DeleteStockOrdersRow(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+                    
+                    //html += "<td class='d-flex'><button class='btn btn-outline-primary px-1 mr-1' type='button' onclick='return SelectStockAdjustBind(false)'>Save</button> ";
+                   // html += "<button class='btn btn-outline-primary px-1' type='button' onclick='return SelectStockAdjustBind(true)'>Save & Approve</button>";
+                    html += "</td > ";//8
+                    html += "</tr>";
+                }
+                $("#tblStadDrugSalesHistory tbody").append(html);
+            }
+        },
+        complete: function () { $("#loading").css("display", "none"); }
+    });
+    return false;
+}
+function SelectedStockAdjustmentBatchChange(selectedrow) {
+    var myrow = selectedrow.rowIndex;
+    var DrugCode = selectedrow.cells[0].innerHTML;
+    var Batch = selectedrow.cells[2].innerHTML;
+    GetStockAdjustCurrentStockByDrugCodeandBatch(DrugCode,Batch);
+    //  $('#modal-default').modal().hide();
+    $("#Modal-SelectBatch").modal('hide');
+}
+function isNumberKey(evt) {
+    var charCode = (evt.which) ? evt.which : event.keyCode
+    if (charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+
+        return false;
+
+    return true;
+}
+function isNumberAndDecimal(el, evt) {
+    var charCode = (evt.which) ? evt.which : event.keyCode
+    var number = el.value.split('.');
+    if (charCode != 46 && charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+
+        return false;
+
+    if (number.length > 1 && charCode == 46) {
+        return false;
+    }
+    return true;
+}
+function ValidateDate(dtValue) {
+    var dtRegex = new RegExp(/^(?:(?:31(\/|-|\.)(?:0?[13578]|1[02]))\1|(?:(?:29|30)(\/|-|\.)(?:0?[1,3-9]|1[0-2])\2))(?:(?:1[6-9]|[2-9]\d)?\d{2})$|^(?:29(\/|-|\.)0?2\3(?:(?:(?:1[6-9]|[2-9]\d)?(?:0[48]|[2468][048]|[13579][26])|(?:(?:16|[2468][048]|[3579][26])00))))$|^(?:0?[1-9]|1\d|2[0-8])(\/|-|\.)(?:(?:0?[1-9])|(?:1[0-2]))\4(?:(?:1[6-9]|[2-9]\d)?\d{2})$/);
+    return dtRegex.test(dtValue);
+}
+
+function SelectStockAdjustBind(isApproved) {
+    //var ObjectDetails = new Object();
+    var ObjectDetails = [];
+    var ErrorMsg = "";
+    /*var row = SelectedRow.parentNode.parentNode;*/
+    var table = document.getElementById("tblStadDrugSalesHistory");
+    var rows = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
+    for (var i = 0; i < rows.length; i++) {
+
+        var row = rows[i];
+        //var rowIndex = SelectedRow.rowIndex;
+        var DrugName = row.cells[3].innerHTML;
+        var DrugDetails = {};
+        var Batch = row.cells[4].getElementsByTagName("input")[0].value;
+
+        if (Batch !== "") {
+            DrugDetails.AfterBatch = Batch;
+        } else {
+            ErrorMsg += "\n - Please Enter Batch for: " + DrugName;
+        }
+
+        var Expiry = row.cells[5].getElementsByTagName("input")[0].value;
+        if (Expiry !== "") {
+            if (ValidateDate(Expiry) == false) {
+                ErrorMsg += "\n - Wrong Date Format for: " + DrugName;
+            } else {
+                DrugDetails.AfterExpiry = Expiry;
+            }
+        } else {
+            ErrorMsg += "\n - Please Enter Expiry for: " + DrugName;
+        }
+
+        var Stock = row.cells[6].getElementsByTagName("input")[0].value;
+        if (Stock !== "") {
+            DrugDetails.AfterStock = parseInt(Stock);
+        } else {
+            ErrorMsg += "\n - Please Enter Stock for: " + DrugName;
+        }
+
+        var Rate = row.cells[7].getElementsByTagName("input")[0].value;
+        if (Rate !== "") {
+            DrugDetails.AfterCost = parseFloat(Rate);
+        } else {
+            ErrorMsg += "\n - Please Enter Rate for: " + DrugName;
+        }
+
+        var MRP = row.cells[8].getElementsByTagName("input")[0].value;
+        if (MRP !== "") {
+            DrugDetails.AfterMRP = parseFloat(MRP);
+        } else {
+            ErrorMsg += "\n - Please Enter MRP for: " + DrugName;
+        }
+
+        DrugDetails.BeforeBatch = row.cells[9].innerHTML;
+        DrugDetails.BeforeExpiry = row.cells[10].innerHTML;
+        DrugDetails.BeforeStock = parseInt(row.cells[11].innerHTML);
+        DrugDetails.BeforeCost = parseFloat(row.cells[12].innerHTML);
+        DrugDetails.BeforeMRP = parseFloat(row.cells[13].innerHTML);
+        DrugDetails.DrugCode = parseInt(row.cells[1].innerHTML);
+        DrugDetails.StoreName = row.cells[2].innerHTML;
+        DrugDetails.IsApproved = isApproved;
+        ObjectDetails.push(DrugDetails);
+    }
+    if (ErrorMsg === "") {
+        if (isApproved) {
+            // Show the modal for verification
+
+            //$('#modal-StockAdjustmentVerifyBy').data('selectedRow', SelectedRow);
+            $('#modal-StockAdjustmentVerifyBy').data('ObjectDetails', ObjectDetails); // Store the array in the modal
+
+            $('#modal-StockAdjustmentVerifyBy').data('isApproved', isApproved); // Store isApproved value
+
+            $('#modal-StockAdjustmentVerifyBy').modal({
+                backdrop: 'static',
+                keyboard: false
+            });
+            // You can perform additional operations specific to approved flow if needed
+        } else {
+            // Proceed with the other flow if not approved
+            $.ajax({
+                url: "/Pharma/StockAdjust/SaveStockAdjustment",
+                type: 'post',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(ObjectDetails),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    console.log(ObjectDetails); // Log the response from the server for debugging
+
+                    $("#tblStadDrugSalesHistory tbody").empty();
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    } else {
+        alert(ErrorMsg);
+    }
+}
+
+function OpenStockAdjustment() {
+    GetStockAdjustment();
+    $("#ModalStockAdjustment").modal({
+        backdrop: 'static',
+        keyboard: false
+    });
+}
+
+
+function GetStockAdjustment() {
+    $.ajax({
+        url: "/Pharma/StockAdjust/GetStockAdjustment",
+        type: "GET",
+        dataType: "json",
+        beforeSend: function () { $("#loading").css("display", "block"); },
+        success: function (response) {
+            if (response.length > 0) {
+                var html = "";
+                var Sno = 0;
+                $("#tblStockSelect tbody").empty();
+                for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                    Sno = PCHeader + 1;
+                    var PH_ITEM_DRUGNAME_BRAND = response[PCHeader].PH_ITEM_DRUGNAME_BRAND;
+                    var AfterBatch = response[PCHeader].AfterBatch;
+                    var AfterExpiry = response[PCHeader].AfterExpiry;
+                    var AfterStock = response[PCHeader].AfterStock;
+                    var AfterCost = response[PCHeader].AfterCost;
+                    var AfterMRP = response[PCHeader].AfterMRP;
+                    var StoreName = response[PCHeader].StoreName;
+                    var Status = response[PCHeader].Status;
+                    var IsApproved = response[PCHeader].IsApproved;
+                    var BeforeBatch = response[PCHeader].BeforeBatch;
+                    var BeforeExpiry = response[PCHeader].BeforeExpiry;
+                    var BeforeStock = response[PCHeader].BeforeStock;
+                    var BeforeCost = response[PCHeader].BeforeCost;
+                    var BeforeMRP = response[PCHeader].BeforeMRP;
+                    var DrugCode = response[PCHeader].DrugCode;
+                    html += "<tr><td>" + Sno + "</td>";//0
+                    html += "<td>" + StoreName + "</td>";//1
+                    html += "<td>" + PH_ITEM_DRUGNAME_BRAND + "</td>";//2
+                    html += "<td>" + AfterBatch + "</td>";//3
+                    html += "<td>" + AfterExpiry + "</td>";//4
+                    html += "<td>" + AfterStock + "</td>";//5
+                    html += "<td>" + AfterCost + "</td>";//6
+                    html += "<td>" + AfterMRP + "</td>";//7
+                    html += "<td>" + Status + "</td>";//8
+                    if (IsApproved == false)
+                        html += "<td><button class='btn btn-outline-primary' type='button' onclick='return SelectStockAdjustment(this)'>Select</button></td>";//9
+                    else
+                        html += "<td></td>";//9
+                    html += "<td style='display:none;'>" + DrugCode + "</td>";//10
+                    html += "<td style='display:none;'>" + BeforeBatch + "</td>";//11
+                    html += "<td style='display:none;'>" + BeforeExpiry + "</td>";//12
+                    html += "<td style='display:none;'>" + BeforeStock + "</td>";//13
+                    html += "<td style='display:none;'>" + BeforeCost + "</td>";//14
+                    html += "<td style='display:none;'>" + BeforeMRP + "</td>";//15
+                    html += "<td style='display:none;'>" + IsApproved + "</td>";//16
+                    html += "</tr > ";
+                }
+                $("#tblStockSelect tbody").append(html);
+            }
+        },
+        complete: function () { $("#loading").css("display", "none"); }
+    });
+    return false;
+}
+function SelectStockAdjustment(SelectedRow) {
+    $("#tblStadDrugSalesHistory tbody").empty();
+    var row = SelectedRow.parentNode.parentNode;
+    var rowIndex = SelectedRow.rowIndex;
+    var PH_ITEM_DRUGNAME_BRAND = row.cells[2].innerHTML;
+    var AfterBatch = row.cells[3].innerHTML;
+    var AfterExpiry = row.cells[4].innerHTML;
+    var AfterStock = row.cells[5].innerHTML;
+    var AfterCost = row.cells[6].innerHTML;
+    var AfterMRP = row.cells[7].innerHTML;
+    var StoreName = row.cells[1].innerHTML;
+    var Status = row.cells[8].innerHTML;
+    var IsApproved = row.cells[16].innerHTML;
+    var BeforeBatch = row.cells[11].innerHTML;
+    var BeforeExpiry = row.cells[12].innerHTML;
+    var BeforeStock = row.cells[13].innerHTML;
+    var BeforeCost = row.cells[14].innerHTML;
+    var BeforeMRP = row.cells[15].innerHTML;
+    var DrugCode = row.cells[10].innerHTML;
+    var html = "";
+    html += "<tr data-id=\"" + DrugCode + "\"><td>" + 1 + "</td>";//0
+    html += "<td style='display:none;'>" + DrugCode + "</td>";//1
+    html += "<td>" + StoreName + "</td>";//2
+    html += "<td>" + PH_ITEM_DRUGNAME_BRAND + "</td>";//3
+    html += "<td><input class='form-control batch' value='" + AfterBatch + "' type=\"Text\" /> </td>";//4
+    html += "<td><input class='form-control batch' value='" + AfterExpiry + "' type=\"Text\" /> </td>";//5
+    html += "<td><input class='form-control rate' value='" + AfterStock + "' type=\"Text\"  onkeypress='return isNumberKey(event)'/></td>";//6
+    html += "<td><input class='form-control rate' value='" + AfterCost + "' type=\"Text\"  onkeypress='return isNumberAndDecimal(this,event)'/> </td>";//7
+    html += "<td><input class='form-control rate' value='" + AfterMRP + "' type=\"Text\"  onkeypress='return isNumberAndDecimal(this,event)'/> </td>";//8
+    html += "<td style='display:none;'>" + BeforeBatch + "</td>";//9
+    html += "<td style='display:none;'>" + BeforeExpiry + "</td>";//10
+    html += "<td style='display:none;'>" + BeforeStock + "</td>";//11
+    html += "<td style='display:none;'>" + BeforeCost + "</td>";//12
+    html += "<td style='display:none;'>" + BeforeMRP + "</td>";//13
+    //html += "<td> <img src='/images/DELETE-32.png'  onclick='return DeleteStockOrdersRow(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'> </td> ";
+
+    //html += "<td class='d-flex '><button class='btn btn-outline-primary px-1 mr-1' type='button' onclick='return SelectStockAdjustBind(false)'>Save</button> ";
+   // html += "<button class='btn btn-outline-primary px-1' type='button' onclick='return SelectStockAdjustBind(true)'>Save & Approve</button>";
+    html += "</td > ";//8
+    html += "</tr>";
+    $("#tblStadDrugSalesHistory tbody").append(html);
+    $("#ModalStockAdjustment").modal('hide');
+}
+function GotoLogin() {
+    try {
+        window.location.href = "/Login/Login";
+    }
+    catch (e) {
+    }
+}
+function GetStockAdjustmentuserPassword() {
+    $('#txtStockAdjustmentPassword').prop("hidden", false);
+    $('#txtStockAdjustmentPassword').val('');
+}
+function GetuserDetailsByHospitalId() {
+    $.ajax({
+        url: rootUrl + "/api/LabWorkflowApi/GetuserDetailsByHospitalId",
+        type: "GET",
+        dataType: "json",
+        success: function (response) {
+            $.each(response, function (key, value) {
+                $("#txtStockAdjustmentUserName").append($("<option></option>").val(value.UserSeqid).html(value.UserName));
+
+            })
+        }
+    });
+}
+
+function SaveStockAdjustmentUserName() {
+  
+    var password = $("#txtStockAdjustmentPassword").val();
+    if (password != "") {
+        var tblDrugSales = document.getElementById("tblStadDrugSalesHistory");
+        //var rowtblDrugSales = tblDrugSales.rows.length;
+        var SelectedDetails = $('#modal-StockAdjustmentVerifyBy').data('ObjectDetails');
+        var isApproved = $('#modal-StockAdjustmentVerifyBy').data('isApproved'); // Retrieve isApproved value
+        var userId = parseFloat($("#txtStockAdjustmentUserName").val());
+        $.ajax({
+            url: rootUrl + "/Pharma/StockAdjust/IsUsernameCorrect/?UserId=" + userId + "&Password=" + password,
+            type: "Get",
+            contentType: "application/json",
+            dataType: "json",
+            success: function (response) {
+                if (response > 0) {
+                    var IsVerified = true;
+                    var sendJsonData = { isVerified: IsVerified };
+                    //var ObjectDetails = new Object();
+                    if (SelectedDetails && SelectedDetails.length > 0) {
+                        //for (var i = 0; i < SelectedDetails.length; i++)
+                        //{
+
+                        //}
+                        var ErrorMsg = "";
+
+                        $.ajax({
+                            url: "/Pharma/StockAdjust/SaveStockAdjustment",
+                            type: 'post',
+                            contentType: "application/json; charset=utf-8",
+                            data: JSON.stringify(SelectedDetails),
+                            dataType: "json",
+                            beforeSend: function () { $("#loading").css("display", "block"); },
+                            success: function (response) {
+                                $("#tblStadDrugSalesHistory tbody").empty();
+                            },
+                            complete: function () { $("#loading").css("display", "none"); }
+                        });
+                    }
+                    else {
+                        alert("No drug data available to save.")
+                    }
+
+                        $('#modal-StockAdjustmentVerifyBy').modal('hide');
+                        $("#txtStockAdjustmentPassword").val("");
+                    
+                    }
+                    
+
+
+                   else {
+                    alert("Please Enter the Valid Password");
+                    $("#txtStockAdjustmentPassword").val("");
+                }
+            }
+        });
+    } else {
+        alert("Please Enter the Valid Password");
+        $("#txtStockAdjustmentPassword").val("");
+    }
+}
+
+function CancelStockAdjustmentUserName() {
+    $('#txtStockAdjustmentPassword').val("");
+}
+function DeleteStockOrdersRow(Selectedrow) {
+    // Get the row containing the button
+    var myrow = Selectedrow.parentNode.parentNode;
+
+    // Delete the row from the table
+    document.getElementById("tblStadDrugSalesHistory").deleteRow(myrow.rowIndex);
+    console.log("Deleted row:", myrow);
+}
+
+function OpenApprovalStockAdjustment() {
+    GetApproveStockAdjustment();
+    $("#ModalApproveStockAdjustment").modal({
+        backdrop: 'static',
+        keyboard: false
+    });
+}
+
+function GetApproveStockAdjustment() {
+    $.ajax({
+        url: "/Pharma/StockAdjust/GetStockAdjustmentForApproval",
+        type: "GET",
+        dataType: "json",
+        beforeSend: function () { $("#loading").css("display", "block"); },
+        success: function (response) {
+            if (response.length > 0) {
+                var html = "";
+                var Sno = 0;
+                $("#tblApporveStockSelect tbody").empty();
+                for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                    Sno = PCHeader + 1;
+                    
+                    var StoreName = response[PCHeader].StoreName;
+                    var RefNumber = response[PCHeader].RefNumber;
+                    var UserName = response[PCHeader].UserName;
+                    var CreatedDatetime = response[PCHeader].CreatedDatetime;
+                    var Status = response[PCHeader].Status;
+                    var IsApproved = response[PCHeader].IsApproved;
+                    
+                    html += "<tr><td>" + Sno + "</td>";//0
+                    html += "<td>" + StoreName + "</td>";//1
+                    html += "<td>" + RefNumber + "</td>";//2
+                    html += "<td>" + UserName + "</td>";//3
+                    html += "<td>" + CreatedDatetime + "</td>";//4
+                    if (IsApproved) //<td style='text-align:center;color:red;'>CANCELLED BILL</td>
+                        html += "<td style='text-align:center; '>Approved.</td>";//6
+                    else
+                        html += "<td style='text-align:center; color:red !important;'>Pending.</td>";//6
+
+                    //html += "<td>" + AfterMRP + "</td>";//7
+                    //html += "<td>" + Status + "</td>";//8
+                    if (IsApproved == false)
+                        html += "<td><button class='btn btn-outline-primary' type='button' onclick='return SelectStockAdjustmentForApproval(this)'>Select</button></td>";//9
+                    else
+                        html += "<td></td>";//9
+                    //html += "<td style='display:none;'>" + DrugCode + "</td>";//10
+                    //html += "<td style='display:none;'>" + BeforeBatch + "</td>";//11
+                    //html += "<td style='display:none;'>" + BeforeExpiry + "</td>";//12
+                    //html += "<td style='display:none;'>" + BeforeStock + "</td>";//13
+                    //html += "<td style='display:none;'>" + BeforeCost + "</td>";//14
+                    //html += "<td style='display:none;'>" + BeforeMRP + "</td>";//15
+                    //html += "<td style='display:none;'>" + IsApproved + "</td>";//16
+                    html += "</tr > ";
+                }
+                $("#tblApporveStockSelect tbody").append(html);
+            }
+        },
+        complete: function () { $("#loading").css("display", "none"); }
+    });
+    return false;
+}
+
+function SelectStockAdjustmentForApproval(SelectedRow) {
+    $("#tblStadDrugSalesHistory tbody").empty();
+    var row = SelectedRow.parentNode.parentNode;
+    var rowIndex = SelectedRow.rowIndex;
+    var RefNo = row.cells[2].innerHTML;
+
+    $.ajax({
+    url: "/Pharma/StockAdjust/GetStockAdjustmentDetailsByRefNo", // Update with your endpoint URL "/Pharma/StockAdjust/GetStockAdjustment"
+        type: 'GET',
+        data: { RefNo: RefNo },
+        success: function (response) {
+            var html = "";
+            if (response.length > 0) {
+                for (var i = 0; i < response.length; i++) {
+                    var drug = response[i];
+                    html += "<tr data-id=\"" + drug.DrugCode + "\"><td>" + (i + 1) + "</td>";//0
+                    html += "<td style='display:none;'>" + drug.DrugCode + "</td>";//1
+                    html += "<td>" + drug.StoreName + "</td>";//2
+                    html += "<td>" + drug.PH_ITEM_DRUGNAME_BRAND + "</td>";//3
+                    html += "<td><input class='form-control batch' value='" + drug.AfterBatch + "' type=\"Text\" disabled /> </td>";//4
+                    html += "<td><input class='form-control batch' value='" + drug.AfterExpiry + "' type=\"Text\" /> </td>";//5
+                    html += "<td><input class='form-control rate' value='" + drug.AfterStock + "' type=\"Text\"  onkeypress='return isNumberKey(event)'/></td>";//6
+                    html += "<td><input class='form-control rate' value='" + drug.AfterCost + "' type=\"Text\"  onkeypress='return isNumberAndDecimal(this,event)'/> </td>";//7
+                    html += "<td><input class='form-control rate' value='" + drug.AfterMRP + "' type=\"Text\"  onkeypress='return isNumberAndDecimal(this,event)'/> </td>";//8
+                    html += "<td style='display:none;'>" + drug.BeforeBatch + "</td>";//9
+                    html += "<td style='display:none;'>" + drug.BeforeExpiry + "</td>";//10
+                    html += "<td style='display:none;'>" + drug.BeforeStock + "</td>";//11
+                    html += "<td style='display:none;'>" + drug.BeforeCost + "</td>";//12
+                    html += "<td style='display:none;'>" + drug.BeforeMRP + "</td>";//13
+                    html += "<td> <img src='/images/DELETE-32.png'  onclick='return DeleteStockOrdersRow(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'> </td> ";
+
+                    //html += "<td class='d-flex '><button class='btn btn-outline-primary px-1 mr-1' type='button' onclick='return SelectStockAdjustBind(false)'>Save</button> ";
+                    // html += "<button class='btn btn-outline-primary px-1' type='button' onclick='return SelectStockAdjustBind(true)'>Save & Approve</button>";
+                    html += "</td > ";//8
+                    html += "</tr>";
+                }
+
+            }
+            else {
+                html += "<tr><td colspan='15' class='text-center'>No records found.</td></tr>";
+            }
+            $("#tblStadDrugSalesHistory tbody").append(html);
+            $("#ModalApproveStockAdjustment").modal('hide');
+        },
+        error: function (xhr, status, error) {
+            console.error("Error fetching data:", error);
+            alert("An error occurred while fetching data. Please try again.");
+        }
+    });
+}
+
+function CheckHistoryListSelect(SelectedRow) {
+    var row = SelectedRow.parentNode.parentNode;
+    var myrow = SelectedRow.parentNode.parentNode;
+    var rowIndex = row.rowIndex - 1;
+
+
+    var className = myrow.cells[0].getElementsByTagName("input")[0].className;
+    if (className === "shown") {
+        var imgUrl = rootUrl + "/Images/details_open.png";
+        myrow.cells[0].getElementsByTagName("input")[0].setAttribute('src', imgUrl);
+        myrow.cells[0].getElementsByTagName("input")[0].setAttribute('class', 'abc');
+        $('#tblStadDrugSalesHistory > tbody > tr').eq(rowIndex).next().remove();
+    }
+    else {
+        var imgUrl = rootUrl + "/Images/details_close.png";
+        myrow.cells[0].getElementsByTagName("input")[0].setAttribute('src', imgUrl);
+        myrow.cells[0].getElementsByTagName("input")[0].setAttribute('class', 'shown');
+
+        var DrugCode = parseInt(row.cells[2].innerHTML);
+            var inputElement = row.cells[5].querySelector('input');
+            var BatchNo = inputElement ? inputElement.value : '';
+        var StoreName = row.cells[3].innerHTML;
+        $.ajax({
+            url: "/Pharma/StockAdjust/GetStockAdjustmentHistoryByDrugCodeAndStore", 
+            type: "GET",
+            data: {
+                DrugCode: DrugCode,
+                Waherhoues: StoreName,
+                BatchNo: BatchNo
+            },
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                var html = "";
+                html += "<div class='subTable-wrap'>"
+                html += "<table id='tblDrugStockHistoryDtl' class='table table-border'>";
+                html +="<thead>"
+                html += "<tr>";
+                html += "<th>S.No</th>";
+                html += "<th>Expiry date</th>";
+                html += "<th>Stock</th>";
+                html += "<th>Rate</th>";
+                html += "<th >MRP</th>";
+                html += "<th>Requested By</th>";
+
+                html += "<th>User Comments</th>";
+                html += "<th >Approved By</th>";
+                html += "<th >Approver Comments</th>";
+                html += "<th >Approved Date</th>";
+                html += "<th >Status</th>";
+                html += "</tr>";
+                html += "</thead>"
+               // $("#tblDrugStockMovementDtl tbody").empty();
+                if (response.length > 0) {
+                    for (var dtl = 0; dtl < response.length; dtl++) {
+                        var sno = dtl + 1;
+                        var AfterExpiry = response[dtl].AfterExpiry;
+                        var BeforeExpiry = response[dtl].BeforeExpiry;
+                        var AfterBatch = response[dtl].AfterBatch;
+                        var BeforeBatch = response[dtl].BeforeBatch;
+                        var AfterStock = response[dtl].AfterStock;
+                        var BeforeStock = response[dtl].BeforeStock;
+                        var AfterMRP = response[dtl].AfterMRP;
+                        var BeforeMRP = response[dtl].BeforeMRP;
+                        var AfterCost = response[dtl].AfterCost;
+                        var BeforeCost = response[dtl].BeforeCost
+                        var IsApproved = response[dtl].IsApproved;
+                        var StoreName = response[dtl].StoreName;
+                        var CreatedUserName = response[dtl].CreatedUserName;
+                        var Createdatetime = response[dtl].Createdatetime;
+                        var ModifiedUserName = response[dtl].ModifiedUserName;
+                        var ModifiedDatetime = response[dtl].ModifiedDatetime;
+                        var UserComments = response[dtl].User_Comments;
+                        var Reference = response[dtl].Reference;
+                        var Status = response[dtl].Status;
+                        var ApproverComments = response[dtl].Approver_Comments;
+                        if (UserComments == '' || UserComments == null)
+                            UserComments = "-";
+                        if (ApproverComments == null || ApproverComments == '')
+                                ApproverComments = "-";
+
+                        html += "<tr>";
+                        html += "<td >" + sno + "</td>";
+                           
+                        html += "<td class='" + (AfterExpiry !== BeforeExpiry ? "highlight-red" : "") + "'>" + AfterExpiry || '-' + "</td>";
+                        //html += "<td >" + AfterStock || '-' + "</td>";
+                            html += "<td class='" + (AfterStock !== BeforeStock ? "highlight-red" : "") + "'>" + (AfterStock === null || AfterStock === undefined ? '-' : AfterStock) + "</td>";
+                        html += "<td class='" + (AfterCost !== BeforeCost ? "highlight-red" : "") + "'>" + AfterCost || '-' + "</td>";
+                        html += "<td class='" + (AfterMRP !== BeforeMRP ? "highlight-red" : "") + "'>" + AfterMRP || '-' + "</td>";
+                        html += "<td >" + CreatedUserName||'-' + "</td>";
+                        html += "<td >" + UserComments ||'-'+ "</td>";
+                        if(IsApproved)
+                        html += "<td >" + ModifiedUserName||'-' + "</td>";
+                        else 
+                        html += "<td >" + '-' + "</td>";
+                        html += "<td >" + ApproverComments ||'-'+ "</td>";
+                        if(IsApproved)
+                        {
+                           html += "<td >" + ModifiedDatetime || '-' + "</td>";
+                        }
+                        else {
+                          html += "<td >" + '-' + "</td>";
+                        }
+                          html += "<td >" + Status + "</td>";
+                          //html += "<td>" + (string.IsNullOrEmpty(Status) ? "Accept" : Status) + "</td>";
+
+                        html += "</tr>";
+
+
+                    }
+                    
+                }
+
+                else  {
+            // No records found
+            html += "<tr><td colspan='10' class='text-center'>No records found.</td></tr>";
+                      }
+                       html += "</table></div>";
+
+                    var newRow = $('<tr><td></td><td colspan="11">' + html + '</td></tr>');
+                    $('#tblStadDrugSalesHistory > tbody > tr').eq(rowIndex).after(newRow);
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+}
+
+    
+function GoBack() {
+      window.location = rootUrl + "/Pharmacy/DrugStock/DrugStock";
+
+}
+</script>
+
+

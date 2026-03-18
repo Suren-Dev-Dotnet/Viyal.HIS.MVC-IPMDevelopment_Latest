@@ -1,0 +1,176 @@
+﻿<script src="~/js/Areas/DCEdit/DCEdit.js"></script>
+<div class="content">
+    <div class="container-fluid">
+
+        <div class="card-body">
+            <div class="row shadow-lg p-3 mb-4 bg-white rounded">
+                <div class="col-2">
+                    <div class="form-group">
+                        <label>
+                            Supplier DC No
+                        </label>
+                        <input type="text" id="txtDCEditSupplierDCNo" class="form-control"
+                               onchange="OnChangeDcNumber();" />
+                    </div>
+                </div>
+                <div class="col-2">
+                    <div>
+                        <label>Suppiler Name </label>
+                        <select class="form-control" id="ddlDCEditSuplier">
+                            <option value="0">--Select--</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-2">
+                    <div class="form-group">
+                        <label>
+                            Ware house
+                        </label>
+                        <select class="form-control" id="ddlDCEditWherHouse" style="margin-left: 5px;">
+                            <option value="0">--Select--</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-2">
+                    <div class="form-group">
+                        <label>
+                            DC Date
+                        </label>
+                        <input type="text" id="txtSupplierDCEditDate" class="form-control"
+                               readonly="readonly" />
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-12" id="DCEditDiv">
+
+                    <div class="table-responsive  shadow-lg p-3 mb-4 bg-white rounded">
+
+                        <table class="table" id="tblDCEditDrugBind">
+                            <thead>
+                                <tr>
+                                    <th>S.No</th>
+                                    <th>Brand Name</th>
+                                    <th>Batch</th>
+                                    <th>Expiry Date</th>
+                                    <th>Quantity / UOM</th>
+                                    <th style="display:none;">Free</th>
+                                    <th>Rate</th>
+                                    <th>MRP</th>
+                                    <th>Amount</th>
+                                    <th>GST%</th>
+                                    <th>Tax</th>
+                                    <th style="display:none;">Discount%</th>
+                                    <th>Net Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="display:none;">
+                        <table class="table " id="tblDCEditInvoiceSummary">
+                            <thead>
+                                <tr>
+                                    <th>GST %</th>
+                                    <th>Amount</th>
+                                    <th>Tax</th>
+                                    <th>Total Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+            <div class="row  shadow-lg p-3 mb-4 bg-white rounded">
+                <div class="col-12" id="DCEditInvoiceTotal">
+                    <div class="row">
+                        <div class="col-1">
+                            <div class="form-group">
+                                <label style="margin-left: 5px;">
+                                    Total
+                                </label>
+                                <input type="text" id="txtDCEditSummaryAmt" class="form-control" />
+                            </div>
+                        </div>
+                        <div class="col-1">
+                            <div class="form-group">
+                                <label style="margin-left: 5px;">
+                                    Tax
+                                </label>
+                                <input type="text" id="txtDCEditSummaryTax" class="form-control" />
+                            </div>
+                        </div>
+                        <div class="col-2">
+                            <div class="form-group">
+                                <label style="margin-left: 5px;">
+                                    Total amount
+                                </label>
+                                <input type="text" id="txtDCEditSummaryNetAmt" class="form-control" />
+
+                            </div>
+                        </div>
+                        <div class="col-1">
+                            <div class="form-group">
+                                <label style="margin-left: 5px;">
+                                    Discount
+                                </label>
+                                <Select id="ddlDCEditDiscountType" class="form-control"
+                                        onchange="TotalDiscountCalculation();">
+                                    <option Value='PER'>PER</option>
+                                    <option Value='LS'>LS</option>
+                                </Select>
+                            </div>
+                        </div>
+                        <div class="col-1">
+                            <div class="form-group">
+                                <label style="margin-left: 5px;">
+                                    Dis Value
+                                </label>
+                                <input type="text" id="txtDCEditRateValue" value="0" class="form-control"
+                                       onkeypress='return isNumberKey(event)'
+                                       onchange="TotalDiscountCalculation();" />
+                            </div>
+                        </div>
+                        <div class="col-1">
+                            <div class="form-group">
+                                <label style="margin-left: 5px;">
+                                    Dis Amt
+                                </label>
+                                <input type="text" id="txtDCEditDiscountAmt" value="0" class="form-control"
+                                       onkeypress='return isNumberKey(event)' />
+                            </div>
+                        </div>
+                        <div class="col-2">
+                            <div class="form-group">
+                                <label style="margin-left: 5px;">
+                                    Net Amount
+                                </label>
+                                <input type="text" id="txtDCEditNetTotal" class="form-control" />
+
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <label style="margin-left: 5px;"></label>
+                            <div class="form-group">
+                                <button style="margin-left:7px;margin-top:7px;" class="btn btn-outline-primary"
+                                        onclick="DcEditPurchaseSave();">
+                                    Save
+                                </button>
+                                <button style="margin-left:7px;margin-top:7px;" class="btn btn-outline-primary"
+                                        onclick="ClearAll();">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

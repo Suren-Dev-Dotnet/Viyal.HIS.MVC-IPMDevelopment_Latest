@@ -1,0 +1,57 @@
+﻿
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>Print</title>
+    <style>
+
+        table {
+            border-collapse: collapse;
+            border: 1px solid #69899F;
+          
+        }
+
+        table, td {
+            border: 1px solid black;
+            border-collapse: collapse;
+            font-family: sans-serif;
+        }
+
+            table td:first-child {
+                border-left: 0px solid #000000;
+            }
+
+        table, th {
+            border: 1px solid black;
+            font-family: sans-serif;
+            margin-top: 40px;
+            padding: 5px;
+           
+        }
+
+        .table {
+            margin-bottom: 20px;
+            width: 20%;
+        }
+
+    </style>
+    <script type="text/javascript">
+        function bind()
+        {
+            var PID = sessionStorage.getItem("PrintPrescriptionReport");
+            document.getElementById("divprint").innerHTML = PID;
+            window.print();
+        }
+    </script>
+</head>
+<body onload="bind()">
+    <div id="divprint" style="color:black;font-size:large;">
+
+    </div>
+</body>
+</html>

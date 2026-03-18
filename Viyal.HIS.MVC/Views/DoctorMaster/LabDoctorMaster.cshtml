@@ -1,0 +1,680 @@
+﻿@{
+    ViewData["Title"] = "Doctor Master";
+}
+@using Newtonsoft.Json
+
+<style>
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+</style>
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+</script>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        $("#MobileNo").attr('maxlength', 10);
+    });
+
+    function OnFocusGender(args) {
+        this.showPopup();
+    }
+    function onGenderSelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('milk').ej2_instances[0].inputElement.value = '';
+            });
+        }
+    }
+    function OnGenderClose(args) {
+        this.focusOut();
+    }
+    function validateEmail() {
+        var email = document.getElementById("txtDocDoctorEmail").value;
+        var expr = /^([\w-\.]+)@@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.)|(([\w-]+\.)+))([a-zA-Z]{2,4}|[0-9]{1,3})(\]?)$/;
+        if (!expr.test(email)) {
+            alert("Invalid email address.");
+            $("#txtDocDoctorEmail").val('');
+            $("#txtDocDoctorEmail").focus();
+            return;
+        }
+    }
+    function onlyNumberKey(evt) {
+        var ASCIICode = (evt.which) ? evt.which : evt.keyCode
+        if (ASCIICode > 31 && (ASCIICode < 48 || ASCIICode > 57))
+            return false;
+        return true;
+    }
+    function OnFocusCity(args) {
+        this.showPopup();
+    }
+    function onCitySelect(e) {
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('butter').ej2_instances[0].inputElement.value = '';
+            });
+        }
+        var City = e.itemData.CitySeqID;
+        var State = e.itemData.StateSeqID;
+        var Country = e.itemData.CountrySeqID;
+        if (State != "" && State != null) {
+            document.getElementById('State').ej2_instances[0].value = State;
+        }
+        if (Country != "" && Country != null) {
+            document.getElementById('Country').ej2_instances[0].value = Country;
+        }
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/Patient/GetCityChangeDetails/?CityID=" + City,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                var data = response;
+                if (data != "" && data != null) {
+                    var CountryCode = data[0].CountryCode;
+                    var Mobiledigits = data[0].MobileDigits;
+                    var Citycode = data[0].CityCode;
+                    //document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                    //document.getElementById('txtCityCode').ej2_instances[0].value = Citycode;
+                    $("#MobileNo").attr('maxlength', Mobiledigits);
+                }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+    }
+    function OnCityClose(args) {
+        this.focusOut();
+    }
+    function CityChange() {
+        try {
+            var cityname = document.getElementById('City').ej2_instances[0].text;
+            var cityid = document.getElementById('City').ej2_instances[0].value;
+            if (cityid == cityname) {
+                //sessionStorage.setItem("MobileDigits", "");
+                //document.getElementById('cityname').ej2_instances[0].value = cityname;
+                //document.getElementById('State').value = '';
+                //document.getElementById('Country').value = '';
+                //document.getElementById('txtCountryCode').ej2_instances[0].value = '';
+                $("#MobileNo").removeAttr('maxlength');
+            }
+            else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetCityChangeDetails/?CityID=" + cityid,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data != "" && data != null) {
+                            var State = data[0].State;
+                            var Stateid = data[0].Stateid;
+                            var Country = data[0].Country;
+                            var Countryid = data[0].Countryid;
+                            var CountryCode = data[0].CountryCode;
+                            var Mobiledigits = data[0].MobileDigits;
+                            sessionStorage.setItem("MobileDigits", Mobiledigits);
+                            //document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                            $("#MobileNo").attr('maxlength', Mobiledigits);
+                            if (State != "" && State != null) {
+                                document.getElementById('State').ej2_instances[0].text = State;
+                                document.getElementById('State').ej2_instances[0].value = Stateid;
+                            }
+                            if (Country != "" && Country != null) {
+                                document.getElementById('Country').ej2_instances[0].text = Country;
+                                document.getElementById('Country').ej2_instances[0].value = Countryid;
+                            }
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+        }
+        catch (e) {
+
+        }
+    }
+    function Cityonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('CityName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.City)), query);
+    }
+    function Genderonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('Gender', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.Gender)), query);
+    }
+    function Stateonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('StateName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.State)), query);
+    }
+    function StateChange() {
+        try {
+            var stateid = document.getElementById('State').value;
+            var statename = $('#State').select2('data');
+            statename = statename[0].text
+            if (stateid == statename) {
+                document.getElementById('statename').ej2_instances[0].value = statename;
+                sessionStorage.setItem("MobileDigits", "");
+                document.getElementById('Country').value = '';
+                document.getElementById('txtCountryCode').ej2_instances[0].value = '';
+                $("#MobileNo").removeAttr('maxlength');
+            }
+            else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetStateChangeDetails/?StateID=" + stateid,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data != "" && data != null) {
+                            var Country = data[0].Country;
+                            var Countryid = data[0].Countryid;
+                            var CountryCode = data[0].CountryCode;
+                            var Mobiledigits = data[0].MobileDigits;
+                            sessionStorage.setItem("MobileDigits", Mobiledigits);
+                            document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                            $("#MobileNo").attr('maxlength', Mobiledigits);
+                            if (Country != "" && Country != null) {
+                                $("#Country").val(Countryid).trigger('change');
+                            }
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+        }
+        catch (e) {
+
+        }
+    }
+    function OnFocusState(args) {
+        this.showPopup();
+    }
+    function onStateSelect(e) {
+        /* this.onBlur(e);*/
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('sandwich').ej2_instances[0].inputElement.value = '';
+            });
+        }
+        var State = e.itemData.StateSeqID;
+        var Country = e.itemData.CountrySeqID;
+        if (Country != "" && Country != null) {
+            document.getElementById('Country').ej2_instances[0].value = Country;
+        }
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/Patient/GetStateChangeDetails/?StateID=" + State,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                var data = response;
+                if (data != "" && data != null) {
+                    var CountryCode = data[0].CountryCode;
+                    var Mobiledigits = data[0].MobileDigits;
+                    sessionStorage.setItem("MobileDigits", Mobiledigits);
+                    document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                    $("#MobileNo").attr('maxlength', Mobiledigits);
+                }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+    }
+    function OnStateClose(args) {
+        this.focusOut();
+    }
+    function Countryonfiltering(e) {
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('CountryName', 'Contains', e.text, true) : query;
+        e.updateData(@Html.Raw(JsonConvert.SerializeObject(ViewBag.Country)), query);
+    }
+    function OnCountryClose(args) {
+        this.focusOut();
+    }
+    function OnFocusCountry(args) {
+        this.showPopup();
+    }
+    function onCountrySelect(e) {
+        /*  this.onBlur(e);*/
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('choco').ej2_instances[0].inputElement.value = '';
+            });
+        }
+        var Country = e.itemData.CountrySeqId;
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/Patient/GetCountryChangeDetails/?CountryID=" + Country,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: true,
+            success: function (response) {
+                var data = response;
+                if (data != "" && data != null) {
+                    var CountryCode = data[0].CountryCode;
+                    var Mobiledigits = data[0].MobileDigits;
+                    sessionStorage.setItem("MobileDigits", Mobiledigits);
+                    //document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                    $("#MobileNo").attr('maxlength', Mobiledigits);
+                }
+            },
+            failure: function (response) {
+            },
+            error: function (response) {
+            }
+        });
+    }
+    function CountryChange() {
+        try {
+            var countryname = document.getElementById('Country').text;
+            var countryid = document.getElementById('Country').value;
+            if (countryid == countryname) {
+                //document.getElementById('countryname').value = countryname;
+                //sessionStorage.setItem("MobileDigits", "");
+                //document.getElementById('txtCountryCode').value = '';
+                $("#MobileNo").removeAttr('maxlength');
+            }
+            else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetCountryChangeDetails/?CountryID=" + countryid,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data != "" && data != null) {
+                            var CountryCode = data[0].CountryCode;
+                            var Mobiledigits = data[0].MobileDigits;
+                            sessionStorage.setItem("MobileDigits", Mobiledigits);
+                            //document.getElementById('txtCountryCode').ej2_instances[0].value = CountryCode;
+                            $("#MobileNo").attr('maxlength', Mobiledigits);
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+        }
+        catch (e) {
+
+        }
+    }
+    function rowSelected(args) {
+        var selectedrecords = this.getSelectedRecords();
+        document.getElementById('docid').ej2_instances[0].value = selectedrecords[0].DoctorSeqID;
+        document.getElementById('docname').ej2_instances[0].value = selectedrecords[0].DoctorName;
+        document.getElementById('docdegree').ej2_instances[0].value = selectedrecords[0].DoctorDegree;
+        document.getElementById('Gender').ej2_instances[0].value = selectedrecords[0].Gender;
+        document.getElementById('Gender').ej2_instances[0].text = selectedrecords[0].GenderName;
+        document.getElementById('txtDocDoctorEmail').value = selectedrecords[0].EmailId;
+        if (selectedrecords[0].MobileNumber != 0)
+            document.getElementById('MobileNo').ej2_instances[0].value = selectedrecords[0].MobileNumber;
+        document.getElementById('Address1').ej2_instances[0].value = selectedrecords[0].DoctorAddress1;
+        document.getElementById('Address2').ej2_instances[0].value = selectedrecords[0].DoctorAddress2;
+        document.getElementById('txtArea').ej2_instances[0].value = selectedrecords[0].Area;
+        document.getElementById('txt_pincode').ej2_instances[0].value = selectedrecords[0].Pincode;
+        if (selectedrecords[0].CitySeqID != 0)
+            document.getElementById('City').ej2_instances[0].value = selectedrecords[0].CitySeqID;
+        if (selectedrecords[0].CountrySeqId != 0)
+            document.getElementById('Country').ej2_instances[0].value = selectedrecords[0].CountrySeqId;
+        $("#btnSave").prop('hidden', true);
+        $("#btnupdate").prop('hidden', false);
+    }
+    function SaveDoctor() {
+        try {
+            var DocSeqID = document.getElementById('docid').ej2_instances[0].value;
+            var DoctorName = document.getElementById('docname').ej2_instances[0].value;
+            var DocDegree = document.getElementById('docdegree').ej2_instances[0].value;
+            var Gender = document.getElementById('Gender').ej2_instances[0].value;
+            if (Gender != null)
+                Gender = '' + Gender;
+            var Email = document.getElementById('txtDocDoctorEmail').value;
+            var Mobile = document.getElementById('MobileNo').ej2_instances[0].value;
+            if (Mobile == "" || Mobile == null)
+                Mobile = 0;
+            var Address1 = document.getElementById('Address1').ej2_instances[0].value;
+            var Address2 = document.getElementById('Address2').ej2_instances[0].value;
+            var Area = document.getElementById('txtArea').ej2_instances[0].value;
+            var pincode = document.getElementById('txt_pincode').ej2_instances[0].value;
+            var City = document.getElementById('City').ej2_instances[0].value;
+            if (City == "" || City == null)
+                City = 0;
+            var Country = document.getElementById('Country').ej2_instances[0].value;
+            if (Country == "" || Country == null)
+                Country = 0;
+            if (DoctorName == "" || DoctorName == null) {
+                alert('Please Enter Doctor Name');
+                return;
+            }
+            else {
+                var sendJsonData = {
+                    DoctorSeqID : parseInt(DocSeqID),
+                    DoctorName : DoctorName,
+                    DoctorDegree : DocDegree,
+                    Gender : Gender,
+                    EmailId : Email,
+                    MobileNumber : parseInt(Mobile),
+                    DoctorAddress1 : Address1,
+                    DoctorAddress2 : Address2,
+                    Area : Area,
+                    Pincode : pincode,
+                    CitySeqID : parseInt(City),
+                    CountrySeqId : parseInt(Country)
+                };
+                console.log(sendJsonData);
+                $.ajax({
+                    url: "/DoctorMaster/SaveDoctor",
+                    type: 'post',
+                    contentType: "application/json",
+                    data: JSON.stringify(sendJsonData),
+                    dataType: "json",
+                    async: false,
+                    beforeSend: function () { $("#loading").css("display", "block"); },
+                    success: function (response) {
+                        if (response > 0) {
+                            alert('Success');
+                            window.location.href = "/DoctorMaster/LabDoctorMaster";
+                        }
+                    },
+                    failure: function (response) {
+                        console.log(response);
+                    },
+                    error: function (response) {
+                        console.log(response);
+                    },
+                    complete: function () { $("#loading").css("display", "none"); }
+                });
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function CancelClick() {
+        try {
+            window.location.href = "/DoctorMaster/LabDoctorMaster";
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+</script>
+
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header" style="margin-top:15px;">
+                        <h3 class="card-title">Doctor Master</h3>
+                        <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+                    </div>
+                    <div class="card-body">
+                        <div class="row" style="display:none;">
+                            <ejs-textbox cssClass="height:35px;" id="docid" value="0" placeholder="Doctor Name"></ejs-textbox>
+                        </div>
+                        <div class="row">
+                            <div class="col-xs-3 col-sm-3 col-md-3">
+                                <div class="form-group required">
+                                    <label style="font-size:15px;font-weight:500">
+                                        Doctor Name
+                                    </label><span style="color:red">*</span>
+                                    <ejs-textbox cssClass="height:35px;" id="docname" placeholder="Doctor Name"
+                                                 autofocus required></ejs-textbox>
+                                    <div class="help-block with-errors"></div>
+                                </div>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3">
+                                <div class="form-group ">
+                                    <label style="font-size:15px;font-weight:500">
+                                        Doctor Degree
+                                    </label>
+                                    <ejs-textbox cssClass="height:35px;" id="docdegree" placeholder="Doctor Degree"></ejs-textbox>
+                                </div>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3">
+                                <div class="form-group">
+                                    <label style="font-size:15px;font-weight:500">
+                                        Gender
+                                    </label>
+                                    <ejs-combobox id="Gender" cssClass="inputEmr" allowFiltering="true" focus="OnFocusGender"
+                                                  filtering="Genderonfiltering" close="OnGenderClose"
+                                                  dataSource="@ViewBag.Gender" placeholder="Gender" popupHeight="230px"
+                                                  select="onGenderSelect">
+                                        <e-combobox-fields text="Gender" value="SeqId"></e-combobox-fields>
+                                    </ejs-combobox>
+                                </div>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3">
+                                <div class="form-group required">
+                                    <label style="font-size:15px;font-weight:500">
+                                        Email
+                                    </label>
+                                    <input type="text" style="height:30px;" autocomplete="off" id="txtDocDoctorEmail"
+                                           onchange="validateEmail();"
+                                           placeholder="Doctor Email" class="form-control" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-xs-3 col-sm-3 col-md-3">
+                                <div class="form-group ">
+                                    <label style="font-size:15px;font-weight:500">
+                                        Mobile
+                                    </label>
+                                    <ejs-textbox id="MobileNo"
+                                                 onkeypress="return onlyNumberKey(event)"
+                                                 placeholder="Mobile No" required></ejs-textbox>
+                                </div>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3">
+                                <div class="form-group">
+                                    <label style="font-size:15px;font-weight:500">
+                                        Address 1
+                                    </label>
+                                    <ejs-textbox id="Address1" placeholder="Address1"></ejs-textbox>
+                                </div>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3">
+                                <div class="form-group">
+                                    <label style="font-size:15px;font-weight:500">
+                                        Address 2
+                                    </label>
+                                    <ejs-textbox id="Address2" placeholder="Address2"></ejs-textbox>
+                                </div>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3">
+                                <div class="form-group">
+                                    <label style="font-size:15px;font-weight:500">
+                                        Area
+                                    </label>
+                                    <ejs-textbox id="txtArea" placeholder="Area"></ejs-textbox>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-xs-3 col-sm-3 col-md-3">
+                                <div class="form-group">
+                                    <label style="font-size:15px;font-weight:500">
+                                        Pin Code
+                                    </label>
+                                    <ejs-textbox id="txt_pincode" placeholder="Pincode"></ejs-textbox>
+                                </div>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3">
+                                <div class="form-group ">
+                                    <label style="font-size:15px;font-weight:500">
+                                        City
+                                    </label>
+                                    <ejs-combobox id="City" allowFiltering="true" filtering="Cityonfiltering"
+                                                  focus="OnFocusCity" change="CityChange"
+                                                  dataSource="@ViewBag.City" placeholder="City" popupHeight="230px"
+                                                  select="onCitySelect" close="OnCityClose">
+                                        <e-combobox-fields text="CityName" value="CitySeqID"></e-combobox-fields>
+                                    </ejs-combobox>
+                                </div>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3" style="display:none;">
+                                <div class="form-group">
+                                    <label style="font-size:15px;font-weight:500">
+                                        State
+                                    </label>
+                                    <ejs-combobox id="State" allowFiltering="true"
+                                                  filtering="Stateonfiltering" change="StateChange"
+                                                  focus="OnFocusState" select="onStateSelect" close="OnStateClose"
+                                                  dataSource="@ViewBag.State" placeholder="State" popupHeight="230px">
+                                        <e-combobox-fields text="StateName" value="StateSeqID"></e-combobox-fields>
+                                    </ejs-combobox>
+                                </div>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3">
+                                <div class="form-group">
+                                    <label style="font-size:15px;font-weight:500">
+                                        Country
+                                    </label>
+                                    <ejs-combobox id="Country"
+                                                  allowFiltering="true" filtering="Countryonfiltering" close="OnCountryClose"
+                                                  focus="OnFocusCountry" select="onCountrySelect" change="CountryChange"
+                                                  dataSource="@ViewBag.Country" placeholder="Country" popupHeight="230px">
+                                        <e-combobox-fields text="CountryName" value="CountrySeqId"></e-combobox-fields>
+                                    </ejs-combobox>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <button type="button" id="btnupdate" class="btn  btn-primary" hidden onclick="SaveDoctor();" style="margin-left:3px;">
+                                Update
+                            </button>
+                            <button type="button" id="btnSave" onclick="SaveDoctor();" class="btn  btn-primary" style="margin-left: 3px;">
+                                Save
+                            </button>
+                            <button type="button" id="btnCancel" onclick="CancelClick();" class="btn  btn-primary" style="margin-left: 3px;">
+                                Cancel
+                            </button>
+                        </div>
+                        <br />
+                        <div class="row">
+                            <div class="col-xs-12 col-sm-12 col-md-12">
+                                <div class="form-group">
+                                    <ejs-grid id="GridDeptMaster" width="98%" style="padding:0px 20px;cursor:pointer;"
+                                              dataSource="ViewBag.LabDoctorDetail" allowPaging="true"
+                                              toolbar="@(new List<string>() { "Search"})" rowSelected="rowSelected">
+                                        <e-grid-searchsettings fields="@(new string[] { "DoctorSeqID","DoctorName"})"
+                                                               operator="contains" ignoreCase="true"></e-grid-searchsettings>
+                                        <e-grid-selectionsettings type="Single"></e-grid-selectionsettings>
+                                        <e-grid-pagesettings pageSize="10" pageCount="10"></e-grid-pagesettings>
+                                        <e-grid-columns>
+                                            <e-grid-column field="SNO" headerText="SNO"></e-grid-column>
+                                            <e-grid-column field="DoctorSeqID" visible="false" headerText="Doctor Id"></e-grid-column>
+                                            <e-grid-column field="DoctorName" headerText="Doctor Name"></e-grid-column>
+                                            <e-grid-column field="DoctorDegree" headerText="Doctor Degree"></e-grid-column>
+                                            <e-grid-column field="Gender" visible="false" headerText="Gender"></e-grid-column>
+                                            <e-grid-column field="EmailId" visible="false" headerText="EmailId"></e-grid-column>
+                                            <e-grid-column field="MobileNumber" visible="true" headerText="MobileNumber"></e-grid-column>
+                                            <e-grid-column field="DoctorAddress1" visible="false" headerText="DoctorAddress1"></e-grid-column>
+                                            <e-grid-column field="DoctorAddress2" visible="false" headerText="DoctorAddress2"></e-grid-column>
+                                            <e-grid-column field="Area" visible="false" headerText="Area"></e-grid-column>
+                                            <e-grid-column field="Pincode" visible="false" headerText="Pincode"></e-grid-column>
+                                            <e-grid-column field="CityName" visible="false" headerText="CityName"></e-grid-column>
+                                            <e-grid-column field="CitySeqID" visible="false" headerText="CitySeqID"></e-grid-column>
+                                            <e-grid-column field="CountryName" visible="false" headerText="CountryName"></e-grid-column>
+                                            <e-grid-column field="CountrySeqId" visible="false" headerText="CountrySeqId"></e-grid-column>
+                                            <e-grid-column field="GenderName" headerText="Gender"></e-grid-column>
+                                        </e-grid-columns>
+                                    </ejs-grid>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

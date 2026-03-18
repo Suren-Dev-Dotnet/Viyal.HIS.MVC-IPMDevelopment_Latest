@@ -1,0 +1,194 @@
+﻿<script src="~/js/Areas/StockStatement/StockStatement.js"></script>
+<div class="content">
+    <div class="container-fluid">
+
+
+        <div class="card  shadow-lg p-3 mb-4 bg-body rounded mt-4">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-xs-3 col-sm-3 col-md-3">
+                                <input type="text" id="txtSearch" class="form-control" placeholder="Search"
+                                    onkeyup="GetProductStatementList();" />
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <select id="drpItemCat" class="form-control"
+                                    onchange="GetProductStatementList();"></select>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <select id="drpWarehouse" class="form-control"
+                                    onchange="GetProductStatementList();"></select>
+                            </div>
+                            <div class="ml-1">
+                                <button id="btnStockStatementPrint" class="btn btn-outline-primary"
+                                    onclick="PrintStockStatement();" hidden>
+                                    Print
+                                </button>
+                            </div>
+                            <div class="ml-2">
+                        <button class="btn btn-outline-primary"
+                                onclick="GetLoadMoreStockStatementProductList();">
+                            Load More...
+                        </button>
+                            </div>
+                            <div class="col-3" id="divTotal">
+                                <div class="row">
+                                    @* <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style="float:right;">Total Qty:</label>
+                                    </div>
+                                    <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label id="lblTotalQty"></label>
+                                    </div>*@
+                                    
+                                        <label class="px-3">Total Value:</label>
+                                   
+                                        <label id="lblTotalValue"></label>
+                                    </div>
+                                </div>
+                            </div>
+                        
+                       
+                            <div class="col-xs-12 col-sm-12 col-md-12 table-wrap mt-3">
+                                <table class="table " id="tblMedicines"
+                                    hidden>
+                                    <thead >
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>Item Name</th>
+                                            <th>Stock Quantity</th>
+                                            <th>Average Price</th>
+                                            <th>Stock Value</th>
+                                            @*<th>Action</th>*@
+                                            @*<th>Action</th>*@
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+
+                                <table class="table " id="tblreagent"  hidden>
+                                    <thead >
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>Item Name</th>
+                                            <th>Stock Quantity</th>
+                                            <th>Average Price</th>
+                                            <th>Stock Value</th>
+                                            @*<th>Action</th>*@
+                                            @*<th>Action</th>*@
+                                        </tr>
+                                    </thead>
+                                    <tbody ></tbody>
+                                </table>
+
+                                <table class="table " id="tblSurDisposable"
+                                   hidden>
+                                    <thead>
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>Item Name</th>
+                                            <th>Brand Name</th>
+                                            <th>Spec</th>
+                                            <th>Stock Quantity</th>
+                                            <th>Average Cost</th>
+                                            <th>Average Value</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody ></tbody>
+                                </table>
+                                <table class="table " id="tblSurInstruments"
+                                    hidden>
+                                    <thead >
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>Item Name</th>
+                                            <th>Model</th>
+                                            <th>Model No</th>
+                                            <th>Stock Quantity</th>
+                                            <th>Average Cost</th>
+                                            <th>Average Value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody ></tbody>
+                                </table>
+                                <table class="table " id="tblOthers"
+                                     hidden>
+                                    <thead >
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>Item Name</th>
+                                            <th>Brand Name</th>
+                                            <th>Stock Quantity</th>
+                                            <th>Average Cost</th>
+                                            <th>Average Value</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody ></tbody>
+                                </table>
+                            </div>
+                       
+                       
+                            <div class="col-xs-3 col-sm-3 col-md-3">
+                               
+                            </div>
+                        
+                      
+                            <div class="col-xs-12 col-sm-12 col-md-12" hidden>
+                                <input type="button" class="btn btn-outline-primary" id="btnExport"
+                                    onclick="StockExportToExcel();" value="Export Excel" />
+                            </div>
+                      
+                    </div>
+                    <div class="modal fade" id="modal-DrugStockMovementDtl">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title">Drug Movement Detials</h4>
+                                </div>
+                                <div class="modal-body eventInsForm">
+                                    <div class="row">
+                                        <div class="col-xs-4 col-sm-4 col-md-4">
+                                            <label style="text-align:right;">Drug Name: </label>
+                                            <label id="lblStockDrugName" style="text-align:left;"></label>
+                                        </div>
+                                    </div>
+                                    
+                                        <div class="col-xs-12 col-sm-12 col-md-12 table-wrap mt-3">
+                                            <table id="tblDrugMovementDtl" class="table ">
+                                                <thead>
+                                                    <tr>
+                                                        <th>S.No</th>
+                                                        <th>Date & Time</th>
+                                                        <th>Drug Name</th>
+                                                        <th>Batch</th>
+                                                        <th>Transaction Type</th>
+                                                        <th>Reference</th>
+                                                        <th>Inward</th>
+                                                        <th>Outward</th>
+                                                        <th>Stock Quantity</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody></tbody>
+                                            </table>
+                                        </div>
+                                   
+                                </div>
+
+                        <div class="modal-footer">
+
+                            @*<button type="button" class="btn btn-outline-primary" id=""
+                            onclick="">Print</button>*@
+                            <button type="button" class="btn btn-outline-primary"
+                                    data-dismiss="modal">
+                                Cancel
+                            </button>
+
+                        </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+           
+       
+    </div>
+</div>

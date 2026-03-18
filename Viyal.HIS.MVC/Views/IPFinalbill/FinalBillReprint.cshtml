@@ -1,0 +1,560 @@
+﻿@using Viyal.HIS.Resource;
+@{
+    ViewData["Title"] = "Finalbill Reprint";
+    @using Microsoft.Extensions.Configuration
+    @inject IConfiguration Configuration
+
+}
+<style>
+
+    * {
+        font-family: "Inter", sans-serif;
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+    table {
+        font-family: arial, sans-serif;
+        border-collapse: collapse;
+        width: 100%;
+    }
+
+
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+        cursor: pointer;
+    }
+
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB;
+        color: white;
+    }
+
+    .nav-link.active {
+        color: #498dcb !important;
+    }
+
+    .hoverEffect {
+        -webkit-transition: color 2s;
+        transition: color .3s ease-in-out, box-shadow .3s ease-in-out;
+        color: #787979;
+        box-shadow: inset 0 0 0 0 #498dcb;
+    }
+
+        .hoverEffect:hover {
+            color: white !important;
+            box-shadow: inset 100px 100px 0 0 #498dcb;
+        }
+
+    input {
+        font-family: "Inter", sans-serif;
+        border-radius: 8px;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        input:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+</style>
+
+<script>
+    const WSId = @Json.Serialize(@Configuration.GetSection("PowerBI").GetSection("WorkspaceId").Value);
+    var WorkspaceName = @Json.Serialize(@Configuration.GetSection("PowerBI").GetSection("WorkspaceName").Value);
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    //var ReportId = "";
+    $(document).ready(function () {
+        GetAllFinalbillBySearch();
+        GetFeturesByIPorderEdit();
+        //CheckReportId();
+    });
+
+    function GetAllFinalbillBySearch() {
+        try {
+            var arg = $("#txtFinalbillSearch").val();
+
+            $.ajax({
+                url: rootUrl + "/api/IPFinalBillApi/GetAllFinalBillList?Search=" + arg,
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: OnSuccessFinalBillList
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+    function OnSuccessFinalBillList(response) {
+        try {
+            var html = "";
+            var SNO = 0;
+            $("#tblFinalBillList tbody").empty();
+
+            if (response.length > 0) {
+                for (a = 0; a < response.length; a++) {
+                    SNO = a + 1;
+                    if (response[a].IsInsurance == true) {
+                        html += "<tr  onclick='PrintIPInsFinalBill(this);'>";
+                    }
+                    else {
+                        html += "<tr  onclick='PrintIPFinalBill(this);'>";
+                    }
+
+
+                    html += "<td>" + SNO + "</td>";//0
+                    html += "<td style='display:none;'>" + response[a].HIS_IP_FinalTransID + "</td>";//1
+                    html += "<td>" + response[a].HIS_IP_Final_BillID + "</td>";//2
+                    html += "<td>" + response[a].HIS_IP_CreateDTtm + "</td>";//3
+                    html += "<td>" + response[a].HIS_IP_Final_PatID + "</td>";//4
+                    html += "<td>" + response[a].PatinetName + "</td>";//5
+                    html += "<td>" + response[a].AdmissionID + "</td>";//6
+
+                    html += "<td>" + response[a].Admit_DATE + "</td>";//7SUREN source code for adding admit date
+                    html += "<td>" + response[a].DISCHARGE_DATE + "</td>";//8SUREN source code for adding discharge date
+                    html += "<td>" + response[a].Physical_Discharge_Date + "</td>";//9
+
+                    html += "<td>" + response[a].RELATION_NAME + "</td>";//10
+                    html += "<td>" + response[a].HIS_IP_Final_Amount + "</td>";//11
+                    html += "<td style='display:none;'>" + response[a].HIS_ADVANCEADJUSTED + "</td>";//12
+                    html += "<td>" + response[a].HIS_IP_Final_NetAmt + "</td>";//13
+                    html += "<td>" + response[a].HIS_CurrentPendingAmount + "</td>";//14
+                    html += "<td>" + response[a].HIS_IP_Current_Refund + "</td>";//15
+
+
+                    html += "</tr>";
+                }
+            }
+
+            $("#tblFinalBillList tbody").append(html);
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function PrintIPFinalBill(selectedrow) {
+        try {
+            var row = selectedrow;
+            var FinalBillNo = row.cells[1].innerHTML;
+            var IsCompanyPatient = false;
+            var CompanyAmt = 0;
+            var ReportId = "";
+            $.ajax({
+
+                url: rootUrl + "/api/IPFinalBillApi/FinalBillReprint?HIS_IP_FinalTransID=" + FinalBillNo,
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    if (response.length > 0) {
+                        CompanyAmt = response[0].CompanyAmt;
+                        var Result = response[0].Result;
+                        if (Result > 0) {
+                            IsCompanyPatient = true;
+                        }
+                        var ReportName = "";
+                        if (response[0].CompanyAmt == 0) {
+                            ReportName = "IP Self Patient";
+                        }
+                        else {
+                            ReportName = "IP Company Patient";
+                        }
+                        $.ajax({
+                            url: rootUrl + "/api/IPFinalBillApi/CheckReportIdExist?&ReportName=" + ReportName + "&WorkspaceName=" + WorkspaceName + "",
+                            type: 'GET',
+                            contentType: "application/json; charset=utf-8",
+                            dataType: "json",
+                            beforeSend: function () { $("#loading").css("display", "block"); },
+                            success: function (response2) {
+                                if (response2.length > 0) {
+                                    ReportId = response2[0].ReportID;
+                                    var IsActive = response2[0].IsActive;
+                                    if (ReportId != "" && CompanyAmt == 0) {
+                                        var HID = response[0].HospitalID;
+                                        var CID = response[0].ClinicID;
+                                        var AID = response[0].HIS_IP_Final_AdmitID;
+                                        var TID = FinalBillNo;
+                                        var Username = response[0].UserName;
+                                        var url = rootUrl + '/Print/FinalBillSelfReprint?&AID=' + AID + '&HID=' + HID + '&CID=' + CID + '&TID=' + TID + '&Username=' + Username + '';
+                                        window.open(url, '_blank');
+                                    }
+
+
+                                    else if (ReportId != "" && CompanyAmt != 0) {
+                                        var HID = response[0].HospitalID;
+                                        var CID = response[0].ClinicID;
+                                        var AID = response[0].HIS_IP_Final_AdmitID;
+                                        var TID = FinalBillNo
+                                        var Username = response[0].UserName;
+                                        var url = rootUrl + '/Print/FinalBillCompReprint?&AID=' + AID + '&HID=' + HID + '&CID=' + CID + '&TID=' + TID + '&Username=' + Username + '';
+                                        window.open(url, '_blank');
+
+                                    }
+                                }
+                                else {
+
+                                    $.ajax({
+
+                                        url: rootUrl + "/api/IPFinalBillApi/GetIPFinalBillPrint?FinalBillNo=" + FinalBillNo,
+                                        type: 'GET',
+                                        contentType: "application/json; charset=utf-8",
+                                        dataType: "json",
+                                        beforeSend: function () { $("#loading").css("display", "block"); },
+                                        success: function (data) {
+                                            sessionStorage.setItem("PrintDetails", data);
+                                            openRequestedBillPrintPopup();
+                                        },
+                                        complete: function () { $("#loading").css("display", "none"); }
+                                    });
+
+                                }
+                            },
+                            complete: function () { $("#loading").css("display", "none"); }
+                        });
+
+                    }
+
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+
+        }
+        catch (e) { console.log(e); }
+    }
+    function PrintIPInsFinalBill(selectedrow) {
+        try {
+
+            var row = selectedrow;
+            var FinalBillNo = row.cells[1].innerHTML;
+
+            $.ajax({
+                url: rootUrl + "/api/IPFinalBillApi/GetIPInsFinalBillPrint?FinalBillNo=" + FinalBillNo,
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (data) {
+                    sessionStorage.setItem("PrintDetails", data);
+                    openRequestedBillPrintPopup();
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+
+        }
+        catch (e) { console.log(e); }
+    }
+
+    function openRequestedBillPrintPopup() {
+        var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+        var url = rootUrl + '/IPFinalbill/Print';
+        window.open(url, '_blank');
+
+    }
+    function GetAllFinalbillByEditSearch() {
+        try {
+            var arg = $("#txtFinalbillEditSearch").val();
+
+            $.ajax({
+                url: rootUrl + "/api/IPFinalBillApi/GetAllFinalBillList?Search=" + arg,
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: OnSuccessFinalBillEditList
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+    function OnSuccessFinalBillEditList(response) {
+        try {
+            var html = "";
+            var SNO = 0;
+            $("#tblFinalBillEditList tbody").empty();
+
+            if (response.length > 0) {
+                for (a = 0; a < response.length; a++) {
+                    SNO = a + 1;
+                    html += "<tr  onclick='OnSelectFinalBillEdit(this);'>";
+                    html += "<td>" + SNO + "</td>";//0
+                    html += "<td style='display:none;'>" + response[a].HIS_IP_FinalTransID + "</td>";//1
+                    html += "<td>" + response[a].HIS_IP_Final_BillID + "</td>";//2
+                    html += "<td>" + response[a].HIS_IP_CreateDTtm + "</td>";//3
+                    html += "<td>" + response[a].HIS_IP_Final_PatID + "</td>";//4
+                    html += "<td>" + response[a].PatinetName + "</td>";//5
+                    html += "<td>" + response[a].AdmissionID + "</td>";//6
+                    html += "<td>" + response[a].RELATION_NAME + "</td>";//7
+                    html += "<td>" + response[a].HIS_IP_Final_Amount + "</td>";//8
+                    html += "<td style='display:none;'>" + response[a].HIS_ADVANCEADJUSTED + "</td>";//9
+                    html += "<td>" + response[a].HIS_IP_Final_NetAmt + "</td>";//10
+                    html += "<td>" + response[a].HIS_CurrentPendingAmount + "</td>";//11
+                    html += "<td>" + response[a].HIS_IP_Current_Refund + "</td>";//12
+                    html += "<td style='display:none;'>" + response[a].HIS_IP_Final_AdmitID + "</td>";//13
+                    html += "</tr>";
+                }
+            }
+
+            $("#tblFinalBillEditList tbody").append(html);
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function OnSelectFinalBillEdit(selectedrow) {
+        var row = selectedrow;
+        var FinalBillNo = row.cells[1].innerHTML;
+        var AdmitID = row.cells[13].innerHTML;
+        var FinalBillID = row.cells[2].innerHTML;
+        var AdmissionID = row.cells[6].innerHTML;
+
+        sessionStorage.setItem("FinalBillNo", FinalBillNo);
+        sessionStorage.setItem("FinalAdmitID", AdmitID);
+        sessionStorage.setItem("FinalBillID", FinalBillID);
+        sessionStorage.setItem("NewAdmitID", AdmissionID);
+        OpenYesNo();
+
+    }
+    function openFinalbillEditEntry() {
+        var url = '@Url.Action("IPFinalBillEdit", "IPFinalBillEdit")';
+        window.location.href = url;
+        win.focus();
+    }
+    function GetFeturesByIPorderEdit() {
+        $.ajax({
+            url: rootUrl + "/Order/GetFeturesByIPorderEdit",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                if (data == "Yes") {
+                    $("#liFinalBillEdit").show();
+
+                }
+                else {
+                    $("#liFinalBillEdit").hide();
+                }
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function OpenYesNo() {
+        $("#ModalAdd").dialog(
+            {
+                title: "Disclaimer",
+                width: 400,
+                height: 300,
+                modal: true,
+                buttons: {
+                    "YES": function () {
+                        openFinalbillEditEntry();
+                    },
+                    "NO": function () {
+                        $("#ModalAdd").dialog("close");
+                    }
+                }
+            });
+    }
+</script>
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+</script>
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="fullwidth" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="content-wrapper">
+
+    <div class="container-fluid">
+
+        <div class="card">
+            <div class="card-header registration">
+                <h3 class="card-title">IP Finalbill Reprint</h3>
+                <img src="~/images/ShutdownWhite.png" class="shutdown" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <div class="col-12" style="display:none;">
+                    <ul class="nav  nav-underline nav-tabs" id="custom-tabs-one-tab" role="tablist">
+                        <li class="nav-item" id="liFinalBillReprint">
+                            <a class="nav-link active aLink hoverEffect" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabFinalBillReprint" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Final Bill Re-Print</a>
+                        </li>
+                        <li class="nav-item" id="liFinalBillEdit" onclick="GetAllFinalbillByEditSearch();">
+                            <a class="nav-link aLink hoverEffect" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabFinalBillEdit" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Amendment</a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="tab-content shadow-lg p-3 mb-4 bg-white rounded">
+                    <div class="tab-pane fade show active" id="tabFinalBillReprint">
+                        <div class="form-group col-3">
+                            <input type="text" id="txtFinalbillSearch" class="form-control" placeholder="Search"
+                                   onkeyup="GetAllFinalbillBySearch();" />
+                        </div>
+                        <div class="table-responsive table-wrap">
+                            <table class="table table-hover " id="tblFinalBillList">
+                                <thead>
+                                    <tr>
+                                        <th>S.No</th>
+                                        <th>Bill No</th>
+                                        <th>Bill Date</th>
+                                        <th>UHID</th>
+                                        <th>Patient Name</th>
+                                        <th>Admit ID</th>
+                                        <th>Admit Date</th>  @*suren code *@
+                                        <th>Clinical Discharge Date</th>  @*suren code *@
+                                        <th>Physical Discharge Date</th>
+                                        <th>Relation</th>
+                                        <th>Bill Amt</th>
+                                        <th>Paid Amt</th>
+                                        <th>Pending Amt</th>
+                                        <th>Refund Amt</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+
+                        </div>
+                    </div>
+                    <div class="tab-pane fade shadow-lg p-3 mb-4 bg-white rounded" id="tabFinalBillEdit">
+                        <div class="row">
+                            <div class="form-group col-3">
+                                <input type="text" id="txtFinalbillEditSearch" class="form-control" placeholder="Search"
+                                       onkeyup="GetAllFinalbillByEditSearch();" />
+                            </div>
+                            <div class="table-responsive table-wrap">
+                                <table class="table table-hover " id="tblFinalBillEditList">
+                                    <thead>
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>Bill No</th>
+                                            <th>Bill Date</th>
+                                            <th>UHID</th>
+                                            <th>Patient Name</th>
+                                            <th>Admit ID</th>
+                                            <th>Relation</th>
+                                            <th>Bill Amt</th>
+                                            <th>Paid Amt</th>
+                                            <th>Pending Amt</th>
+                                            <th>Refund Amt</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>               
+            </div>
+        </div>
+    </div>
+    <div id="ModalAdd" style="display: none;">
+        <div class="container-fluid">
+            <div class="panel-body">
+                <div class="row">
+                    <div class="col-12">
+                        <div class="row">
+                            <div class="col-12">
+                                Disclaimer: We understand that you have chosen to amend the invoice for a legitimate purpose only. You very well understand that this may affect the quality and genuineness of the data. You understand the risk, loss and legal action may warrant on using this edit function. By amending this you are liable for all actions follow on omission and commissions and indemnify  @BusinessResource.Entity_Name  from any responsibilities, liabilities and legal actions.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

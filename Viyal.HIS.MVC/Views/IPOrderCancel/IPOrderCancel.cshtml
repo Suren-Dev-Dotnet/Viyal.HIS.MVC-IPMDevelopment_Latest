@@ -1,0 +1,231 @@
+﻿@{
+    ViewData["Title"] = "IP Order Cancel";
+}
+<style>
+    * {
+        font-family: 'Inter', sans-serif;
+    }
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+    .patientCard {
+        background-color: #c7e5f6;
+    }
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+    img {
+        width: 32px;
+    }
+    .form-control {
+        border-radius: 8px;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    .table thead th {
+        vertical-align: top;
+        text-align: left;
+    }
+    td {
+        text-align: left;
+        color: #787979;
+    }
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+</style>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        DateRefresh();
+        GetIPPatientOrderDetails();
+    });
+    function DateRefresh() {
+        var today = new Date();
+        var currentyear = today.getFullYear();
+        var onetwentyyearback = currentyear - 120;
+        var daterange = onetwentyyearback + ':' + currentyear;
+        $('#txtIPFromDate').datepicker({
+            changeMonth: true,
+            changeYear: true,
+            yearRange: daterange,
+            dateFormat: 'dd/mm/yy',
+            endDate: "today",
+            maxDate: today,
+        });
+        $('#txtIPToDate').datepicker({
+            changeMonth: true,
+            changeYear: true,
+            yearRange: daterange,
+            dateFormat: 'dd/mm/yy',
+            endDate: "today",
+            maxDate: today,
+        });
+        $("#txtIPFromDate").datepicker('setDate', new Date());
+        $("#txtIPToDate").datepicker('setDate', new Date());       
+    }
+    function GetIPPatientOrderDetails() {
+        var Fromdate = $('#txtIPFromDate').val();
+        var Todate = $('#txtIPToDate').val();
+        $.ajax({
+            url: rootUrl + "/IPOrderCancel/GetIPPatientDetails?Fromdate=" + Fromdate + "&Todate=" + Todate + "",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                IPPatientOrderDetails(response);
+            }
+        });
+    }
+    function IPPatientOrderDetails(response) {
+        {
+            var html = "";
+            $("#tblordercancel tbody").empty();
+            if (response.length > 0) {
+                for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                    var SNO = response[PCHeader].SNO;
+                    var HIS_PATIENTID = response[PCHeader].HIS_PATIENTID;
+                    var FirstName = response[PCHeader].FirstName;
+                    var SecondName = response[PCHeader].SecondName;
+                    var RelationName = response[PCHeader].RelationName;
+                    var HIS_PAT_ADMISSIONID = response[PCHeader].HIS_PAT_ADMISSIONID;
+                    var HIS_ADMITDTTIME = response[PCHeader].HIS_ADMITDTTIME;
+                    var DoctorName = response[PCHeader].DoctorName;
+                    var PatSeqID = response[PCHeader].PatSeqID;
+                    var HIS_IP_ORDERID = response[PCHeader].HIS_IP_ORDERID;
+                    var HIS_IP_PatOrderID = response[PCHeader].HIS_IP_PatOrderID;
+                    var OrderDate = response[PCHeader].OrderDate;
+                    var PatientName = response[PCHeader].PatientName;
+                    var AdmissionID = response[PCHeader].AdmissionID;
+                    //if (FirstName != null && SecondName != null) {
+                    //    var PatientName = FirstName + " " + SecondName;
+                    //}
+                    //else {
+                    //    PatientName = FirstName;
+                    //}
+                    html += "<tr   onclick='IPRowSelected(this);' style='cursor:pointer'><td>" + SNO + "</td>";//0
+                    html += "<td>" + HIS_IP_PatOrderID + "</td>";//1
+                    html += "<td>" + OrderDate + "</td>";//2
+                    html += "<td>" + HIS_PATIENTID + "</td>";//3
+                    html += "<td>" + PatientName + "</td>";//4
+                    html += "<td>" + RelationName + "</td>";//5
+                    html += "<td>" + AdmissionID + "</td>";//6
+                    html += "<td>" + HIS_ADMITDTTIME + "</td>";//7
+                    html += "<td >" + DoctorName + "</td>";//8
+                    html += "<td style='display:none'; >" + PatSeqID + "</td>";//9
+                    html += "<td style='display:none'; >" + HIS_IP_ORDERID + "</td>";//10
+                    html += "</tr>";
+                }
+                $("#tblordercancel tbody").append(html);
+            }
+        }
+    }
+    function GetIPPatientOrderDetailsBySearch() {
+        var Fromdate = $('#txtIPFromDate').val();
+        var Todate = $('#txtIPToDate').val();
+        var Search = $('#txtsearchIPPatient').val();
+        $.ajax({
+            url: rootUrl + "/IPOrderCancel/GetIPPatientDetailsBySearch?Search=" + Search + "&Fromdate=" + Fromdate + "&Todate=" + Todate + "",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                IPPatientOrderDetails(response);
+            }
+        });
+    }
+    function IPRowSelected(SelectedRow) {
+        try {
+            //var row = SelectedRow.parentNode.parentNode;
+            var PatientID = SelectedRow.cells[3].innerHTML;
+            var PatientName = SelectedRow.cells[4].innerHTML;
+            /* var PatSeqID = SelectedRow.cells[9].innerHTML;*/
+            var OrderId = SelectedRow.cells[10].innerHTML;
+            var PatOrderID = SelectedRow.cells[1].innerHTML;
+            var PatSeqID = SelectedRow.cells[9].innerHTML;
+            //window.location.href = "OrderCancel/PatientOrderCancel/" + OrderId + "";
+            //window.location.href = "PatientOrderCancel?OrderId=" + OrderId + "&PatSeqID=" + PatSeqID + "";
+            sessionStorage.setItem("IPC_PatSeqID", PatSeqID);
+            sessionStorage.setItem("IPC_PatientID", PatientID);
+            sessionStorage.setItem("IPC_PatientName", PatientName);
+            sessionStorage.setItem("IPC_OrderID", OrderId);
+            sessionStorage.setItem("IPC_PatOrderID", PatOrderID);
+            ////sessionStorage.setItem("Gender", SelectedRow.cells[15].innerHTML);
+            ////sessionStorage.setItem("MobileNumber", SelectedRow.cells[5].innerHTML);
+            ////sessionStorage.setItem("DoctorID", SelectedRow.cells[11].innerHTML);
+            ////sessionStorage.setItem("VisitID", SelectedRow.cells[12].innerHTML);
+            openIPOrderCancelEntry();
+            //window.location.href = "PatientOrderCancel?OrderId=" + OrderId;
+        }
+        catch (e) { }
+    }
+    function openIPOrderCancelEntry() {
+        var url = '@Url.Action("IPPatientOrderCancel", "IPOrderCancel")';
+        window.location.href = url;
+        win.focus();
+    }
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+</script>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card ">
+            <div class="card-header card-style">
+                <h3 class="card-title">IP Order Cancel</h3>
+                <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <div class="shadow-lg p-3 mb-4 bg-body rounded d-flex  flex-wrap align-items-center column-gap-3">
+                    <div class="d-flex align-items-center col-2" style="margin-right: 80px;">
+                        <label class="form-group mr-2">From:</label>
+                        <input class="form-control " type="text" id="txtIPFromDate" onchange="GetIPPatientOrderDetailsBySearch();" placeholder="DD/MM/YYYY" />
+                    </div>
+                    <div class="d-flex align-items-center col-2" style="margin-right: 80px;">
+                        <label class="form-group mr-2">To:</label>
+                        <input class="form-control " type="text" id="txtIPToDate" onchange="GetIPPatientOrderDetailsBySearch();" placeholder="DD/MM/YYYY" />
+                    </div>
+                    <div class="d-flex align-items-center col-3" style="margin-right: 80px;">
+                        <input type="text" id="txtsearchIPPatient" onkeyup="GetIPPatientOrderDetailsBySearch();" class="form-control" placeholder="Search" />
+                    </div>                    
+                </div>
+                <div class="table-responsive shadow-lg p-1 mb-4 bg-body rounded table-wrap">
+                    <table id="tblordercancel" class="table table-hover ">
+                        <thead>
+                            <tr class="align-text-top">
+                                <th>S.No</th>
+                                <th>Order ID</th>
+                                <th>Order Date</th>
+                                <th>UHID</th>
+                                <th>Patient Name</th>
+                                <th>Relation Name</th>
+                                <th>Admit ID</th>
+                                <th>Admit Date</th>
+                                <th>Admit Doctor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

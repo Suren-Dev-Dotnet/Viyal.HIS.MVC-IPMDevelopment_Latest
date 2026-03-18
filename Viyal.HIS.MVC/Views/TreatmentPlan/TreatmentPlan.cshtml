@@ -1,0 +1,1978 @@
+﻿@using Syncfusion.EJ2
+@using Newtonsoft.Json
+<style>
+    .checked {
+        height: 20px;
+        width: 20px;
+        vertical-align: middle;
+    }
+    .container-flex {
+        display: flex;
+        gap: 30px 30px;
+        padding: 0.5rem;
+    }
+    .img_open {
+        width: 32px;
+    }
+    .img_close {
+        width: 32px;
+    }
+    .custom-dialog-top {
+        top: 10px !important;
+        z-index: 9999; /* Ensure it appears above other content */
+    }
+
+    .form-control {
+        border-radius: 8px;
+        font-family: ""Inter"", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .form-control:hover {
+            transform: scale(1); /* Enlarge the image slightly on hover */
+            filter: brightness(1.1); /* Brighten the image on hover */
+            /* Apply a blue border when clicked */
+            box-shadow: 0 0 10px #007bff;
+        }
+
+    .field {
+        border-radius: 8px;
+        font-family: ""Inter"", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .field:hover {
+            transform: scale(1); /* Enlarge the image slightly on hover */
+            filter: brightness(1.1); /* Brighten the image on hover */
+            /* Apply a blue border when clicked */
+            box-shadow: 0 0 10px #007bff;
+        }
+</style>
+<script>
+    $(document).ready(function () {
+        var Patientid = $("#lblpatid").text();
+        var visitid = $("#lblvisitid").text();
+        if (sessionStorage.getItem('Status') == 'Checked-In')
+            GetOldTreatmentDiagnosis(Patientid, visitid);
+    });
+    function GetOldTreatmentDiagnosis(Patientid, visitid) {
+        var sendJsonData = {};
+        var response = postValues("/Emr/GetPatDetails", sendJsonData);
+        if (response.Pat.length > 0) {
+            var DoctorCompare = response.Pat[0].DoctorCompare;
+            if (DoctorCompare == false) {
+                document.getElementById('btnSaveTreatmentVerfiy').disabled = true;
+            }
+            else {
+                var verifyresponse = getValues("/Emr/GetVerifyDetails");
+                if (verifyresponse == false) {
+                    $("#btnSaveTreatmentVerfiy").prop('disabled', true);
+                }
+                else {
+                    $("#btnSaveTreatmentVerfiy").prop('disabled', false);
+                }
+            }
+        }
+        var html = "";
+        var i = 0;
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/EmrApi/GetOldTreatmentDiagnosis/?Patientid=" + Patientid + "&Visitid=" + visitid + "",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    $("#tblDiagnosis tbody").empty();
+                    $(response).find("LastDiagnosisDetails").each(function () {
+                        if (sessionStorage.getItem('Status') == 'Checked-In') {
+                            var Remarks = ($(this).find("Remarks").text());
+                            var DiagnosisType = ($(this).find("DignosisType").text());
+                            var DiagnosisId = ($(this).find("DiagnosisId").text());
+                            var DiagnosisName = ($(this).find("DiagnosisName").text());
+                            if (DiagnosisType == 'Final Diagnosis')
+                                document.getElementById('rdoFinalDig').checked = true;
+                            else
+                                document.getElementById('rdoProDig').checked = true;
+                            html += "<tr data-id=\"" + DiagnosisId + "\"><td style='color:blue;'>" + DiagnosisName + "</td>";
+                            html += "<td style='display:none;'>" + DiagnosisId + "</td>";
+                            html += "<td><input   type=\"Text\" class='form-control' value='" + Remarks + "'></td>";
+                            html += "<td>";
+                            html += "<img src='../Images/DELETE-32.png'  onclick='return DeleteDiagnosis(this)' style='cursor:pointer;'>";
+                            html += "</td></tr>";
+                        }
+                    });
+                    $("#tblDiagnosis tbody").append(html);
+                    html = "";
+                    $("#tblCurretPrescription tbody").empty();
+                    $(response).find("LastTreatmentDetails").each(function () {
+                        var DrugCode = ($(this).find("DrugCode").text());
+                        var DrugName = ($(this).find("DrugName").text());
+                        var UnitForm = ($(this).find("UnitForm").text());
+                        var DrugCat = ($(this).find("DrugCat").text());
+                        var DrugStock = ($(this).find("DrugStock").text());
+                        var Frequency = ($(this).find("Frequency").text());
+                        var Frequency1 = ($(this).find("Frequency1").text());
+                        var Frequency2 = ($(this).find("Frequency2").text());
+                        var Frequency3 = ($(this).find("Frequency3").text());
+                        var Timing = ($(this).find("Timing").text());
+                        var Duration = ($(this).find("Duration").text());
+                        var Remarks = ($(this).find("Remarks").text());
+                        var Medicine_id = ($(this).find("EVitalRxMedicineID").text());
+                        var Notes = ($(this).find("Notes").text());
+                        var Diet = ($(this).find("Diet").text());
+                        var GeneralRecommendation = ($(this).find("GeneralRecommendation").text());
+                        var ProcedureName = ($(this).find("ProcedureName").text());
+                        var ProcedureDate = ($(this).find("ProcedureDate").text());
+                        var PrecedureNotes = ($(this).find("PrecedureNotes").text());
+                        var Instruction = ($(this).find("Instruction").text());
+                        var InstructionNotes = ($(this).find("InstructionNotes").text());
+                        $("#txtPreNotes").val(Notes);
+                        $("#txtPreDiet").val(Diet);
+                        $("#txtPreRecommendation").val(GeneralRecommendation);
+                        document.getElementById('txtProcedure').ej2_instances[0].value = ProcedureName;
+                        document.getElementById('txtProcDate').ej2_instances[0].value = ProcedureDate;
+                        $("#txtProcedureNotes").val(PrecedureNotes);
+                        var Sno = 0
+                        Sno = Sno + 1;
+                        var dosageid = "dosage_" + Sno;
+                        var datalistid = "datalist_" + Sno;
+                        var RemarksId = "Remark_" + Sno;
+                        var RemarkData = "RData_" + Sno;
+                        var DurationId = "Duration_" + Sno;
+                        var DurationData = "DData_" + Sno;
+                        var itest = 0;
+                        if (DrugCode > 0) {
+                            if ((DrugStock < 1) && (Medicine_id !== "null")) {
+                                html += "<tr data-medId=\"" + Medicine_id + "\"><td style='color:red;'>" + DrugName + "*" + DrugStock + "</td>";
+                            }
+                            else if ((DrugStock > 1) && (Medicine_id !== "null")) {
+                                html += "<tr data-medId=\"" + Medicine_id + "\"><td style='color:blue;'>" + DrugName + "*" + DrugStock + "</td>";
+                            }
+                            else if ((DrugStock < 1) && (Medicine_id === "null")) {
+                                html += "<tr data-id=\"" + DrugCode + "\"><td style='color:red;'>" + DrugCat + "." + DrugName + "*" + DrugStock + "</td>";
+                            }
+                            else if ((DrugStock > 1) && (Medicine_id === "null")) {
+                                html += "<tr data-id=\"" + DrugCode + "\"><td style='color:blue;'>" + DrugCat + "." + DrugName + "*" + DrugStock + "</td>";
+                            }
+                            html += "<td style='display:none;'>" + DrugCode + "</td>";
+                            html += "<td><input id='ddlUnitForm' autocomplete='off' onkeyup='GetAllUnitFormbyHospitalID(this);'  class='name' type=\"Text\" value='" + UnitForm + "'></td>";
+                            html += "<td><img src = '../images/Add.png'  onclick = 'OpenAddUnitFormPopup();'/> </td>";
+                            html += "<td><input type=\"Text\"  value='" + Frequency + "'></td>";
+                            html += "<td><input type=\"Text\"  value='" + Frequency1 + "'></td>";
+                            html += "<td><input type=\"Text\"  value='" + Frequency2 + "'></td>";
+                            html += "<td><input type=\"Text\"  value='" + Frequency3 + "'></td>";
+                            if (Timing === "After Meal") {
+                                html += "<td><select type=\"Text\"  > <option value='After Meal' selected >After Meal</option> <option value='Before Meal'>Before Meal</option> <option value='Empty Stomach'>Empty Stomach</option> </select></td>";
+                            }
+                            else if (Timing === "Before Meal") {
+                                html += "<td><select type=\"Text\" > <option value='After Meal'  >After Meal</option> <option value='Before Meal' selected >Before Meal</option> <option value='Empty Stomach'>Empty Stomach</option>  </select></td>";
+                            }
+                            else if (Timing === "Empty Stomach") {
+                                html += "<td><select type=\"Text\"  > <option value='After Meal'  >After Meal</option> <option value='Before Meal'  >Before Meal</option> <option value='Empty Stomach' selected>Empty Stomach</option>  </select></td>";
+                            }
+                            html += "<td><input type=\"Text\"   value='" + Duration + "'></td>";
+                            html += "<td><input type=\"Text\"  value='" + Remarks + "'></td>";
+                            html += "<td>";
+                            html += "<img src='../Images/DELETE-32.png'  onclick='return DeletePrescriptions(this)' ></td>";
+                            html += "<td input type=\"Text\" style='display:none;'>" + Medicine_id + "</td>";
+                            html += "/tr>";
+                        }
+                    });
+                    $("#tblCurretPrescription tbody").append(html);
+                },
+                failure: function (response) {
+                },
+                error: function s(response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function OnPrescriptionChange() {
+        var arg = document.getElementById('txtDrugSearch').ej2_instances[0].value;
+        if (arg !== null) {
+            var Drugcode = document.getElementById('txtDrugSearch').ej2_instances[0].value;
+            var DrugName = document.getElementById('txtDrugSearch').ej2_instances[0].text;
+            var Medicine_id = document.getElementById('txtDrugSearch').ej2_instances[0].itemData.Medicine_id;
+            var stock = 0;
+            if (Medicine_id !== null) {
+                var $tr = $('#tblCurretPrescription tr[data-medId="' + Medicine_id + '"]');
+            }
+            else {
+                var $tr = $('#tblCurretPrescription tr[data-id="' + Drugcode + '"]');
+            }
+            if ($tr.length === 0)
+                PrescriptionCreateNewRow(Drugcode, DrugName, "", "", "", "", "", "", "", "", stock, Medicine_id);
+            document.getElementById('txtDrugSearch').ej2_instances[0].value = "";
+            document.getElementById('txtDrugSearch').ej2_instances[0].text = "";
+        }
+    }
+    function PrescriptionCreateNewRow(DrugCode, DrugName, UnitForm, Frequency, Frequency1, Frequency2, Frequency3, Timing, Duration, Remarks, stock, Medicine_id) {
+        var html = "";
+        var Sno = document.getElementById("tblCurretPrescription").getElementsByTagName("tbody")[0].getElementsByTagName("tr").length;
+        Sno = Sno + 1;
+        var dosageid = "dosage_" + Sno;
+        var datalistid = "datalist_" + Sno;
+        var RemarksId = "Remark_" + Sno;
+        var RemarkData = "RData_" + Sno;
+        var DurationId = "Duration_" + Sno;
+        var DurationData = "DData_" + Sno;
+        var DrugStockColor = DrugName.split('*')[1];
+        if (DrugCode > 0) {
+            if ((DrugStockColor < 1) && (Medicine_id !== null)) {
+                html += "<tr data-medId=\"" + Medicine_id + "\"><td style='color:red;'>" + DrugName + "</td>";
+            }
+            else if ((DrugStockColor >= 1) && (Medicine_id !== null)) {
+                html += "<tr data-medId=\"" + Medicine_id + "\"><td style='color:blue;'>" + DrugName + "</td>";
+            }
+            else if ((DrugStockColor < 1) && (Medicine_id === null)) {
+                html += "<tr data-id=\"" + DrugCode + "\"><td style='color:red;'>" + DrugName + "</td>";
+            }
+            else if ((DrugStockColor >= 1) && (Medicine_id === null)) {
+                html += "<tr data-id=\"" + DrugCode + "\"><td style='color:blue;'>" + DrugName + "</td>";
+            }
+            html += "<td style='display:none;' >" + DrugCode + "</td>";
+            if (UnitForm === "") {
+                html += "<td><input id='ddlUnitForm' autocomplete='off' onkeyup='GetAllUnitFormbyHospitalID(this);'  class='name' type=\"Text\"></td>";
+            }
+            else {
+                html += "<td><input type=\"Text\"   value='" + UnitForm + "'></td>";
+            }
+            html += "<td><img src = '../images/Add.png'  onclick = 'OpenAddUnitFormPopup();'/> </td>";
+            html += "<td><input type=\"Text\"  value='" + Frequency + "'></td>";
+            html += "<td><input type=\"Text\" value='" + Frequency1 + "'></td>";
+            html += "<td><input type=\"Text\"  value='" + Frequency2 + "'></td>";
+            html += "<td><input type=\"Text\"  value='" + Frequency3 + "'></td>";
+            html += "<td><select type=\"Text\"  > <option value='After Meal'>After Meal</option> <option value='Before Meal'>Before Meal</option> <option value='Empty Stomach'>Empty Stomach</option> </select></td>";
+            html += "<td><input type=\"Text\"   value='" + Duration + "'></td>";
+            html += "<td><input type=\"Text\"  value='" + Remarks + "'></td>";
+            html += "<td>";
+            html += "<img src='../Images/DELETE-32.png'  onclick='return DeletePrescriptions(this)' style='width: 20px !important;height:25px !important;'></td>";
+            html += "<td input type=\"Text\" style='display:none;'>" + Medicine_id + "</td>";
+            html += "</tr>";
+            $("#tblCurretPrescription tbody").append(html);
+        }
+        return html;
+    }
+    function DeletePrescriptions(SelectedRow) {
+        var myrow = SelectedRow.parentNode.parentNode;
+        var rowIndex = myrow.rowIndex;
+        document.getElementById("tblCurretPrescription").deleteRow(myrow.rowIndex);
+        var table = document.getElementById("tblCurretPrescription");
+        var rowCount = table.rows.length;
+        var i = myrow.rowIndex;
+        document.getElementById('txtDrugSearch').ej2_instances[0].value = "";
+        document.getElementById('txtDrugSearch').ej2_instances[0].text = "";
+        return false;
+    }
+    function SaveDrugPickList() {
+        var PicklistName = document.getElementById('txtDrugPickList').ej2_instances[0].value;
+        if (PicklistName !== null) {
+            var DrugList = new Array();
+            var tblCurretPrescription = document.getElementById("tblCurretPrescription");
+            var rowtblCurretPrescription = tblCurretPrescription.rows.length;
+            for (M = 1; M < rowtblCurretPrescription; M++) {
+                var rowCurretPrescription = tblCurretPrescription.rows[M];
+                var ObjectDetails = new Object();
+                ObjectDetails.PickListName = document.getElementById('txtDrugPickList').ej2_instances[0].value;
+                ObjectDetails.DPickClick = "Old";
+                ObjectDetails.DrugCode = parseInt(rowCurretPrescription.cells[1].innerHTML);
+                ObjectDetails.DrugName = rowCurretPrescription.cells[0].innerHTML;
+                ObjectDetails.Frequency = rowCurretPrescription.cells[2].getElementsByTagName("input")[0].value;
+                ObjectDetails.Frequency1 = rowCurretPrescription.cells[3].getElementsByTagName("input")[0].value;
+                ObjectDetails.Frequency2 = rowCurretPrescription.cells[4].getElementsByTagName("input")[0].value;
+                ObjectDetails.Frequency3 = rowCurretPrescription.cells[5].getElementsByTagName("input")[0].value;
+                ObjectDetails.Timing = rowCurretPrescription.cells[6].getElementsByTagName("select")[0].value;
+                ObjectDetails.Duration = rowCurretPrescription.cells[7].getElementsByTagName("input")[0].value;
+                ObjectDetails.Remarks = rowCurretPrescription.cells[8].getElementsByTagName("input")[0].value;
+                ObjectDetails.EVitalRxMedicineID = rowCurretPrescription.cells[10].innerHTML;
+                ObjectDetails.PatientID = $("#lblpatid").text();
+                DrugList.push(ObjectDetails);
+            }
+            $.ajax({
+                url: "/Emr/CreateNewDrugPickList",
+                type: 'post',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(DrugList),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (data) {
+                    alert(data);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        return false;
+    }
+    function SaveAsDrugPickList() {
+        var PicklistName = $("#txtDrugNewPickLstName").val();
+        if (PicklistName.length > 0) {
+            var DrugList = new Array();
+            var tblCurretPrescription = document.getElementById("tblCurretPrescription");
+            var rowtblCurretPrescription = tblCurretPrescription.rows.length;
+            for (M = 1; M < rowtblCurretPrescription; M++) {
+                var rowCurretPrescription = tblCurretPrescription.rows[M];
+                var ObjectDetails = new Object();
+                ObjectDetails.PickListName = PicklistName;
+                ObjectDetails.DPickClick = "New";
+                ObjectDetails.DrugCode = parseInt(rowCurretPrescription.cells[1].innerHTML);
+                ObjectDetails.DrugName = rowCurretPrescription.cells[0].innerHTML;
+                ObjectDetails.Frequency = rowCurretPrescription.cells[4].getElementsByTagName("input")[0].value;
+                ObjectDetails.Frequency1 = rowCurretPrescription.cells[5].getElementsByTagName("input")[0].value;
+                ObjectDetails.Frequency2 = rowCurretPrescription.cells[6].getElementsByTagName("input")[0].value;
+                ObjectDetails.Frequency3 = rowCurretPrescription.cells[7].getElementsByTagName("input")[0].value;
+                ObjectDetails.Timing = rowCurretPrescription.cells[8].getElementsByTagName("select")[0].value;
+                ObjectDetails.Duration = rowCurretPrescription.cells[9].getElementsByTagName("input")[0].value;
+                ObjectDetails.Remarks = rowCurretPrescription.cells[10].getElementsByTagName("input")[0].value;
+                ObjectDetails.EVitalRxMedicineID = rowCurretPrescription.cells[12].innerHTML;
+                ObjectDetails.UnitForm = rowCurretPrescription.cells[2].getElementsByTagName("input")[0].value;
+                ObjectDetails.PatientID = $("#lblpatid").text();
+                DrugList.push(ObjectDetails);
+            }
+            $.ajax({
+                url: "/Emr/CreateNewDrugPickList",
+                type: 'post',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(DrugList),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (data) {
+                    alert(data);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+            document.getElementById('TreatPickdialog').ej2_instances[0].hide();
+        }
+        else {
+            $("#txtDrugNewPickLstName").focus();
+        }
+        return false;
+    }
+    function GetDrugByPickListName() {
+        var arg = document.getElementById('txtDrugPickList').ej2_instances[0].value;
+        if (arg !== null) {
+            $.ajax({
+                url: "/Emr/GetDrugPickByPickListName/?PickListName=" + arg + "",
+                type: 'Get',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: OnSuccessDrugPickList,
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function OnSuccessDrugPickList(response) {
+        if (response.length > 0) {
+            for (DrugCount = 0; DrugCount < response.length; DrugCount++) {
+                var NameOfDrug = response[DrugCount].DrugName;
+                var Drugcode = response[DrugCount].DrugCode;
+                var Cat = response[DrugCount].DrugCat;
+                var Stock = response[DrugCount].DrugStock;
+                if (Cat != null) {
+                    var DrugName = Cat + "." + response[DrugCount].DrugName + "*" + Stock;
+                }
+                else {
+                    var DrugName = response[DrugCount].DrugName;
+                }
+                var Frequency = response[DrugCount].Frequency;
+                var Frequency1 = response[DrugCount].Frequency1;
+                var Frequency2 = response[DrugCount].Frequency2;
+                var Frequency3 = response[DrugCount].Frequency3;
+                var Duration = response[DrugCount].Duration;
+                var Timing = response[DrugCount].Timing;
+                var Remarks = response[DrugCount].Remarks;
+                var UnitForm = response[DrugCount].UnitForm;
+                var Medicine_id = response[DrugCount].EVitalRxMedicineID;
+                var $tr = $('#tblCurretPrescription tr[data-id="' + Drugcode + '"]');
+                if ($tr.length === 0)
+                    PrescriptionCreateNewRow(Drugcode, DrugName, UnitForm, Frequency, Frequency1, Frequency2, Frequency3, Timing, Duration, Remarks, 0, Medicine_id);
+            }
+        }
+    }
+    function GetStock(Drugcode) {
+        var DrugStock = "";
+        var Stock = 0;
+        $.ajax
+            ({
+                url: "/api/EmrApi/GetDrugStockbyCodeFromDrugMaster/?PH_ITEM_DRUGCODE=" + Drugcode + "",
+                type: 'Get',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    if (response.length > 0) {
+                        for (Drug = 0; Drug < response.length; Drug++) {
+                            Stock = response[0].Stock;
+                            if (Stock != null) {
+                                DrugStock = Stock;
+                            }
+                            else {
+                                DrugStock = 0;
+                                Stock = 0;
+                            }
+                        }
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        return Stock;
+    }
+    function SavePatientTreatment(IsActive) {
+        var DiagnosisType = "Provisional Diagnosis";
+        if ($("#rdoProDig").is(':checked')) {
+            DiagnosisType = "Provisional Diagnosis";
+        }
+        if ($("#rdoFinalDig").is(':checked')) {
+            DiagnosisType = "Final Diagnosis";
+        }
+        var DrugList = new Array();
+        var tblCurretPrescription = document.getElementById("tblCurretPrescription");
+        var rowtblCurretPrescription = tblCurretPrescription.rows.length;
+        for (M = 1; M < rowtblCurretPrescription; M++) {
+            var rowCurretPrescription = tblCurretPrescription.rows[M];
+            var ObjectDetails = new Object();
+            ObjectDetails.PickListName = "";
+            ObjectDetails.DrugCode = parseInt(rowCurretPrescription.cells[1].innerHTML);
+            ObjectDetails.DrugName = rowCurretPrescription.cells[0].innerHTML;
+            ObjectDetails.UnitForm = rowCurretPrescription.cells[2].getElementsByTagName("input")[0].value;
+            ObjectDetails.Frequency = rowCurretPrescription.cells[4].getElementsByTagName("input")[0].value;
+            ObjectDetails.Frequency1 = rowCurretPrescription.cells[5].getElementsByTagName("input")[0].value;
+            ObjectDetails.Frequency2 = rowCurretPrescription.cells[6].getElementsByTagName("input")[0].value;
+            ObjectDetails.Frequency3 = rowCurretPrescription.cells[7].getElementsByTagName("input")[0].value;
+            ObjectDetails.Timing = rowCurretPrescription.cells[8].getElementsByTagName("select")[0].value;
+            ObjectDetails.Duration = rowCurretPrescription.cells[9].getElementsByTagName("input")[0].value;
+            ObjectDetails.Remarks = rowCurretPrescription.cells[10].getElementsByTagName("input")[0].value;
+            ObjectDetails.EVitalRxMedicineID = rowCurretPrescription.cells[12].innerHTML;
+            DrugList.push(ObjectDetails);
+        }
+        var Detail = new Array();
+        var tbl12 = document.getElementById("tblDiagnosis");
+        var row12 = tbl12.rows.length;
+        for (k = 1; k < row12; k++) {
+            var sval12 = tbl12.rows[k];
+            var objDetail = new Object();
+            objDetail.DetailSeqid = 0;
+            objDetail.DiagnosisId = parseFloat(sval12.cells[1].innerHTML);
+            objDetail.DiagnosisName = sval12.cells[0].innerHTML;
+            objDetail.Remarks = sval12.cells[2].getElementsByTagName("input")[0].value;
+            Detail.push(objDetail);
+        }
+        var sendJsonData = {
+            HistorySeqID: 0,
+            PatientID: $("#lblpatid").text(),
+            VisitID: $("#lblvisitid").text(),
+            Notes: $("#txtPreNotes").val(),
+            Diet: $("#txtPreDiet").val(),
+            GeneralRecommendation: $("#txtPreRecommendation").val(),
+            ProcedureName: document.getElementById('txtProcedure').ej2_instances[0].value,
+            ProcedureDate: document.getElementById('txtProcDate').ej2_instances[0].value,
+            PrecedureNotes: $("#txtProcedureNotes").val(),
+            Instruction: $("#txtInstruction").val(),
+            InstructionNotes: $("#txtAditionalNotes").val(),
+            IsActive: IsActive,
+            DrugPickList: DrugList,
+            DignosisType: DiagnosisType,
+            DiagDetails: Detail
+        };
+        $.ajax({
+            url: "/Emr/CreateNewPatientTreatment",
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(sendJsonData),
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                alert("Save Success");
+                OnSuccessAllPatTreatment(data);
+                if (IsActive === true) {
+                    ClearAllTreatmentForm();
+                }
+                CloseTreatmentStatus();
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function OnchangeProcedure() {
+        var ProcName = document.getElementById('txtProcedure').ej2_instances[0].value;
+        if (ProcName !== null)
+            var tData = getValues("/Emr/CreateNewProcedure/?ProcedureName=" + ProcName + "");
+    }
+    function GetLatestPatTreatment() {
+        if ($("#chkTreatPrevious").is(":checked")) {
+            var arg = $("#lblpatid").text();
+            $.ajax({
+                url: "/Emr/GetLatestPatTreatment/?PatientId=" + arg + "",
+                type: 'Get',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: OnSuccessPatTreatment,
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        else {
+            ClearAllTreatmentForm();
+        }
+    }
+    function OnSuccessPatTreatment(response) {
+        if (response.PatTreatment.length > 0) {
+            for (TreatmentCount = 0; TreatmentCount < response.PatTreatment.length; TreatmentCount++) {
+                $("#txtPreNotes").val(response.PatTreatment[TreatmentCount].Notes);
+                $("#txtPreDiet").val(response.PatTreatment[TreatmentCount].Diet);
+                $("#txtPreRecommendation").val(response.PatTreatment[TreatmentCount].GeneralRecommendation);
+                document.getElementById('txtProcedure').ej2_instances[0].value = response.PatTreatment[TreatmentCount].ProcedureName;
+                document.getElementById('txtProcDate').ej2_instances[0].value = response.PatTreatment[TreatmentCount].ProcedureDate;
+                $("#txtProcedureNotes").val(response.PatTreatment[TreatmentCount].PrecedureNotes);
+                $("#txtInstruction").val(response.PatTreatment[TreatmentCount].Instruction);
+                $("#txtAditionalNotes").val(response.PatTreatment[TreatmentCount].InstructionNotes);
+            }
+        }
+        if (response.PatDrug.length > 0) {
+            $("#tblCurretPrescription tbody").empty();
+            for (DrugCount = 0; DrugCount < response.PatDrug.length; DrugCount++) {
+                var Drugcode = response.PatDrug[DrugCount].DrugCode;
+                var Cat = response.PatDrug[DrugCount].DrugCat;
+                var DrugStock = response.PatDrug[DrugCount].DrugStock;
+                if (Cat != null) {
+                    var DrugName = Cat + "." + response.PatDrug[DrugCount].DrugName + "*" + DrugStock;
+                }
+                else {
+                    var DrugName = response.PatDrug[DrugCount].DrugName + "*" + DrugStock;
+                }
+                var UnitForm = response.PatDrug[DrugCount].UnitForm;
+                var SplitFrequency = response.PatDrug[DrugCount].Frequency.split(' - ');
+                var FrequencySplit = SplitFrequency[0].split(' ');
+                var Frequency1Split = SplitFrequency[1].split(' ');
+                var Frequency2Split = SplitFrequency[2].split(' ');
+                var Frequency3Split = SplitFrequency[3].split(' ');
+                var Frequency = FrequencySplit[0];
+                var Frequency1 = Frequency1Split[0];
+                var Frequency2 = Frequency2Split[0];
+                var Frequency3 = Frequency3Split[0];
+                var Timing = response.PatDrug[DrugCount].Timing;
+                var Duration = response.PatDrug[DrugCount].Duration;
+                var Remarks = response.PatDrug[DrugCount].Remarks;
+                var Medicine_id = response.PatDrug[DrugCount].EVitalRxMedicineID;
+                var $tr = $('#tblCurretPrescription tr[data-id="' + Drugcode + '"]');
+                if ($tr.length === 0) {
+                    PrescriptionCreateNewRow(Drugcode, DrugName, UnitForm, Frequency, Frequency1, Frequency2, Frequency3, Timing, Duration, Remarks, 0, Medicine_id);
+                }
+            }
+        }
+        if (response.PatDiang.length > 0) {
+            $("#tblDiagnosis tbody").empty();
+            var DignosisType = response.PatDiang[0].DignosisType;
+            if (DignosisType === "Provisional Diagnosis") {
+                $("#rdoProDig").attr('checked', 'checked');
+            }
+            else {
+                $("#rdoFinalDig").attr('checked', 'checked');
+            }
+            for (PCDetails = 0; PCDetails < response.PatDiang.length; PCDetails++) {
+                var DiagnosisName = response.PatDiang[PCDetails].DiagnosisName;
+                var Remarks = response.PatDiang[PCDetails].Remarks;
+                var DiagnosisId = response.PatDiang[PCDetails].DiagnosisId;
+                CreateNewDiagnosisRow(DiagnosisId, DiagnosisName, Remarks);
+            }
+        }
+    }
+    function GetAllPatTreatmentBtn() {
+        $("#CurrentTreatmentPlan").hide();
+        $("#OldTreatmentPlanDiv").show();
+    }
+    function GetAllPatTreatment() {
+        var arg = $("#lblpatid").text();
+        $.ajax({
+            url: "/Emr/GetAllTreatmentByPatientID/?PatientID=" + arg + "",
+            type: 'Get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: OnSuccessAllPatTreatment,
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function OnSuccessAllPatTreatment(response) {
+        if (response.PatTreatment.length > 0) {
+            var Sno = 0;
+            var html = "";
+            $("#tblPrescription tbody").empty();
+            for (TreatmentCount = 0; TreatmentCount < response.PatTreatment.length; TreatmentCount++) {
+                Sno = TreatmentCount + 1;
+                var status = response.PatTreatment[TreatmentCount].IsActive;
+                html += "<tr>";
+                html += "<td><input type='image'class='img_open' src='../Images/Details_Open.png' onclick='javascript:return CheckSelect(this)'></td>";
+                html += "<td style='display:none;'>" + response.PatTreatment[TreatmentCount].SeqID + "</td>";
+                html += "<td>" + Sno + "</td>";
+                html += "<td>" + response.PatTreatment[TreatmentCount].EnteryString + "</td>";
+                html += "<td style='display:none;'>" + response.PatTreatment[TreatmentCount].Notes + "</td>";
+                html += "<td style='display:none;'>" + response.PatTreatment[TreatmentCount].Diet + "</td>";
+                html += "<td style='display:none;'>" + response.PatTreatment[TreatmentCount].GeneralRecommendation + "</td>";
+                html += "<td style='display:none;'>" + response.PatTreatment[TreatmentCount].ProcedureName + "</td>";
+                html += "<td style='display:none;'>" + response.PatTreatment[TreatmentCount].ProcedureDate + "</td>";
+                html += "<td style='display:none;'>" + response.PatTreatment[TreatmentCount].PrecedureNotes + "</td>";
+                html += "<td style='display:none;'>" + response.PatTreatment[TreatmentCount].Instruction + "</td>";
+                html += "<td style='display:none;'>" + response.PatTreatment[TreatmentCount].InstructionNotes + "</td>";
+                if (status === true)
+                    html += "<td><input type='image' class='img'  src='../Images/print.png' title='Print'  onclick='javascript:return TreatmentRePrint(this)'></td>";
+                else
+                    html += "<td>Not Verified</td>";
+                html += "<tr>";
+            }
+            $("#tblPrescription tbody").append(html);
+        }
+    }
+    function CheckSelect(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var myrow = SelectedRow.parentNode.parentNode;
+        var rowIndex = row.rowIndex - 1;
+        var PSeqID = row.cells[1].innerHTML;
+        var Notes = row.cells[4].innerHTML;
+        var Diet = row.cells[5].innerHTML;
+        var GeneralRecommendation = row.cells[6].innerHTML;
+        var ProcedureName = row.cells[7].innerHTML;
+        var ProcedureDate = row.cells[8].innerHTML;
+        var PrecedureNotes = row.cells[9].innerHTML;
+        var Instruction = row.cells[10].innerHTML;
+        var InstructionNotes = row.cells[11].innerHTML;
+        var className = myrow.cells[0].getElementsByTagName("input")[0].className;
+        if (className === "img_close") {
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('src', '../Images/Details_Open.png');
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('class', 'img_open');
+            $('#tblPrescription > tbody > tr').eq(rowIndex).next().remove();
+        }
+        else {
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('src', '../Images/Details_Close.png');
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('class', 'img_close');
+            var arg = parseFloat(PSeqID);
+            $.ajax({
+                url: "/Emr/GetPatDrugDetailsByID/?SeqID=" + arg + "",
+                type: 'Get',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    var html = "";
+                    if (response.PatDiang.length > 0) {
+                        var DignosisType = response.PatDiang[0].DignosisType;
+                        var Comments = response.PatDiang[0].Comments;
+                        html = "<label>" + DignosisType + "</label>";
+                        html += "<table id='myTable1' class='table'>";
+                        for (PCDetails = 0; PCDetails < response.PatDiang.length; PCDetails++) {
+                            if (PCDetails == 0) {
+                                html += "<tr>";
+                                html += "<thead><th>S.No</th><th>Diagnosis</th><th>Remarks</th></thead>";
+                            }
+                            var DiagnosisName = response.PatDiang[PCDetails].DiagnosisName;
+                            var Remarks = response.PatDiang[PCDetails].Remarks;
+                            html += "<tr><td>" + parseInt(PCDetails + 1) + "</td><td>" + DiagnosisName + "</td><td>" + Remarks + "</td></tr>";
+                        }
+                        html += "</table>";
+                    }
+                    if (response.PatDrug.length > 0) {
+                        var Sno = 0;
+                        html += "<table id='myTable2' class='table'>";
+                        for (DrugCount = 0; DrugCount < response.PatDrug.length; DrugCount++) {
+                            if (DrugCount == 0) {
+                                html += "<tr>";
+                                html += "<th>S.No</th><th>DrugName</th><th>Frequency</th><th>Timing</th><th>Duration (days)</th><th>Remark</th>";
+                                html += "</tr>";
+                            }
+                            Sno = DrugCount + 1;
+                            var Cat = response.PatDrug[DrugCount].DrugCat;
+                            html += "<tr>";
+                            html += "<td>" + Sno + "</td>";
+                            if (Cat != null) {
+                                html += "<td>" + Cat + "." + response.PatDrug[DrugCount].DrugName + "</td>";
+                            }
+                            else {
+                                html += "<td>" + response.PatDrug[DrugCount].DrugName + "</td>";
+                            }
+                            html += "<td>" + response.PatDrug[DrugCount].Frequency + "</td>";
+                            html += "<td>" + response.PatDrug[DrugCount].Timing + "</td>";
+                            html += "<td>" + response.PatDrug[DrugCount].Duration + "</td>";
+                            html += "<td>" + response.PatDrug[DrugCount].Remarks + "</td>";
+                            html += "</tr>";
+                        }
+                        html += " </table>";
+                    }
+                    
+                    if (Notes != "" && Notes != null)
+                        html += " <label>Notes :</label><span>" + Notes + "</span><br/>";
+                    if (Diet != "" && Diet != null)
+                        html += " <label>Diet :</label><span>" + Diet + "</span><br/>";
+                    if (GeneralRecommendation != "" && GeneralRecommendation != null)
+                        html += " <label>General Recommendation :</label><span>" + GeneralRecommendation + "</span><br/>";
+                    if (ProcedureName !== "" && ProcedureName != null) {
+                        html += " <label>Procedure :</label>Patient is recommended to undergo <span>" + ProcedureName + ".";
+                        html += " Tentatively scheduled on " + ProcedureDate + ".</span><br/>";
+                    }
+                    if (PrecedureNotes != "" && PrecedureNotes != null)
+                        html += " <label>Procedure Notes :</label><span>" + PrecedureNotes + ".</span>";
+                    
+                    var newRow = $('<tr><td></td><td colspan="7">' + html + '</td></tr>');
+                    $('#tblPrescription > tbody > tr').eq(rowIndex).after(newRow);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        return false;
+    }
+    function GoBack() {
+        $("#CurrentTreatmentPlan").show();
+        $("#OldTreatmentPlanDiv").hide();
+    }
+    function TreatmentPrint() {
+        try {
+            var arg = $("#lblvisitid").text();
+            $.ajax({
+                url: rootUrl + "/Emr/GetTreatmentByVisit/?Visitid=" + arg + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: OnSuccessTreatmentPrint,
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function TreatmentRePrint(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var PSeqID = row.cells[1].innerHTML;
+        try {
+            var arg = parseFloat(PSeqID);
+            $.ajax({
+                url: rootUrl + "/Emr/GetTreatmentByID/?SeqID=" + arg + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: OnSuccessTreatmentRePrint,
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        catch (e) {
+        }
+        return false;
+    }
+    function OnSuccessTreatmentPrint(response) {
+        var Hospitaldtl = "";
+        var Patdtl = "";
+        var html = "";
+        if (response.HospitalDtl.length > 0) {
+            Hospitaldtl += "<table style='width:95%;'><tr>";
+            Hospitaldtl += "<td><img src='data:image/jpeg;base64," + response.HospitalDtl[0].HospitalLogo + "' style='width:100%; max-width:200px;height:100px;'></td>";
+            Hospitaldtl += "<td><table>";
+            Hospitaldtl += "<tr><td>" + response.HospitalDtl[0].HospitalName + "</td></tr>";
+            Hospitaldtl += "<tr><td>" + response.HospitalDtl[0].HospitalAddress + " " + response.HospitalDtl[0].HospitalAddress1 + " " + response.HospitalDtl[0].HospitalAddress2 + "</td></tr>";
+            Hospitaldtl += "<tr><td>Mobile : " + response.HospitalDtl[0].HospitalMobileNo + "</td></tr>";
+            Hospitaldtl += "<tr><td>Phone : " + response.HospitalDtl[0].HospitalLandlineNo + "</td></tr>";
+            Hospitaldtl += "<tr><td>" + response.HospitalDtl[0].City + "";
+            if (response.HospitalDtl[0].Pin != "" && response.HospitalDtl[0].Pin != null)
+                Hospitaldtl += "-" + response.HospitalDtl[0].Pin + "</td></tr>";
+            else
+                Hospitaldtl += "</td></tr>";
+            Hospitaldtl += "<tr><td>" + response.HospitalDtl[0].Country + "</td></tr>";
+            Hospitaldtl += "</table></td>";
+            Hospitaldtl += "</tr></table>";
+            Hospitaldtl += "<table style='width:100%;'><tr><td style='font-weight: bold;border-top: solid 1px black;'></td></tr></table>";
+        }
+        html += Hospitaldtl;
+        if (response.PatientDtl.length > 0) {
+            Patdtl += "<table style='float:left;width:50%;'>";
+            Patdtl += "<tr>";
+            Patdtl += "<td>UHID No </td><td>:</td><td>" + response.PatientDtl[0].PatientID + "</td>";
+            Patdtl += "</tr>";
+            Patdtl += "<tr>";
+            Patdtl += "<td>Age </td><td>:</td><td>" + response.PatientDtl[0].Age + "</td>";
+            Patdtl += "</tr>";
+            Patdtl += "<tr>";
+            Patdtl += "<td>Doctor Name </td><td>:</td><td>" + response.PatientDtl[0].RefDoctor + "</td>";
+            Patdtl += "</tr>";
+            Patdtl += "</table>";
+            Patdtl += "<table style='float: right;width:50%;'>";
+            Patdtl += "<tr>";
+            Patdtl += "<td>Patient Name</td><td>:</td><td>" + response.PatientDtl[0].FirstName + "</td>";
+            Patdtl += "</tr>";
+            Patdtl += "<tr>";
+            Patdtl += "<td>Gender</td><td>:</td><td>" + response.PatientDtl[0].Gender + "</td>";
+            Patdtl += "</tr>";
+            Patdtl += "</table>";
+            Patdtl += "<table style='width:100%;'><tr><td style='font-weight: bold;border-top: solid 1px black;'></td></tr></table><br/>";
+        }
+        html += Patdtl;
+        if (response.Header.length > 0) {
+            for (PCHeader = 0; PCHeader < response.Header.length; PCHeader++) {
+                var DtlSeqid = 0;
+                var Status = response.Header[PCHeader].IsActive;
+                if (Status == true) {
+                    if (PCHeader != 0) {
+                        html += "<div style='page-break-before: always;'></div>";
+                        html += Hospitaldtl;
+                        html += Patdtl;
+                    }
+                    var VisitDate = response.Header[PCHeader].TreatmentDate;
+                    var PsHedSeqID = response.Header[PCHeader].SeqID;
+                    html += "<table border='0' style='width:100%;'>";
+                    html += "<tbody><tr><td>Date</td><td>" + VisitDate + "</td>";
+                    html += "</tr>";
+                    html += "</tbody></table><br/>";
+                    html += "<table border='1' style='width:100%;border-collapse:collapse;' class='table table-bordered table-striped dataTable table-reflow'>";
+                    html += "<thead><tr><th>S.No</th><th>Drug Name</th>";
+                    html += "<th>Frequency</th>";
+                    html += "<th>Duration (days)</th>";
+                    html += "<th>Remarks</th>";
+                    html += "</tr></thead><tbody>";
+                    for (PCDetails = 0; PCDetails < response.Details.length; PCDetails++) {
+                        var TreatmentHeader = response.Details[PCDetails].PatDrugHdtID;
+                        var TreatmentID = response.Details[PCDetails].DrugCode;
+                        var DrugName = response.Details[PCDetails].DrugName;
+                        var UnitForm = response.Details[PCDetails].UnitForm;
+                        var DrugCat = response.Details[PCDetails].DrugCat;
+                        var Frequency = response.Details[PCDetails].Frequency;
+                        var Duration = response.Details[PCDetails].Duration;
+                        var Remarks = response.Details[PCDetails].Remarks;
+                        if (PsHedSeqID === TreatmentHeader) {
+                            DtlSeqid = parseInt(DtlSeqid + 1);
+                            html += "<tr data-id=\"" + TreatmentID + "\"><td>" + DtlSeqid + "</td><td>" + DrugCat + "." + DrugName + "</td>";
+                            html += "<td>" + Frequency + "<td>";//" " + UnitForm + "</td>";
+                            html += "<td>" + Duration + "</td>";
+                            html += "<td>" + Remarks + "</td>";
+                            html += "</tr>";
+                        }
+                    }
+                    html += "</tbody></table><br/>";
+                    html += "<div class='row'><div class='col-xs-12'><div class='form-group'><span><b>Notes : </b></span>"
+                    html += "<span>" + response.Header[PCHeader].Notes + "</span></div></div></div><br/>";
+                    html += "<div class='row'><div class='col-xs-12'><div class='form-group'><span><b>General Recommedation : </b></span>";
+                    html += "<span>" + response.Header[PCHeader].GeneralRecommendation + "</span></div></div></div><br/>";
+                    if (response.Header[PCHeader].ProcedureName !== "") {
+                        html += "<div class='row'><div class='col-xs-12'><div class='form-group'><span ><b>Patient is recommended to undergo  : </b></span>";
+                        html += "<span>" + response.Header[PCHeader].ProcedureName + "</span></div></div></div><br/>";
+                    }
+                    html += "<div class='row'><div class='col-xs-12'><div class='form-group'><span ><b>Procedure Notes : </b></span>";
+                    html += "<span>" + response.Header[PCHeader].PrecedureNotes + "</span></div></div></div><br/>";
+                    html += "<div class='row'><div class='col-xs-12'><div class='form-group'><span><b>Instruction : </b></span>";
+                    html += "<span>" + response.Header[PCHeader].Instruction + "</span></div></div></div><br/>";
+                    html += "<div class='row'><div class='col-xs-12'><div class='form-group'><span><b>Instruction Notes : </b></span>";
+                    html += "<span>" + response.Header[PCHeader].InstructionNotes + "</span></div></div></div>";
+                }
+            }
+        }
+        sessionStorage.setItem("PrintDetails", html);
+        openRequestedTreatmentPrint();
+    }
+    function OnSuccessTreatmentRePrint(response) {
+        if (response.Header.length > 0) {
+            var Hospitaldtl = "";
+            var Patdtl = "";
+            var html = "";
+            if (response.ClinicDtl.length > 0) {
+                Hospitaldtl += "<table style='width:95%;font-size:small;'><tr>";
+                Hospitaldtl += "<td><img src='data:image/jpeg;base64," + response.ClinicDtl[0].CliniclLogo + "' style='width:100%; max-width:100px;height:100px;'></td>";
+                Hospitaldtl += "<td><table style='float:right;'>";
+                Hospitaldtl += "<tr><td style='float:left;'>Dr." + response.PatientDtl[0].RefDoctor + " " + response.patientView.DoctorDegree + "</td></tr>";
+                Hospitaldtl += "<tr><td style='float:left;'>" + response.ClinicDtl[0].ClinicName + "</td></tr>";
+                if (response.ClinicDtl[0].ClinicAddress != "" && response.ClinicDtl[0].ClinicAddress != null && response.ClinicDtl[0].ClinicAddress1 != "" && response.ClinicDtl[0].ClinicAddress1 != null) {
+                    Hospitaldtl += "<tr><td style='float:left;'>" + response.ClinicDtl[0].ClinicAddress + "," + response.ClinicDtl[0].ClinicAddress1 + "</td></tr>";
+                }
+                else if (response.ClinicDtl[0].ClinicAddress != "" && response.ClinicDtl[0].ClinicAddress != null && (response.ClinicDtl[0].ClinicAddress1 == "" || response.ClinicDtl[0].ClinicAddress1 == null)) {
+                    Hospitaldtl += "<tr><td style='float:left;'>" + response.ClinicDtl[0].ClinicAddress + "</td></tr>";
+                }
+                else if ((response.ClinicDtl[0].ClinicAddress == "" || response.ClinicDtl[0].ClinicAddress == null) && response.ClinicDtl[0].ClinicAddress1 != "" && response.ClinicDtl[0].ClinicAddress1 != null) {
+                    Hospitaldtl += "<tr><td style='float:left;'>" + response.ClinicDtl[0].ClinicAddress1 + "</td></tr>";
+                }
+                if (response.ClinicDtl[0].ClinicAddress2 != null && response.ClinicDtl[0].ClinicAddress2 != "" && response.ClinicDtl[0].Pin != "" && response.ClinicDtl[0].Pin != null)
+                    Hospitaldtl += "<tr><td style='float:left;'>" + response.ClinicDtl[0].ClinicAddress2 + "," + response.ClinicDtl[0].City + " - " + response.ClinicDtl[0].Pin + "</td></tr>";
+                else
+                    Hospitaldtl += "<tr><td style='float:left;'>" + response.ClinicDtl[0].City + "</td></tr>";
+                if (response.ClinicDtl[0].ClinicLandlineNo != 0 && response.ClinicDtl[0].ClinicLandlineNo != "" && response.ClinicDtl[0].ClinicLandlineNo != null)
+                    Hospitaldtl += "<tr><td style='float:left;'>Mobile : " + response.ClinicDtl[0].ClinicMobileNo + ",Phone : " + response.ClinicDtl[0].ClinicLandlineNo + "</td></tr>";
+                else
+                    Hospitaldtl += "<tr><td style='float:left;'>Mobile : " + response.ClinicDtl[0].ClinicMobileNo + "</td></tr>";
+                Hospitaldtl += "</table></td>";
+                Hospitaldtl += "</tr></table>";
+                Hospitaldtl += "<table style='width:100%;'><tr><td style='font-weight:bold;border-top:solid 1px black;'></td></tr></table><br/>";
+                html += Hospitaldtl;
+            }
+            if (response.PatientDtl.length > 0) {
+                Patdtl += "<table style='width:95%;font-size:small;'><tr>";
+                Patdtl += "<td>ID : " + response.PatientDtl[0].PatientID + "</td>";
+                Patdtl += "<td>Name : " + response.PatientDtl[0].FirstName + "</td>";
+                Patdtl += "<td>Gender : " + response.PatientDtl[0].Gender + "</td>";
+                Patdtl += "<td>Age : " + response.PatientDtl[0].Age + "</td>";
+                Patdtl += "<td>Type : Direct Visit</td>";
+                Patdtl += "</tr>";
+                Patdtl += "<tr>";
+
+                if (response.patientView.BloodGroup != "" && response.patientView.BloodGroup != null) {
+                    Patdtl += "<td>Blood Group :" + response.patientView.BloodGroup + "</td>";
+                }
+                Patdtl += "<td>Visit Date : " + response.PatientDtl[0].VisitDate + "</td>";
+                Patdtl += "</tr>";
+                Patdtl += "</table>";
+                Patdtl += "<table style='width:100%;'><tr><td style='font-weight:bold;border-top:solid 1px black;'></td></tr></table><br/>";
+                html += Patdtl;
+            }
+            if (response.Header.length > 0) {
+                for (PCHeader = 0; PCHeader < response.Header.length; PCHeader++) {
+                    var DtlSeqid = 0;
+                    if (PCHeader != 0) {
+                        html += "<div style='page-break-before: always;'></div>";
+                        html += Hospitaldtl;
+                        html += Patdtl;
+                    }
+                    var VisitDate = response.Header[PCHeader].TreatmentDate;
+                    var PsHedSeqID = response.Header[PCHeader].SeqID;
+                    var Status = response.Header[PCHeader].IsActive;
+                    html += "<table border='0' style='width:100%;'>";
+                    html += "<tbody><tr><td>Date</td><td>" + VisitDate + "</td>";
+                    if (Status === true) {
+                        html += "<td>Status</td><td>Verified</td></tr>";
+                    }
+                    else {
+                        html += "<td>Status</td><td>Not Verified</td></tr>";
+                    }
+                    html += "</tbody></table><br/>";
+                    if (response.PatDiang.length > 0) {
+                        var DignosisType = response.PatDiang[0].DignosisType;
+                        var Comments = response.PatDiang[0].Comments;
+                        html += "<span>" + DignosisType + "</span></br>";
+                        html += "<table border='1' style='width:100%;border-collapse:collapse;'>";
+                        html += "<thead><tr><td style='font-weight:bold;'>S.No</td><td style='font-weight:bold;'>Diagnosis</td>";
+                        html += "<td style='font-weight:bold;'>Remarks</td></tr></thead>";
+                        html += "<tbody >";
+                        for (PCDetails = 0; PCDetails < response.PatDiang.length; PCDetails++) {
+                            var DiagnosisName = response.PatDiang[PCDetails].DiagnosisName;
+                            var Remarks = response.PatDiang[PCDetails].Remarks;
+                            html += "<br/>";
+                            html += "<tr><td>" + parseInt(PCDetails + 1) + "</td><td>" + DiagnosisName + "</td><td>" + Remarks + "</td></tr>";
+                        }
+                        html += "</tbody></table></br>";
+                        
+                    }
+                    html += "<table border='1' style='width:100%;border-collapse:collapse;' class='table table-bordered table-striped dataTable table-reflow'>";
+                    html += "<thead><tr><td style='font-weight:bold;'>S.No</td><td style='font-weight:bold;'>Drug Name</td>";
+                    html += "<td style='font-weight:bold;'>Frequency</td>";
+                    html += "<td style='font-weight:bold;'>Timing</td>";
+                    html += "<td style='font-weight:bold;'>Duration (days)</td>";
+                    html += "<td style='font-weight:bold;'>Remarks</td>";
+                    html += "</tr></thead><tbody>";
+                    for (PCDetails = 0; PCDetails < response.Details.length; PCDetails++) {
+                        var TreatmentHeader = response.Details[PCDetails].PatDrugHdtID;
+                        var TreatmentID = response.Details[PCDetails].DrugCode;
+                        var DrugName = response.Details[PCDetails].DrugName;
+                        var UnitForm = response.Details[PCDetails].UnitForm;
+                        var DrugCat = response.Details[PCDetails].DrugCat;
+                        var Frequency = response.Details[PCDetails].Frequency;
+                        var Timing = response.Details[PCDetails].Timing;
+                        var Duration = response.Details[PCDetails].Duration;
+                        var Remarks = response.Details[PCDetails].Remarks;
+                        DtlSeqid = parseInt(DtlSeqid + 1);
+                        if (DrugCat != null) {
+                            html += "<tr data-id=\"" + TreatmentID + "\"><td>" + DtlSeqid + "</td><td>" + DrugCat + "." + DrugName + "</td>";
+                        }
+                        else {
+                            html += "<tr data-id=\"" + TreatmentID + "\"><td>" + DtlSeqid + "</td><td>" + DrugName + "</td>";
+                        }
+                        html += "<td>" + Frequency + "</td>";//" " + UnitForm + "</td>";
+                        html += "<td>" + Timing + "</td>";
+                        html += "<td>" + Duration + "</td>";
+                        html += "<td>" + Remarks + "</td>";
+                        html += "</tr>";
+                    }
+                    html += "</tbody></table><br/>";
+                    if (response.HeaderDiagnosis.length > 0) {
+                        for (PCHeader = 0; PCHeader < response.HeaderDiagnosis.length; PCHeader++) {
+                            if (response.HeaderDiagnosis[PCHeader].Notes != "" && response.HeaderDiagnosis[PCHeader].Notes != null) {
+                                html += "<div class='row'><div class='col-xs-12'><div class='form-group'><span><b>Notes : </b></span>"
+                                html += "<span>" + response.HeaderDiagnosis[PCHeader].Notes + "</span></div></div></div><br/>";
+                            }
+                            if (response.HeaderDiagnosis[PCHeader].GeneralRecommendation != "" && response.HeaderDiagnosis[PCHeader].GeneralRecommendation != null) {
+                                html += "<div class='row'><div class='col-xs-12'><div class='form-group'><span><b>General Recommedation : </b></span>";
+                                html += "<span>" + response.HeaderDiagnosis[PCHeader].GeneralRecommendation + "</span></div></div></div><br/>";
+                            }
+                            if (response.HeaderDiagnosis[PCHeader].Diet != "" && response.HeaderDiagnosis[PCHeader].Diet != null) {
+                                html += "<div class='row'><div class='col-xs-12'><div class='form-group'><span><b>Diet : </b></span>";
+                                html += "<span>" + response.HeaderDiagnosis[PCHeader].Diet + "</span></div></div></div><br/>";
+                            }
+                            if (response.HeaderDiagnosis[PCHeader].ProcedureName !== "" && response.HeaderDiagnosis[PCHeader].ProcedureName != null) {
+                                html += "<div class='row'><div class='col-xs-12'><div class='form-group'><span ><b>Procedure : </b></span>";
+                                html += "<span> Patient is recommended to undergo " + response.HeaderDiagnosis[PCHeader].ProcedureName + "</span></div></div></div><br/>";
+                            }
+                            if (response.HeaderDiagnosis[PCHeader].PrecedureNotes != "" && response.HeaderDiagnosis[PCHeader].PrecedureNotes != null) {
+                                html += "<div class='row'><div class='col-xs-12'><div class='form-group'><span ><b>Procedure Notes : </b></span>";
+                                html += "<span>" + response.HeaderDiagnosis[PCHeader].PrecedureNotes + "</span></div></div></div><br/>";
+                            }
+                            if (response.HeaderDiagnosis[PCHeader].Instruction != "" && response.HeaderDiagnosis[PCHeader].Instruction != null) {
+                                html += "<div class='row'><div class='col-xs-12'><div class='form-group'><span><b>Instruction : </b></span>";
+                                html += "<span>" + response.HeaderDiagnosis[PCHeader].Instruction + "</span></div></div></div><br/>";
+                            }
+                            if (response.HeaderDiagnosis[PCHeader].InstructionNotes != "" && response.HeaderDiagnosis[PCHeader].InstructionNotes != null) {
+                                html += "<div class='row'><div class='col-xs-12'><div class='form-group'><span><b>Instruction Notes : </b></span>";
+                                html += "<span>" + response.HeaderDiagnosis[PCHeader].InstructionNotes + "</span></div></div></div>";
+                            }
+                        }
+                    }
+                }
+            }
+            sessionStorage.setItem("PrintDetails", html);
+            openRequestedTreatmentPrint();
+        }
+        else {
+            alert('No Records Found');
+        }
+    }
+    function openRequestedTreatmentPrint() {
+        var url = '@Url.Action("Print", "Home")';
+        window.open(url, '_blank');
+    };
+    function ListDosage(SelectedRow) {
+        try {
+            var row = SelectedRow.parentNode.parentNode;
+            var dosid = row.cells[2].getElementsByTagName("input")[0];
+            var Datalistid = row.cells[2].getElementsByTagName("input")[0].id;
+            Datalistid = Datalistid.split('_')[1];
+            Datalistid = "datalist_" + Datalistid;
+            var Service = $(dosid).val();
+            var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+            var apiUrl = '/Emr/GetDosageByText';
+            var arg = "FreeText=" + Service;
+            $.ajax({
+                type: "GET",
+                url: rootUrl + apiUrl + "/?" + arg,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    var options = "";
+                    for (var i = 0; i < response.length; i++)
+                        options += '<option value="' + response[i] + '" />';
+                    document.getElementById(Datalistid).innerHTML = options;
+                },
+                failure: function (response) {
+                    alert(response.responseText);
+                },
+                error: function (response) {
+                    alert(response.responseText);
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function FrequencyChanges(SelectedRow) {
+        try {
+            var row = SelectedRow.parentNode.parentNode;
+            var dosid = row.cells[2].getElementsByTagName("input")[0];
+            var Service = $(dosid).val();
+            var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+            var apiUrl = '/Emr/FrequencyChange';
+            var arg = "Frequency=" + Service;
+            $.ajax({
+                type: "GET",
+                url: rootUrl + apiUrl + "/?" + arg,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                },
+                failure: function (response) {
+                    alert(response.responseText);
+                },
+                error: function (response) {
+                    alert(response.responseText);
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function ListRemarks(SelectedRow) {
+        try {
+            var row = SelectedRow.parentNode.parentNode;
+            var remarkid = row.cells[4].getElementsByTagName("input")[0];
+            var Datalistid = row.cells[4].getElementsByTagName("input")[0].id;
+            Datalistid = Datalistid.split('_')[1];
+            Datalistid = "RData_" + Datalistid;
+            var Service = $(remarkid).val();
+            var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+            var apiUrl = '/Emr/GetRemarksByText';
+            var arg = "FreeText=" + Service;
+            $.ajax({
+                type: "GET",
+                url: rootUrl + apiUrl + "/?" + arg,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    var options = "";
+                    for (var i = 0; i < response.length; i++)
+                        options += '<option value="' + response[i] + '" />';
+                    document.getElementById(Datalistid).innerHTML = options;
+                },
+                failure: function (response) {
+                    alert(response.responseText);
+                },
+                error: function (response) {
+                    alert(response.responseText);
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function RemarksChanges(SelectedRow) {
+        try {
+            var row = SelectedRow.parentNode.parentNode;
+            var remarkid = row.cells[4].getElementsByTagName("input")[0];
+            var Datalistid = row.cells[4].getElementsByTagName("input")[0].id;
+            Datalistid = Datalistid.split('_')[1];
+            Datalistid = "RData_" + Datalistid;
+            var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+            var apiUrl = '/Emr/RemarksChange';
+            var arg = "Remarks=" + $(remarkid).val();
+            $.ajax({
+                type: "GET",
+                url: rootUrl + apiUrl + "/?" + arg,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                },
+                failure: function (response) {
+                    alert(response.responseText);
+                },
+                error: function (response) {
+                    alert(response.responseText);
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function ListDuration(SelectedRow) {
+        try {
+            var row = SelectedRow.parentNode.parentNode;
+            var Durationid = row.cells[3].getElementsByTagName("input")[0];
+            var Datalistid = row.cells[3].getElementsByTagName("input")[0].id;
+            Datalistid = Datalistid.split('_')[1];
+            Datalistid = "DData_" + Datalistid;
+            var Service = $(Durationid).val();
+            var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+            var apiUrl = '/Emr/GetDurationByText';
+            var arg = "FreeText=" + Service;
+            $.ajax({
+                type: "GET",
+                url: rootUrl + apiUrl + "/?" + arg,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    var options = "";
+                    for (var i = 0; i < response.length; i++)
+                        options += '<option value="' + response[i] + '" />';
+                    document.getElementById(Datalistid).innerHTML = options;
+                },
+                failure: function (response) {
+                    alert(response.responseText);
+                },
+                error: function (response) {
+                    alert(response.responseText);
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function DurationChanges(SelectedRow) {
+        try {
+            var row = SelectedRow.parentNode.parentNode;
+            var Durationid = row.cells[3].getElementsByTagName("input")[0];
+            var Datalistid = row.cells[3].getElementsByTagName("input")[0].id;
+            Datalistid = Datalistid.split('_')[1];
+            Datalistid = "DData_" + Datalistid;
+            var Service = $(Durationid).val();
+            var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+            var apiUrl = '/Emr/DurationChange';
+            var arg = "Duration=" + Service;
+            $.ajax({
+                type: "GET",
+                url: rootUrl + apiUrl + "/?" + arg,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                },
+                failure: function (response) {
+                    alert(response.responseText);
+                },
+                error: function (response) {
+                    alert(response.responseText);
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function OpenAsTreatmentPickList() {
+        var tblDrug = document.getElementById("tblCurretPrescription");
+        var html = "";
+        var Drugrow12 = tblDrug.rows.length;
+        $("#tblDrugNewPickList tbody").empty();
+        for (s = 1; s < Drugrow12; s++) {
+            var Drugsval12 = tblDrug.rows[s];
+            var Drug = Drugsval12.cells[0].innerHTML;
+            html += "<tr><td>" + Drug + "</td></tr>";
+        }
+        $("#tblDrugNewPickList tbody").append(html);
+        document.getElementById('TreatPickdialog').ej2_instances[0].show();
+    }
+    function onFinalDiagnosisfiltering(e) {
+        try {
+            var Diagnosis = document.getElementById('cmbFinalDiagnosis').ej2_instances[0];
+            var query = new ej.data.Query();
+            query = (e.text !== '') ? query.where('Diagnosis_Name', 'Contains', e.text, true) : query;
+            e.updateData(Diagnosis.dataSource, query);
+            if (document.getElementById('noDiagdata')) {
+                document.getElementById('btnDiag').onclick = function () {
+                    var customValue = (document.getElementById('cmbFinalDiagnosis')).value;
+                    var tData = getValues("/Emr/CreateNewDiagnosis/?DiagnosisName=" + customValue + "");
+                    var newItem = { 'Diagnosis_Name': tData.Diagnosis_Name, 'Diagnosis_Seqid': tData.Diagnosis_Seqid };
+                    (Diagnosis.dataSource).push(newItem);
+                    Diagnosis.hidePopup();
+                    Diagnosis.addItem(newItem);
+                    Diagnosis.value = customValue;
+                };
+            }
+        }
+        catch (e) {
+        }
+    }
+    function OnFinalDiagnosisChange() {
+        try {
+            var Diagnosis = document.getElementById('cmbFinalDiagnosis').ej2_instances[0];
+            var DiagnosisId = Diagnosis.value;
+            var DiagnosisName = Diagnosis.text;
+            if (DiagnosisName !== null) {
+                var $tr = $('#tblFinalDiagnosis tr[data-id="' + DiagnosisId + '"]');
+                if ($tr.length === 0)
+                    CreateNewFinalDiagnosisRow(DiagnosisId, DiagnosisName);
+            }
+            document.getElementById('cmbFinalDiagnosis').ej2_instances[0].value = "";
+        }
+        catch (e) {
+        }
+    }
+    function CreateNewFinalDiagnosisRow(DiagnosisId, DiagnosisName) {
+        var html = "";
+        try {
+            if (DiagnosisId > 0) {
+                html += "<tr data-id=\"" + DiagnosisId + "\"><td style='color:blue;'>" + DiagnosisName + "</td>";
+                html += "<td style='display:none;'>" + DiagnosisId + "</td>";
+                html += "<td>";
+                html += "<img src='../Images/DELETE-32.png'  onclick='return DeleteFinalDiagnosis(this)' style='cursor:pointer;'>";
+                html += "</td></tr>";
+                $("#tblFinalDiagnosis tbody").append(html);
+            }
+        }
+        catch (e) {
+        }
+        return html;
+    }
+    function DeleteFinalDiagnosis(SelectedRow) {
+        var myrow = SelectedRow.parentNode.parentNode;
+        document.getElementById("tblFinalDiagnosis").deleteRow(myrow.rowIndex);
+        return false;
+    }
+    function ClearAllTreatmentForm() {
+        $("#txtPreNotes").val("");
+        $("#txtPreDiet").val("");
+        $("#txtPreRecommendation").val("");
+        document.getElementById('txtProcedure').ej2_instances[0].value = "";
+        document.getElementById('txtProcDate').ej2_instances[0].value = "";
+        $("#txtProcedureNotes").val("");
+        $("#txtInstruction").val("");
+        $("#txtAditionalNotes").val("");
+        $("#tblCurretPrescription tbody").empty();
+        $("#tblDiagnosis tbody").empty();
+        $("#chkTreatPrevious").prop("checked", false);
+    }
+    function prescopenPopup() {
+        var multiselectObj = document.getElementById("txtDrugSearch");
+        multiselectObj.ej2_instances[0].showPopup();
+    }
+    function presconCreate() {
+        document.getElementById("txtDrugSearch").addEventListener("click", prescopenPopup);
+    }
+    function prescactionComplete(e) {
+        if (this.suggestionCount) {
+            e.result = e.result.slice(0, this.suggestionCount)
+        }
+    }
+    function prescfiltering(args) {
+        var dataSource;
+        var patientId = $("#lblpatid").text();
+        new ej.data.DataManager({ url: `/api/EmrApi/GetPhmacyFreeTextDrug/${patientId}`, adaptor: new ej.data.WebApiAdaptor }).executeQuery(new ej.data.Query().where('DrugName', 'Contains', args.text, true)).then((e) => {
+            dataSource = e.result;
+            var dropdown_query = new ej.data.Query();
+            if (args.text !== '') {
+                dropdown_query = dropdown_query.where('DrugName', 'Contains', args.text, true);
+                args.updateData(dataSource, dropdown_query);
+            } else {
+                args.updateData(dataSource);
+            }
+        });
+    }
+    function druonopenPopup() {
+        var multiselectObj = document.getElementById("txtDrugPickList");
+        multiselectObj.ej2_instances[0].showPopup();
+    }
+    function druonCreated() {
+        document.getElementById("txtDrugPickList").addEventListener("click", druonopenPopup);
+    }
+    function druonactionComplete(e) {
+        if (this.suggestionCount) {
+            e.result = e.result.slice(0, this.suggestionCount)
+        }
+    }
+    function druonfiltering(args) {
+        var dataSource;
+        new ej.data.DataManager({ url: "/api/EmrApi/GetDrugPicklistFreeText/", adaptor: new ej.data.WebApiAdaptor }).executeQuery(new ej.data.Query().where('PickListName', 'Contains', args.text, true)).then((e) => {
+            dataSource = e.result;
+            var dropdown_query = new ej.data.Query();
+            if (args.text !== '') {
+                dropdown_query = dropdown_query.where('PickListName', 'Contains', args.text, true);
+                args.updateData(dataSource, dropdown_query);
+            } else {
+                args.updateData(dataSource);
+            }
+        });
+    }
+    function proconopenPopup() {
+        var multiselectObj = document.getElementById("txtProcedure");
+        multiselectObj.ej2_instances[0].showPopup();
+    }
+    function proconCreated() {
+        document.getElementById("txtProcedure").addEventListener("click", proconopenPopup);
+    }
+    function proconactionComplete(e) {
+        if (this.suggestionCount) {
+            e.result = e.result.slice(0, this.suggestionCount)
+        }
+    }
+    function proconfiltering(args) {
+        var dataSource;
+        new ej.data.DataManager({ url: "/api/EmrApi/GetProcedureBySearch/", adaptor: new ej.data.WebApiAdaptor }).executeQuery(new ej.data.Query().where('ProcedureName', 'Contains', args.text, true)).then((e) => {
+            dataSource = e.result;
+            var dropdown_query = new ej.data.Query();
+            if (args.text !== '') {
+                dropdown_query = dropdown_query.where('ProcedureName', 'Contains', args.text, true);
+                args.updateData(dataSource, dropdown_query);
+            } else {
+                args.updateData(dataSource);
+            }
+        });
+    }
+    function OpenAsAddDrug() {
+        $("#txtNewDrug").val("");
+        document.getElementById('txtCategory').ej2_instances[0].value = "";
+        document.getElementById('txtUom').ej2_instances[0].value = "";
+        document.getElementById('AddDrug').ej2_instances[0].show();
+    }
+    function CreateNewDrug() {
+        var DrugName = $("#txtNewDrug").val();
+        if (DrugName.length > 0) {
+            var sendJsonData = {
+                DrugName: DrugName,
+                Category: document.getElementById('txtCategory').ej2_instances[0].value,
+                Uom: document.getElementById('txtUom').ej2_instances[0].value
+            };
+            $.ajax({
+                url: "/Emr/CreateNewDrug",
+                type: 'post',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (data) {
+                    alert("Save Success");
+                    document.getElementById('AddDrug').ej2_instances[0].hide();
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        else {
+            alert("Please Enter Drug Name");
+        }
+    }
+    function IsAlreadyTreatmentExists(IsVerified) {
+        var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+        var PatID = $("#lblpatid").text();
+        var VisitId = $("#lblvisitid").text();
+        var tbldiagnosis = document.getElementById("tblDiagnosis");
+        var tblprescription = document.getElementById("tblCurretPrescription");
+        var notes = $("#txtPreNotes").val();
+        var diet = $("#txtPreDiet").val();
+        var remommendation = $("#txtPreRecommendation").val();
+        var procedure = document.getElementById('txtProcedure').ej2_instances[0].value;
+        var LMBDate = document.getElementById('txtProcDate').ej2_instances[0].value;
+        if (tbldiagnosis.rows.length == 1 && tblprescription.rows.length == 1 && notes == "" && diet == "" && remommendation == "" && procedure == null && LMBDate == null) {
+            alert('Please Enter atleast one Data to save');
+        }
+        else {
+            $.ajax({
+                url: rootUrl + "/Emr/IsAlreadyTreatmentExists/?PatientID=" + PatID + "&VisitID=" + VisitId + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (data) {
+                    const verify = data.verified;
+                    const notverify = data.notverified;
+                    if (notverify == 1) {
+                        if (IsVerified === true) {
+                            SavePatientTreatment(true);
+                        }
+                        else {
+                            SavePatientTreatment(false);
+                        }
+                    }
+                    else if (verify == 1)
+                        OpenTreatmentStatus();
+                    else {
+                        if (IsVerified === true) {
+                            SavePatientTreatment(true);
+                        }
+                        else {
+                            SavePatientTreatment(false);
+                        }
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function OpenTreatmentStatus() {
+        document.getElementById('TreatmentInfo').ej2_instances[0].show();
+    }
+    function CloseTreatmentStatus() {
+        document.getElementById('TreatmentInfo').ej2_instances[0].hide();
+    }
+    function onDiagnosisfiltering(e) {
+        try {
+            var Diagnosis = document.getElementById('cmbDiagnosis').ej2_instances[0];
+            var query = new ej.data.Query();
+            query = (e.text !== '') ? query.where('Diagnosis_Name', 'Contains', e.text, true) : query;
+            e.updateData(Diagnosis.dataSource, query);
+            if (document.getElementById('noDiagdata')) {
+                document.getElementById('btnDiag').onclick = function () {
+                    var customValue = (document.getElementById('cmbDiagnosis')).value;
+                    var tData = getValues("/Emr/CreateNewDiagnosis/?DiagnosisName=" + customValue + "");
+                    var newItem = { 'Diagnosis_Name': tData.Diagnosis_Name, 'Diagnosis_Seqid': tData.Diagnosis_Seqid };
+                    (Diagnosis.dataSource).push(newItem);
+                    Diagnosis.hidePopup();
+                    Diagnosis.addItem(newItem);
+                    Diagnosis.value = "";
+                    document.getElementById('cmbDiagnosis').ej2_instances[0].text = "";
+                    alert('Test Added Successfully');
+                };
+            }
+        }
+        catch (e) {
+        }
+    }
+    function OnDiagnosisChange() {
+        debugger;
+        try {
+            var Diagnosis = document.getElementById('cmbDiagnosis').ej2_instances[0];
+            var DiagnosisId = Diagnosis.value;
+            var DiagnosisName = Diagnosis.text;
+            if (DiagnosisName !== null) {
+                var table = $('#tblDiagnosis');
+                var $tr = $('#tblDiagnosis tr[data-id="' + DiagnosisId + '"]');
+                if ($tr.length === 0)
+                    CreateNewDiagnosisRow(DiagnosisId, DiagnosisName, "");
+                document.getElementById('cmbDiagnosis').ej2_instances[0].text = "";
+                document.getElementById('cmbDiagnosis').ej2_instances[0].value = "";
+            }
+        }
+        catch (e) {
+        }
+    }
+    function onDiagSelect(e) {
+        try {
+            this.onBlur(e);
+        } catch (c) {
+            console.log(c);
+        }
+    }
+    function OnFocus(args) {
+        this.showPopup();
+    }
+    function CreateNewDiagnosisRow(DiagnosisId, DiagnosisName, Remarks) {
+        var html = "";
+        try {
+            if (DiagnosisId > 0) {
+                html += "<tr data-id=\"" + DiagnosisId + "\"><td style='color:blue;'>" + DiagnosisName + "</td>";
+                html += "<td style='display:none;'>" + DiagnosisId + "</td>";
+                html += "<td><input   type=\"Text\" class='form-control' value='" + Remarks + "'></td>";
+                html += "<td>";
+                html += "<img src='../Images/DELETE-32.png'  onclick='return DeleteDiagnosis(this)' style='cursor:pointer;'>";
+                html += "</td></tr>";
+                $("#tblDiagnosis tbody").append(html);
+                document.getElementById('cmbDiagnosis').ej2_instances[0].text = "";
+            }
+            else {
+                document.getElementById('cmbDiagnosis').ej2_instances[0].text = "";
+            }
+        }
+        catch (e) {
+        }
+        return html;
+    }
+    function GetAllUnitFormbyHospitalID(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var ParentId = row.cells[2].getElementsByTagName("input")[0].id;
+        try {
+            $(".name").autocomplete({
+                source: function (request, response) {
+                    $.ajax({
+                        url: rootUrl + "/emr/GetAllUnitFormbyHospitalID",
+                        type: "GET",
+                        data: {
+                            Search: request.term,
+                        },
+                        dataType: "json",
+                        success: function (data) {
+                            response($.map(data, function (el) {
+                                return {
+                                    label: el.LIS_UNITS,
+                                };
+                            }));
+                        }
+                    });
+                },
+                focus: function (event, ui) {
+                    event.preventDefault();
+                },
+                select: function (event, ui) {
+                    row.cells[2].getElementsByTagName("input")[0].value = ui.item.label;
+                    return false;
+                },
+                minLength: 0
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+    function OpenAddUnitFormPopup() {
+        $("#txtAddUnitForm").val("");
+        document.getElementById('AddUnitForm').ej2_instances[0].show();
+    }
+    function SaveUnitForm() {
+        var UnitFormName = $("#txtAddUnitForm").val();
+        if (UnitFormName.length > 0) {
+            var tData = getValues("/Emr/CreateUnitForm/?UnitFormName=" + UnitFormName + "");
+            var newItem = { 'LIS_UNITS': tData.LIS_UNITS };
+            console.log(tData.LIS_UNITS);
+            if (tData.LIS_UNITS === "Already Exists") {
+                alert("Already Exists");
+            }
+            else {
+                alert("Save Success");
+                var Diagnosis = document.getElementById('ddlUnitForm');
+                Diagnosis.appendChild(tData.LIS_UNITS);
+                document.getElementById('AddUnitForm').hide();
+            }
+        }
+        else {
+            alert("please Enter unitform");
+        }
+    }
+    function OpenAddDiagnosisPopup() {
+        $("#txtAddNewDiagnosis").val("");
+        document.getElementById('AddDiagnosis').ej2_instances[0].show();
+    }
+    function AddNewDiagnosis() {
+        var DiagnosisName = $("#txtAddNewDiagnosis").val();
+        if (DiagnosisName.length > 0) {
+            var tData = getValues("/Emr/CreateNewDiagnosis/?DiagnosisName=" + DiagnosisName + "");
+            if (tData.Diagnosis_Name === "Already Exists") {
+                alert("Already Exists");
+            }
+            else {
+                alert("Save Success");
+                var newItem = { 'Diagnosis_Name': tData.Diagnosis_Name, 'Diagnosis_Seqid': tData.Diagnosis_Seqid };
+                var Diagnosis = document.getElementById('cmbDiagnosis').ej2_instances[0];
+                Diagnosis.addItem(newItem);
+                document.getElementById('AddDiagnosis').ej2_instances[0].hide();
+            }
+        }
+        else {
+            alert("please Enter Diagnosis");
+        }
+    }
+    function DeleteDiagnosis(SelectedRow) {
+        try {
+            var myrow = SelectedRow.parentNode.parentNode;
+            var rowIndex = myrow.rowIndex;
+            document.getElementById("tblDiagnosis").deleteRow(myrow.rowIndex);
+            var table = document.getElementById("tblDiagnosis");
+            var rowCount = table.rows.length;
+            var i = myrow.rowIndex;
+            document.getElementById('cmbDiagnosis').ej2_instances[0].text = "";
+            document.getElementById('cmbDiagnosis').ej2_instances[0].value = "";
+        }
+        catch (e) {
+        }
+        return false;
+    }
+    function isNumber(evt) {
+        var theEvent = evt || window.event;
+        var key = theEvent.keyCode || theEvent.which;
+        key = String.fromCharCode(key);
+        if (key.length == 0) return;
+        var regex = /^[0-9/]+$/;
+        if (!regex.test(key)) {
+            theEvent.returnValue = false;
+            if (theEvent.preventDefault) theEvent.preventDefault();
+        }
+    }
+</script>
+<div class="container-fluid">
+    <div class="row" style="display:none;">
+        <div class="col-xs-6 col-sm-6 col-md-6">
+            <div class="form-group" style="float:right;display:none;">
+                <a class="list-group-item" target="_blank"
+                   style="width:8%;background-color:blue;color:white;padding-right:57px;" href="/Home/TreatmentReport">Report</a>
+            </div>
+        </div>
+        <div class="col-xs-6 col-sm-6 col-md-6">
+            <div class="form-group" style="float:right;">
+                <button type="button" id="btntreatreport" class="btn btn-outline-primary" onclick="TreatmentPrint();" title="Print">
+                    <img src="~/images/print.png" style="height:50px;width:50px;display:none;" />
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="row container-flex" style="margin-left:60%; margin-bottom:1%; margin-top:1%;cursor:pointer;">
+        <img src="~/images/More.png" id="btnOldTreatment" title="More" onclick="GetAllPatTreatmentBtn();" />
+    </div>
+    <div class="row">
+        <div class="panel panel-default DivBox col-xs-8 col-sm-8 col-md-8" id="CurrentTreatmentPlan">
+            <div class="row container-flex">
+                <input type="checkbox" onclick="GetLatestPatTreatment();" class="checked" id="chkTreatPrevious" title="Load Previous Data">
+                <label for="chkPrevious"></label>
+                <div class="d-flex">
+                    <input type="radio" id="rdoProDig" class="checked mr-2" name="di" value="" checked="checked">
+                    <label>
+                        Provisional Diagnosis
+                    </label>
+                </div>
+                <div class="d-flex">
+                    <input type="radio" id="rdoFinalDig" class="checked mr-2" name="di" value="">
+                    <label>
+                        Final Diagnosis
+                    </label>
+                </div>
+            </div>
+            <div class="row container-flex">
+                <div class="form-group">
+                    <ejs-combobox id="cmbDiagnosis" allowFiltering="true" cssClass="field"
+                                  placeholder="Search Diagnosis" popupHeight="230px"
+                                  filtering="onDiagnosisfiltering" change="OnDiagnosisChange" focus="OnFocus" select="onDiagSelect">
+                        <e-data-manager url="/api/EmrApi/GetDiagnosisByFilltering/" adaptor="WebApiAdaptor"></e-data-manager>
+                        <e-combobox-fields text="Diagnosis_Name" value="Diagnosis_Seqid"></e-combobox-fields>
+                    </ejs-combobox>
+                </div>
+                <div class="form-group">
+                    <span>
+                        <img src="~/images/Add.png" style="cursor:pointer;"
+                             title="Add New Diagnosis" onclick="OpenAddDiagnosisPopup();" />
+                    </span>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table id="tblDiagnosis" class="table">
+                    <thead>
+                        <tr>
+                            @*<td></td>*@
+                            <th>Diagnosis</th>
+                            <th>Remarks</th>
+                            <th>Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div id="CurrentTreatmentPlanDiv">
+                <div class="row" style="display:none;">
+                    <div class="col-xs-12 col-sm-12 col-md-12" style="padding:10px;">
+                        <div class="form-group">
+                            <ejs-combobox id="cmbFinalDiagnosis" allowFiltering="true"
+                                          dataSource="@ViewBag.Diagnosis" placeholder="Search Diagnosis" popupHeight="230px"
+                                          noRecordsTemplate="@Html.Raw("<div>"
+                                               +"<div id=\"noDiagdata\"> No matched item, do you want to add it as new item in list?</div>"
+                                               + "<button id=\"btnDiag\" class=\"e-control e-btn\">Add New Item</button></div>")"
+                                          filtering="onFinalDiagnosisfiltering" change="OnFinalDiagnosisChange">
+                                <e-combobox-fields text="Diagnosis_Name" value="Diagnosis_Seqid"></e-combobox-fields>
+                            </ejs-combobox>
+                        </div>
+                    </div>
+                </div>
+                <div class="row" style="padding:10px;display:none;">
+                    <div class="table-responsive">
+                        <table id="tblFinalDiagnosis" class="table">
+                            <thead>
+                                <tr>
+                                    <th>Final Diagnosis</th>
+                                    <th>Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="row container-flex">
+                    <div class="form-group">
+                        <ejs-autocomplete id="txtDrugSearch" filterType="Contains" highlight="true" cssClass="field"
+                                          placeholder="Search Drug" suggestionCount="10" change="OnPrescriptionChange"
+                                          filtering="prescfiltering" actionComplete="prescactionComplete" created="presconCreate">
+                            <e-data-manager url="/api/EmrApi/GetPhmacyFreeTextDrug/PatientId/Suffix" adaptor="WebApiAdaptor"></e-data-manager>
+                            <e-autocomplete-fields value="DrugCode" text="DrugName"></e-autocomplete-fields>
+                        </ejs-autocomplete>
+                    </div>
+                    <div class="form-group" id="AddNewDrug">
+                        <span>
+                            <img src="~/images/Add.png" style="cursor:pointer;"
+                                 title="Add New Drug" onclick="OpenAsAddDrug();" />
+                        </span>
+                    </div>
+                    <div class="form-group">
+                        <ejs-autocomplete id="txtDrugPickList" filterType="Contains" highlight="true" cssClass="field"
+                                          placeholder="Search Drug Pick List" suggestionCount="10" change="GetDrugByPickListName"
+                                          filtering="druonfiltering" actionComplete="druonactionComplete" created="druonCreated">
+                            <e-data-manager url="/api/EmrApi/GetDrugPicklistFreeText/" adaptor="WebApiAdaptor"></e-data-manager>
+                            <e-autocomplete-fields value="PickListName"></e-autocomplete-fields>
+                        </ejs-autocomplete>
+                    </div>
+                    <div class="form-group">
+                        <img src="~/images/saveas.png" style="cursor:pointer;"
+                             title="Save As PickList" onclick="OpenAsTreatmentPickList();" />
+                    </div>
+                    <div class="form-group">
+                        <img src="~/images/saveto.png" style="cursor:pointer;" title="Save To PickList" onclick="OpenAsTreatmentPickList();" />
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table id="tblCurretPrescription" class="table">
+                        <thead>
+                            <tr>
+                                <th>Drug Name</th>
+                                <th colspan="2">Unit Form</th>
+                                <th colspan="4">Frequency</th>
+                                <th>Timing</th>
+                                <th>Duration (days)</th>
+                                <th>Remarks</th>
+                                <th>Delete</th>
+                                <th style="display:none;">Medicine_id</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="col-xs-11 col-sm-11 col-md-11" style="padding:10px;">
+                    <div class="form-group">
+                        <textarea id="txtPreNotes" class="form-control" wrap="soft" rows="3" placeholder="Notes"></textarea>
+                    </div>
+                </div>
+                <div class="col-xs-11 col-sm-11 col-md-11" style="padding:10px;">
+                    <div class="form-group">
+                        <textarea id="txtPreDiet" class="form-control" wrap="soft" rows="3" placeholder="Diet"></textarea>
+                    </div>
+                </div>
+                <div class="col-xs-11 col-sm-11 col-md-11" style="padding:10px;">
+                    <div class="form-group">
+                        <textarea id="txtPreRecommendation" class="form-control" wrap="soft" rows="3" placeholder="General Recommendation"></textarea>
+                    </div>
+                </div>
+            </div>
+            <label>Other Process</label>
+            <div class="row container-flex">
+                <div class="form-group">
+                    <ejs-autocomplete id="txtProcedure" filterType="Contains" highlight="true" cssClass="field"
+                                      placeholder="Procedure" suggestionCount="10" change="OnchangeProcedure"
+                                      filtering="proconfiltering" actionComplete="proconactionComplete" created="proconCreated">
+                        <e-data-manager url="/api/EmrApi/GetProcedureBySearch/" adaptor="WebApiAdaptor"></e-data-manager>
+                        <e-autocomplete-fields value="ProcedureName"></e-autocomplete-fields>
+                    </ejs-autocomplete>
+                </div>
+                <div class="form-group">
+                    <ejs-datepicker id="txtProcDate" format="dd/MM/yyyy" min="@ViewBag.minDate" cssClass="field"
+                                    name="LMBDate" placeholder="DD/MM/YYYY" onkeypress="return isNumber(event)"></ejs-datepicker>
+                </div>
+            </div>
+            <div class="col-xs-11 col-sm-11 col-md-11" style="padding:10px;">
+                <div class="form-group">
+                    <textarea id="txtProcedureNotes" class="form-control" wrap="soft" rows="3" placeholder="Additional Notes for Procedures"></textarea>
+                </div>
+            </div>
+            <div class="row" style="display:none;">
+                <div class="col-xs-11 col-sm-11 col-md-11" style="padding:10px;">
+                    <div class="form-group">
+                        <textarea id="txtInstruction" class="form-control" wrap="soft" rows="3" placeholder="Instruction for the Patient"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="row" style="display:none;">
+                <div class="col-xs-11 col-sm-11 col-md-11" style="padding:10px;">
+                    <div class="form-group">
+                        <textarea id="txtAditionalNotes" class="form-control" wrap="soft" rows="3" placeholder="Additional Notes for Instruction"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group container-flex row" id="TreatmentbtnDiv">
+                <button type="button" id="btnSaveTreatment" class="btn btn-outline-primary" onclick="IsAlreadyTreatmentExists(false);" title="Save">
+                    Save
+                </button>
+                <button type="button" id="btnSaveTreatmentVerfiy" class="btn btn-outline-primary" onclick="IsAlreadyTreatmentExists(true);" title="Save and verify">
+                    Save & Verify
+                </button>
+                <button type="button" id="btncancel" onclick="CancelViewclick();" class="btn btn-outline-primary" title="Cancel">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="panel panel-default DivBox col-xs-8 col-sm-8 col-md-8" id="OldTreatmentPlanDiv" style="display:none;">
+        <div class="row" style="padding:10px;">
+            <div class="table-responsive">
+                <table class="table" id="tblPrescription">
+                    <thead>
+                        <tr>
+                            <th> </th>
+                            <th>S.No</th>
+                            <th>Date</th>
+                            <th>Print</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="form-group">
+            <button type="button" id="btnBack" class="btn btn-outline-primary" onclick="GoBack();">
+                Back
+            </button>
+        </div>
+    </div>
+    <div>
+        <ejs-dialog id="TreatPickdialog" showCloseIcon="true" cssClass="ejs-help custom-dialog-top" header="Symptom Pick Lsit Name" style="max-height:400px" visible="false" width="634px">
+            <e-content-template>
+                <div class="form-group">
+                    <input type="text" id="txtDrugNewPickLstName" class="form-control" placeholder="Enter Pick List Name" />
+                </div>
+                <div class="form-group">
+                    <div class="table-responsive">
+                        <table id="tblDrugNewPickList" class="table">
+                            <thead>
+                                <tr>
+                                    <th>Drug</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="form-group container-flex row">
+                    <button type="button" id="btnTretmentSavePickList" class="btn btn-outline-primary" onclick="SaveAsDrugPickList();">
+                        Save
+                    </button>
+                </div>
+            </e-content-template>
+        </ejs-dialog>
+    </div>
+    <div>
+        <ejs-dialog id="AddDrug" showCloseIcon="true" cssClass="ejs-help custom-dialog-top" header="Add Drug" style="max-height:400px" visible="false" width="634px">
+            <e-dialog-position X="center" Y="center"></e-dialog-position>
+            <e-dialog-animationsettings effect="FadeZoom" duration="400" delay="0"></e-dialog-animationsettings>
+            <e-content-template>
+                <div class="container-flex">
+                    <div class="form-group">
+                        <input type="text" id="txtNewDrug" class="form-control" placeholder="Drug"  />
+                    </div>
+                    <div class="form-group required">
+                        <ejs-autocomplete id="txtCategory" filterType="Contains" highlight="true" cssClass="field"
+                                          placeholder="Category" suggestionCount="10">
+                            <e-data-manager url="/api/EmrApi/SearchCategoryByText/" adaptor="WebApiAdaptor"></e-data-manager>
+                        </ejs-autocomplete>
+                    </div>
+                    <div class="form-group required">
+                        <ejs-autocomplete id="txtUom" filterType="Contains" highlight="true" cssClass="field"
+                                          placeholder="Uom" suggestionCount="10">
+                            <e-data-manager url="/api/EmrApi/SearchUomByText/" adaptor="WebApiAdaptor"></e-data-manager>
+                        </ejs-autocomplete>
+                    </div>
+                </div>
+                <div class="form-group container-flex row">
+                    <button type="button" id="btnAddNewDrug" class="btn btn-outline-primary" onclick="CreateNewDrug();">
+                        Save
+                    </button>
+                </div>
+            </e-content-template>
+        </ejs-dialog>
+    </div>
+    <div>
+        <ejs-dialog id="TreatmentInfo" showCloseIcon="true" cssClass="ejs-help custom-dialog-top" header="Inforamtion" style="max-height:400px" visible="false" width="634px">
+            <e-content-template>
+                <div class="form-group">
+                    <span>
+                        There are data in the current visit Do you want to add new data?
+                    </span>
+                </div>
+                <div class="form-group container-flex row">
+                    <button type="button" class="btn btn-outline-primary" onclick="SavePatientTreatment(false);" title="Yes">
+                        Save
+                    </button>
+                    <button type="button" id="btnTreatmentInfoStatusYes" class="btn btn-outline-primary" onclick="SavePatientTreatment(true);" title="Yes">
+                        Save & Verify
+                    </button>
+                    <button type="button" id="btnTreatmentInfoStatusNo" class="btn btn-outline-primary" onclick="CloseTreatmentStatus();" title="No">
+                        Cancel
+                    </button>
+                </div>
+            </e-content-template>
+        </ejs-dialog>
+    </div>
+    <div>
+        <ejs-dialog id="AddDiagnosis" showCloseIcon="true" cssClass="ejs-help custom-dialog-top" header="Add Diagnosis" style="max-height:400px" visible="false" width="634px">
+            <e-content-template>
+                <div class="form-group">
+                    <input type="text" id="txtAddNewDiagnosis" class="form-control" placeholder="Enter Diagnosis" />
+                </div>
+                <div class="form-group container-flex row">
+                    <button type="button" id="btnAddNewDiagnosis" class="btn btn-outline-primary" onclick="AddNewDiagnosis();">
+                        Save
+                    </button>
+                </div>
+            </e-content-template>
+        </ejs-dialog>
+    </div>
+    <div>
+        <ejs-dialog id="AddUnitForm" showCloseIcon="true" cssClass="ejs-help custom-dialog-top" header="Add Unit Form" style="max-height:400px" visible="false" width="634px">
+            <e-content-template>
+                <div class="row">
+                    <div class="form-group">
+                        <input type="text" id="txtAddUnitForm" class="form-control" placeholder="Enter Unit Form" />
+                    </div>
+                </div>
+                <div class="form-group container-flex row">
+                    <button type="button" id="btnAddUnitForm" class="btn btn-outline-primary" onclick="SaveUnitForm();">
+                        Save
+                    </button>
+                </div>
+            </e-content-template>
+        </ejs-dialog>
+    </div>
+</div>

@@ -1,0 +1,586 @@
+﻿
+@{
+    ViewData["Title"] = "TestMapping";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<style>
+
+    /* Hide default HTML checkbox */
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 9998;
+    }
+
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 9998;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+    .btn {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        transition: box-shadow 0.28s;
+    }
+
+    .btn-primary {
+        color: #fff;
+        background-color: #337ab7;
+        border-color: #337ab7;
+        box-shadow: none;
+        border-width: 0 !important;
+        overflow: hidden;
+        position: relative;
+        user-select: none;
+        padding: 9px 14px 8px 14px;
+    }
+
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 19px;
+    }
+
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .tooltip-wrap {
+        position: relative;
+    }
+
+    .table-wrap {
+        max-height: 500px;
+        overflow-y: auto;
+    }
+
+    
+</style>
+<style>
+    select {
+        margin-left: 10px;
+    }
+
+    .btn {
+        padding-top: 13px;
+        margin-bottom: 6px;
+        border-radius: 2px;
+        margin-left: 30px;
+        width: 50px;
+    }
+
+    a {
+        color: #0d638f;
+    }
+
+    .form-group {
+        margin-top: 20px;
+        font-family: serif;
+        font-weight: 400;
+    }
+
+    table {
+        font-family: arial, sans-serif;
+        border-collapse: collapse;
+        width: 100%;
+    }
+
+    .head {
+        border: 1px solid #dddddd;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        color: gray;
+        font-size: 14px;
+        background-color: #7e8ae33b;
+    }
+
+    .head1 {
+        border: 1px solid #00bcd4;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        /*color: black;*/
+        font-size: 14px;
+        cursor: pointer;
+        /*color:#00ff21;*/
+    }
+
+    .head2 {
+        border: 1px solid #8bc34a;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        /*color: black;*/
+        font-size: 14px;
+        cursor: pointer;
+        /*border-color: #0d638f !important;*/
+        /*color:#0d638f;*/
+    }
+
+    th {
+        border: 1px solid #dddd;
+        /*text-align: center;*/
+        padding: 8px;
+        font-size: 15px;
+        color: black;
+
+        position: sticky;
+        top: 0;
+        background: white;
+    }
+
+    td {
+        /*border: 1px solid;*/
+        text-align: left;
+        padding: 8px;
+    }
+
+    tr:nth-child(even) {
+        background-color: #8080800d;
+    }
+
+    .container-fluid {
+        background-color: white;
+    }
+
+    .table-wraps {
+        max-height: 450px;
+        overflow-y: auto;
+    }
+</style>
+<script type="text/javascript">
+    var rootImgUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        GetCorporateMasterByHospital();
+        //  GetServicesByHospitalID();
+    });
+    function GetServicesByHospitalID() {
+        $.ajax({
+            url: rootUrl + "/api/TestMapApi/GetServicesByHospitalID",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                $("#tblActiveAllServiceMaster tbody").empty();
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var TestId = response[PCHeader].TestId;
+                        var TestName = response[PCHeader].TestName;
+                        var TestAliasNames = response[PCHeader].TestAliasNames;
+                        var OPRate = response[PCHeader].OPRate;
+
+                        html += "<tr class='head1'>";
+                        html += "<td><input type='checkbox' class='case'  id='Check' style='text-align: center;' /></td>";
+                        html += "<td>" + Sno + "</td>";
+                        html += "<td style='display:none;'>" + TestId + "</td>";
+                        html += "<td>" + TestName + "</td>";
+                        html += "<td>" + OPRate + "</td>";
+                        html += "<td><input  value=''  style='height:28px;width:100%;' type=\"Text\" onkeypress='return isNumberAndDecimal(this,event)' onchange='SelectedTestMaster(this)'></td>";
+                        html += "</tr>";
+                    }
+                    $("#tblActiveAllServiceMaster tbody").append(html);
+                }
+            }
+        });
+    }
+    function SelectAll(SelectedRow) {
+        var checkAll = SelectedRow.checked;
+        if (checkAll) {
+            $('#tblActiveAllServiceMaster tbody tr td input[type="checkbox"]').each(function () {
+                $(this).prop('checked', true);
+            });
+        } else {
+            $('#tblActiveAllServiceMaster tbody tr td input[type="checkbox"]').each(function () {
+                $(this).prop('checked', false);
+            });
+        }
+    }
+    function myFunction() {
+        var input = document.getElementById("txtActiveTestSearch");
+        //var filter = input.value.toUpperCase();
+        //var table = document.getElementById("tblActiveAllServiceMaster");
+        //var tr = table.getElementsByTagName("tr");
+        //var tds = tr.getElementsByTagName("td");
+
+        //for (var i = 0; i < tr.length; i++) {
+        //    var firstCol = tds[3].textContent.toUpperCase();
+        //    var secondCol = tds[5].textContent.toUpperCase();
+        //    if (firstCol.indexOf(filter) > -1 || secondCol.indexOf(filter) > -1) {
+        //        tr[i].style.display = "";
+        //    } else {
+        //        tr[i].style.display = "none";
+        //    }
+        //}
+
+        var filter = input.value.toUpperCase();
+        var rows = document.querySelector("#tblActiveAllServiceMaster tbody").rows;
+
+        for (var i = 0; i < rows.length; i++) {
+            var firstCol = rows[i].cells[3].textContent.toUpperCase();
+            var secondCol = rows[i].cells[5].textContent.toUpperCase();
+            if (firstCol.indexOf(filter) > -1 || secondCol.indexOf(filter) > -1) {
+                rows[i].style.display = "";
+            } else {
+                rows[i].style.display = "none";
+            }
+        }
+    }
+    function GetCorporateMasterByHospital() {
+        $.ajax({
+            url: rootUrl + "/api/TestMapApi/GetCorporateMasterByHospital",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#ddlCorporateMaster').empty();
+                    $('#ddlCorporateMaster')
+                        .append($("<option></option>").val("0").text("--Select--"));
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var CorporateId = response[PCHeader].CorporateId;
+                        var CorporateName = response[PCHeader].CorporateName;
+                        $('#ddlCorporateMaster')
+                            .append($("<option></option>").val(CorporateId).text(CorporateName));
+                    }
+                }
+            }
+        });
+    }
+    function SearchReferral() {
+        try {
+            var SearchText = $("#txtSearchCorporate").val();
+            if (SearchText != "") {
+                $("#txtSearchCorporate").autocomplete({
+                    source: function (request, response) {
+                        $.ajax({
+                            url: rootUrl + "/api/TestMapApi/GetCorporateMasterSearchByHospital",
+                            type: "GET",
+                            data: {
+                                Search: request.term
+                            },
+                            dataType: "json",
+                            success: function (data) {
+                                response($.map(data, function (el) {
+                                    return {
+                                        label: el.CorporateName,
+                                        value: el.CorporateId
+                                    };
+                                }));
+                            }
+                        });
+                    },
+                    focus: function (event, ui) {
+                        event.preventDefault();
+                        //$("#txtSearchCorporate").val(ui.item.label);
+                    },
+                    select: function (event, ui) {
+                        $("#txtSearchCorporate").val(ui.item.label);
+                        $("#txtCorporateID").val(ui.item.value);
+                        GetTestMappingByCompamyID();
+                        return false;
+                    },
+                    minLength: 0
+                });
+            }
+            else {
+                $("#tblActiveAllServiceMaster tbody").empty();
+            }
+
+        }
+        catch (e) { console.log(e); }
+    }
+    function SelectedTestMaster(selectedrow) {
+        //var CorporateID = parseFloat($("#ddlCorporateMaster").val());
+        var CorporateID = parseFloat($("#txtCorporateID").val());
+        if (CorporateID > 0) {
+            var row = selectedrow.parentNode.parentNode;
+            var TestID = parseFloat(row.cells[2].innerHTML);
+            var Rate = row.cells[5].getElementsByTagName("input")[0].value;
+            if (Rate.length > 0) {
+                var sendJsonData = {
+                    SeqId: 0,
+                    CorporateId: parseFloat($("#txtCorporateID").val()),
+                    TestId: TestID,
+                    CorporateAliasName: "",
+                    CorporateTestRate: parseFloat(row.cells[5].getElementsByTagName("input")[0].value),
+                    CreatedBy: 0,
+                    ModifiedBy: 0,
+                    IsActive: true
+                };
+                $.ajax({
+                    url: "/api/TestMapApi/CreateNewCorporateTestMap",
+                    type: 'POST',
+                    contentType: "application/json; charset=utf-8",
+                    data: JSON.stringify(sendJsonData),
+                    dataType: "json",
+                    success: function (response) {
+                        if (response === "Save Success")
+                            row.cells[0].getElementsByTagName("input")[0].checked = true;
+                    }
+                });
+            }
+            else {
+                alert('Please Enter Corporate Rate');
+            }
+        }
+        else {
+            alert('Please Select Corporate Name');
+        }
+    }
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+
+            return false;
+
+        return true;
+    }
+    function isNumberAndDecimal(el, evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        var number = el.value.split('.');
+        if (charCode != 46 && charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+
+            return false;
+
+        if (number.length > 1 && charCode == 46) {
+            return false;
+        }
+
+        return true;
+    }
+    function GetTestMappingByCompamyID() {
+        //var CorporateID = parseFloat($("#ddlCorporateMaster").val());
+        var CorporateID = $("#txtCorporateID").val();
+        if (CorporateID != "") {
+            CorporateID = parseInt(CorporateID);
+
+            $.ajax({
+                url: rootUrl + "/api/TestMapApi/GetTestMappingByCompamyID",
+                type: "GET",
+                data: {
+                    CompanyID: CorporateID,
+                },
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    var html = "";
+                    var Sno = 0;
+                    $("#tblActiveAllServiceMaster tbody").empty();
+                    if (response.length > 0) {
+                        for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                            Sno = PCHeader + 1;
+                            var TestId = response[PCHeader].TestId;
+                            var TestName = response[PCHeader].TestName;
+                            var TestAliasNames = response[PCHeader].TestAliasNames;
+                            var OPRate = response[PCHeader].OPRate;
+                            var CorporateTestRate = response[PCHeader].CorporateTestRate;
+                            if (CorporateTestRate == "0.00")
+                                CorporateTestRate = "";
+                            html += "<tr class='head1'>";
+                            if (CorporateTestRate !== "")
+                                html += "<td><input onclick='RemoveTest(this)' type='checkbox' class='case'  id='Check' style='text-align: center;' checked /></td>";//0
+                            else
+                                html += "<td><input onclick='RemoveTest(this)' type='checkbox' class='case'  id='Check' style='text-align: center;' /></td>";
+                            html += "<td>" + Sno + "</td>";//1
+                            html += "<td style='display:none;'>" + TestId + "</td>";//2
+                            html += "<td>" + TestName + "</td>";//3
+                            html += "<td>" + OPRate + "</td>";//4
+                            html += "<td><input  value='" + CorporateTestRate + "'  style='height:28px;width:100%;' type=\"Text\" onkeypress='return isNumberAndDecimal(this,event)' onchange='SelectedTestMaster(this)'></td>";//5
+                            html += "</tr>";
+                        }
+                        $("#tblActiveAllServiceMaster tbody").append(html);
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+
+        }
+    }
+    function RemoveTest(selectedrow) {
+        var row = selectedrow.parentNode.parentNode;
+        var TestID = parseFloat(row.cells[2].innerHTML);
+        var rowindex = selectedrow.parentNode.parentNode.rowIndex;
+        var checkbox = row.cells[0].getElementsByTagName("input");
+        sessionStorage.setItem("TestID", TestID);
+        sessionStorage.setItem("rowindex", rowindex);
+        if ($(checkbox).is(':checked')) {
+
+        }
+        else {
+
+            $('#modal-RemoveTest').modal({
+                backdrop: 'static',
+                keyboard: false
+            })
+        }
+    }
+    function DeleteCorporateService(TestId, rowindex) {
+        //var CorporateID = parseFloat($("#ddlCorporateMaster").val());
+        var CorporateID = parseFloat($("#txtCorporateID").val());
+        $.ajax({
+            url: rootUrl + "/api/TestMapApi/DeleteCorporateService",
+            type: "GET",
+            data: {
+                CompanyID: CorporateID,
+                TestId: TestId
+            },
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                var table = document.getElementById("tblActiveAllServiceMaster");
+                var i = rowindex;
+                var sval12 = table.rows[i];
+                sval12.cells[5].getElementsByTagName("input")[0].value = "";
+                sval12.cells[0].getElementsByTagName("input")[0].checked = false;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function YesFunction() {
+        var TestID = parseFloat(sessionStorage.getItem("TestID"));
+        var rowIndex = parseInt(sessionStorage.getItem("rowindex"));
+        DeleteCorporateService(TestID, rowIndex);
+    }
+    function NoFunction() {
+        var rowIndex = parseInt(sessionStorage.getItem("rowindex"));
+        var table = document.getElementById("tblActiveAllServiceMaster");
+        var i = rowIndex;
+        var sval12 = table.rows[i];
+        sval12.cells[0].getElementsByTagName("input")[0].checked = true;
+        $('#modal-RemoveTest').modal('hide');
+    }
+</script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                @*<p id="loadingspinner">
+                        Please Wait...
+                    </p>*@
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header" style="margin-top:15px;">
+                        <h3 class="card-title">Company Test Mapping </h3>
+                        <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                <label style="font-family: serif; font-size: 14px;">Search Corporate</label>
+                                <div>
+                                    <select hidden style=" margin-left: 10px;" class="form-control" id="ddlCorporateMaster" onchange="GetTestMappingByCompamyID();">
+                                        <option value="0">--Select--</option>
+                                    </select>
+                                    <input type="text" id="txtSearchCorporate" class="form-control" onkeyup="return SearchReferral();"
+                                           placeholder="Search Corporate" autocomplete="off" />
+                                    <input type="hidden" id="txtCorporateID" />
+                                </div>
+                            </div>
+                            <div class="col-xs-8 col-sm-8 col-md-8">
+                                <label style="font-family: serif; font-size: 14px;">Search Services</label>
+                                <div>
+                                    <input type="text" class="form-control" autocomplete="off" placeholder="Search Services" id="txtActiveTestSearch" onkeyup="myFunction();" />
+                                </div>
+                            </div>
+                        </div>
+                        <br />
+                        <div class="row">
+                            @*<div class="col-xs-12 col-sm-12 col-md-12">
+                                    <div>
+                                        <input type="text" class="form-control" autocomplete="off" placeholder="Search Services" id="txtActiveTestSearch" onkeyup="myFunction();" />
+                                    </div>
+                                </div>*@
+                        </div>
+                        <div class="row">
+                            <div class="col-xs-12 col-sm-12 col-md-12">
+                                <div class="row table-wrap">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        <table  class="table table-bordered table-striped" id="tblActiveAllServiceMaster">
+                                            <thead class="head">
+                                                <tr>
+                                                    <th>
+                                                        <input type="checkbox" id="SelectAll" name="select-all" onclick="SelectAll(this);" />
+                                                    </th>
+                                                    <th>S.No</th>
+                                                    <th>Service Name</th>
+                                                    <th>Rate</th>
+                                                    <th>Corporate Rate</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="modal-RemoveTest">
+        <div class="modal-dialog ">
+            <div class="modal-content">
+                <div class="modal-header" style="height: 50px;">
+                    <h4 class="modal-title">Remove Service</h4>
+                </div>
+                <div class="modal-body ">
+                    <h6>Do you want remove service</h6>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-primary" id="btnsave" style="margin-left: 145px;" onclick="YesFunction();" data-dismiss="modal">Yes</button>
+                    <button type="button" class="btn btn-default" style="margin-right: 160px;" onclick="NoFunction();">No</button>
+                </div>
+            </div>
+            <!-- /.modal-content -->
+        </div>
+        <!-- /.modal-dialog -->
+    </div>
+</div>
+

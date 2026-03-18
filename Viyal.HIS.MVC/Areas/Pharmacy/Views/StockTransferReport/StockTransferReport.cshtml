@@ -1,0 +1,141 @@
+﻿<style type="text/css">
+
+    .form-group {
+        margin-bottom: 0px;
+    }
+
+    .table thead th {
+        vertical-align: top;
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+</style>
+<script src="~/js/Areas/StockTransfer/StockTransferReport.js"></script>
+<div class="content">
+    <div class="container-fluid">
+
+
+        <div class="card  shadow-lg p-2 mb-4 bg-body rounded mt-4">
+
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center ml-3">
+
+                    <div class="form-group">
+                        <label>
+                            From Date
+                        </label>
+                        <input type="text" id="txtFromDate" class="form-control" autocomplete="off" />
+                    </div>
+
+
+                    <div class="form-group">
+                        <label>
+                            To Date
+                        </label>
+                        <input type="text" id="txtToDate" class="form-control" autocomplete="off" />
+                    </div>
+
+
+                    <div class="form-group">
+                        <label>
+                            From Warehouse
+                        </label>
+                        <select class="form-control" id="drpSTFromStoreName">
+                        </select>
+                    </div>
+
+
+                    <div class="form-group">
+                        <label>
+                            To Warehouse
+                        </label>
+                        <select class="form-control" id="drpSTToStoreName" style="width:300px;">
+                        </select>
+                    </div>
+
+                    @* <div class="col-xs-2 col-sm-2 col-md-2">
+                    <div class="form-group">
+                    <label>
+                    Warehouse Address
+                    </label>
+                    <select style="font-size: 14px;font-weight:600;height:35px;" class="form-control" id="ddlStoreAddress">
+                    </select>
+                    </div>
+                    </div>*@
+                    <div class="mt-4 mr-4">
+                        <button class="btn btn-outline-primary " onclick="GetStockTransferReport();">Search</button>
+                        <button onclick="PrintStockTransferBySeqID();" class="btn btn-outline-primary ">Print</button>
+                    </div>
+
+
+
+
+
+
+                </div>
+
+                <div class="col-xs-12 col-sm-12 col-md-12 table-wrap mt-3">
+                    <table class="table " id="tblStockTransfer">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Drug Name</th>
+                                <th>Transfer No</th>
+                                <th>Batch</th>
+                                <th>Expiry Date</th>
+                                <th>Stock</th>
+                                <th>Transfer Quantity</th>
+                                <th>Balance Quantity</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+
+
+    </div>
+</div>

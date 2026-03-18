@@ -1,0 +1,609 @@
+﻿@{
+    ViewData["Title"] = "Package Setup";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<script src="~/ippackage/packagesetup.js"></script>
+<style>
+    /*   .switch {
+                        position: relative;
+                        display: inline-block;
+                        width: 60px;
+                        height: 34px;
+                    }*/
+
+    /* Hide default HTML checkbox */
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 9998;
+    }
+
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 9998;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    /* The slider */
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 23px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+
+    .btn {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        transition: box-shadow 0.28s;
+    }
+
+    .btn-primary {
+        color: #fff;
+        background-color: #337ab7;
+        border-color: #337ab7;
+        box-shadow: none;
+        border-width: 0 !important;
+        overflow: hidden;
+        position: relative;
+        user-select: none;
+        padding: 9px 14px 8px 14px;
+    }
+
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 19px;
+    }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 10px;
+            left: 2px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+    }
+
+
+    .tooltip-wrap {
+        position: relative;
+    }
+
+    .table-wrap {
+        max-height: 500px;
+        overflow-y: auto;
+    }
+
+    .tables-wrap {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+
+    .table1 {
+        height: 300px;
+        overflow-y: auto;
+    }
+
+    .table2 {
+        height: 240px;
+        overflow-y: auto;
+    }
+
+    th {
+        position: sticky;
+        top: 0;
+        background: white;
+    }
+
+
+    /* Rounded sliders */
+
+</style>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper" style="font-family:'Times New Roman'">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header" style="margin-top:10px;">
+                        <h3 class="card-title">Package Setup</h3>
+                        <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5">
+                                <label style=" font-size: 16px; font-weight: 400; margin-top: 6px;">Clinic Name</label>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <div>
+                                    <label style=" font-size: 16px; font-weight: 400; margin-top: 6px;" id="lblPackageSetupClinicName"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5">
+                                <label style=" font-size: 16px; font-weight: 400; margin-top: 6px;">Specialty</label>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <div>
+                                    <label style=" font-size: 16px; font-weight: 400; margin-top: 6px;" id="lblSpecialty"></label>
+                                    <input type="hidden" id="txtSpeciltyID" />
+                                </div>
+                            </div>
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5">
+                                <label style=" font-size: 16px; font-weight: 400; margin-top: 6px;">Specialty Code</label>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <div>
+                                    <label style=" font-size: 16px; font-weight: 400; margin-top: 6px;" id="lblSpecialtyCode"></label>
+                                </div>
+                            </div>
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5">
+                                <label style=" font-size: 16px; font-weight: 400; margin-top: 6px;">Package Name</label>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <div>
+                                    <label style=" font-size: 16px; font-weight: 400; margin-top: 6px;" id="lblPackageName"></label>
+                                </div>
+                            </div>
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5">
+                                <label style=" font-size: 16px; font-weight: 400;margin-top: 6px;">Package Code</label>
+                                <input type="text" class="form-control" id="txtPackageCode" style="display:none;" autocomplete="off" onkeypress="return GetPackageCodeAutocomplete();" />
+                                <input type="hidden" id="txtPackageCodeID" />
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <div>
+                                    <label style=" font-size: 16px; font-weight: 400;margin-top: 6px;" id="lblPackageCode"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <di v class="row">
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5">
+                                <label style=" font-size: 16px; font-weight: 400;margin-top: 6px;">Procedure</label>
+                                <input type="text" class="form-control" id="txtProcedureName" style="display:none;" autocomplete="off" onkeypress="return GetProcedureAutocomplete();" />
+                                <input type="hidden" id="txtProcedureID" />
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <div>
+                                    <label style=" font-size: 16px; font-weight: 400; margin-top: 6px;" id="lblProcedure"></label>
+                                </div>
+                            </div>
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5">
+                                <label style=" font-size: 16px; font-weight: 400;margin-top: 6px;">Procedure Code</label>
+                                <input type="text" class="form-control" id="txtProcCode" style="display:none;" autocomplete="off" onkeypress="return GetProcedureCodeAutocomplete();" />
+                                <input type="hidden" id="txtProcCodeID" />
+                                <input type="hidden" id="txtCategoryCode" />
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <label style=" font-size: 16px; font-weight: 400; margin-top: 6px;" id="lblProcedureCode"></label>
+                            </div>
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5">
+                                <label style=" font-size: 16px; font-weight: 400;margin-top: 6px;">Group Type</label>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <label style=" font-size: 16px; font-weight: 400; margin-top: 6px;" id="lblGroupType"></label>
+                            </div>
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5">
+                                <label style=" font-size: 16px; font-weight: 400;margin-top: 6px;">Insurance/Compnay</label>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <label style=" font-size: 16px; font-weight: 400; margin-top: 6px;" id="lblGroupName"></label>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="margin-left: 20px;display:none;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Group Type</label><span style="color:red;">*</span>
+                                <div>
+                                    <select class="form-control" id="drpGroupTypeFilter" onchange="OnchageGroupFilter();">
+                                        <option value="0">--Select--</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="margin-left: 20px;display:none;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Insurance/Compnay</label><span style="color:red;">*</span>
+                                <div>
+                                    <input type="text" class="form-control" id="txtSearchGroupMaster" autocomplete="off" onkeyup="return SearchGroupMasterForMapping();" />
+                                    <input type="hidden" id="hidMappingGroupId" />
+                                </div>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="margin-left: 20px;display:none;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Package</label><span style="color:red;">*</span>
+                                <div>
+                                    <input type="text" class="form-control" id="txtPackageName" autocomplete="off" onkeypress="return GetPackageAutocomplete();" />
+                                    <input type="hidden" id="txtPackageID" />
+                                </div>
+                            </div>
+                            <div class="col-xs-0-5 col-sm-0-5 col-md-0-5" style="display:none;">
+                                <img style=" height: 25px; margin-top: 40px;" src="~/images/Add.png" onclick="ShowPackageName();" />
+                            </div>
+
+                            <div style="display:none;" class="col-xs-0-5 col-sm-0-5 col-md-0-5">
+                                <img style=" height: 25px; margin-top: 40px;" src="~/images/Add.png" onclick="ShowPackageCode();" />
+                            </div>
+                            <div class="col-xs-0-5 col-sm-0-5 col-md-0-5" style="display:none;">
+                                <img style=" height: 25px; margin-top: 40px;" src="~/images/Add.png" onclick="ShowProcedureName();" />
+                            </div>
+                            <div class="col-xs-0-5 col-sm-0-5 col-md-0-5" style="display:none;">
+                                <img style=" height: 25px; margin-top: 40px;" src="~/images/Add.png" onclick="ShowProceduerCode();" />
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="margin-left: 20px;display:none;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Reason for Admission</label>
+                                <div>
+                                    <input type="text" class="form-control" id="txtReasonAdmission" autocomplete="off" onkeypress="GetDiseasesAutocomplete();" />
+                                    <input type="hidden" id="txtReasonAdmissionID" />
+                                </div>
+                            </div>
+                            <div class="col-xs-0-5 col-sm-0-5 col-md-0-5" style="display:none;">
+                                <img style=" height: 25px; margin-top: 40px;" src="~/images/Add.png" onclick="ShowReasonAdmission();" />
+                            </div>
+                        </di>
+                        <div class="row">
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Price</label><span style="color:red;">*</span>
+                                <input type="text" class="form-control" id="txtPrice" autocomplete="off" />
+                                <input type="hidden" id="txtFixedPrice" />
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="margin-left: 20px;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Stay Days</label><span style="color:red;">*</span>
+                                <div>
+                                    <input type="text" class="form-control" disabled id="txtStayDays" autocomplete="off" onkeyup="return GetSpecilityAutocomplete();" />
+                                </div>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <div class="col-xs-12 col-sm-12 col-md-12" style="margin-left: 28px;">
+                                    <label style=" font-size: 15px; font-weight: 400; margin-top: 8px;">Excl Drug Package</label>
+                                    <label class="switch" style=" margin-left: 4px; margin-top: 47px;">
+                                        <input type="checkbox" id="chkExclDrugPackage">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="display:none;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Drug Package</label><span style="color:red;">*</span>
+                                <input type="text" class="form-control" id="txtDrugPackage" autocomplete="off" />
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Drug Value</label><span style="color:red;">*</span>
+                                <input type="text" class="form-control" id="txtDrugPackageValue" autocomplete="off" />
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2" style="margin-left: 20px;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Outside Package</label><span style="color:red;">*</span>
+                                <div>
+                                    <select class="form-control" id="ddlOutsidePackage">
+                                        <option value="0">--Select--</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Discount</label>
+                                <input type="text" class="form-control" id="txtDiscount" autocomplete="off" />
+                                <input type="hidden" class="form-control" id="txtCatDiscount" autocomplete="off" />
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <div class="col-xs-12 col-sm-12 col-md-12" style="margin-left: 28px;">
+                                    <label style=" font-size: 15px; font-weight: 400; margin-top: 8px;">InActivate</label>
+                                    <label class="switch" style=" margin-left: 4px; margin-top: 47px;">
+                                        <input type="checkbox" id="chkExclInactivate">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <hr />
+                        <div class="row">
+                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                <div class="form-group">
+                                    <input type="text" class="form-control inputEmr" id="txtServiceName" placeholder="Search Service Name" autocomplete="off" onkeypress="SearchPreferredName();" />
+                                    <input type="hidden" id="txtServiceId" />
+                                </div>
+                            </div>
+                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                <div class="form-group">
+                                    <input type="text" class="form-control inputEmr" id="txtBedCategory" placeholder="Search Bed Category" autocomplete="off" onkeypress="GetBedCategoryAutocomplete();" />
+                                    <input type="hidden" id="txtBedCateId" />
+                                    <input type="hidden" id="txtBedCateRate" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-xs-12 col-sm-12 col-md-12">
+                                <table class="table table-bordered table-striped" id="tblIPPackageMaster">
+                                    <thead>
+                                        <tr>
+                                            <th>Serivce Name</th>
+                                            <th>IPRate</th>
+                                            <th>QTY</th>
+                                            <th>UOM</th>
+                                            <th>Disc %</th>
+                                            <th>Disc % QTY Value</th>
+                                            <th>Change Qty</th>
+                                            <th style="text-align:right">Package Rate</th>
+                                            <th>Delete</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                    <tfoot></tfoot>
+                                </table>
+                                <input type="hidden" id="txtSeqId" />
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-xs-6 col-sm-6 col-md-6" style="margin-top: 37px;">
+                                <button class="btn btn-primary" id="btnAddNew" onclick="SavePackageMaster(false);">Save</button>
+                                <button class="btn btn-primary" id="btnSaveAndVerfiy" onclick="SavePackageMaster(true);">Save & Activate</button>
+                                <button class="btn btn-primary" id="btnSaveEdit" onclick="SavePackageMaster(false);">Edit</button>
+                                <button class="btn btn-primary" id="btnCancel" onclick="Cancel();">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="modal-ReasonAdmission">
+        <div class="modal-dialog ">
+            <div class="modal-content">
+                <div class="modal-header" style="height: 50px;">
+                    <h4 class="modal-title">Reason for Admission</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body ">
+                    <div class="row">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <input type="text" class="form-control" autocomplete="off" placeholder="Reason for Admission" id="txtAddReasonName" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer justify-content-between">
+                    <button class="btn btn-primary" onclick="SaveReasonforAdmission();">Save</button>
+                </div>
+
+            </div>
+            <!-- /.modal-content -->
+        </div>
+        <!-- /.modal-dialog -->
+    </div>
+    <div class="modal fade" id="modal-PackageCode">
+        <div class="modal-dialog ">
+            <div class="modal-content">
+                <div class="modal-header" style="height: 50px;">
+                    <h4 class="modal-title">Package Code</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body ">
+                    <div class="row">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <input type="text" class="form-control" autocomplete="off" placeholder="Enter Package Code" id="txtAddPackageCode" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer justify-content-between">
+                    <button class="btn btn-primary" onclick="SavePackageCode();">Save</button>
+                </div>
+
+            </div>
+            <!-- /.modal-content -->
+        </div>
+        <!-- /.modal-dialog -->
+    </div>
+    <div class="modal fade" id="modal-PackageName">
+        <div class="modal-dialog ">
+            <div class="modal-content">
+                <div class="modal-header" style="height: 50px;">
+                    <h4 class="modal-title">Package Name</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body ">
+                    <div class="row">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <input type="text" class="form-control" autocomplete="off" placeholder="Enter Package Name" id="txtAddPackageName" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer justify-content-between">
+                    <button class="btn btn-primary" onclick="SavePackageName();">Save</button>
+                </div>
+
+            </div>
+            <!-- /.modal-content -->
+        </div>
+        <!-- /.modal-dialog -->
+    </div>
+    <div class="modal fade" id="modal-ProcedureName">
+        <div class="modal-dialog ">
+            <div class="modal-content">
+                <div class="modal-header" style="height: 50px;">
+                    <h4 class="modal-title">Procedure Name</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body ">
+                    <div class="row">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <input type="text" class="form-control" autocomplete="off" placeholder="Enter Procedure Name" id="txtAddProcedureName" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer justify-content-between">
+                    <button class="btn btn-primary" onclick="SaveProcedureName();">Save</button>
+                </div>
+
+            </div>
+            <!-- /.modal-content -->
+        </div>
+        <!-- /.modal-dialog -->
+    </div>
+    <div class="modal fade" id="modal-ProceduerCode">
+        <div class="modal-dialog ">
+            <div class="modal-content">
+                <div class="modal-header" style="height: 50px;">
+                    <h4 class="modal-title">Procedure Code</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body ">
+                    <div class="row">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <input type="text" class="form-control" autocomplete="off" placeholder="Enter Procedure Code" id="txtAddProcedureCode" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer justify-content-between">
+                    <button class="btn btn-primary" onclick="SaveProcedureCode();">Save</button>
+                </div>
+
+            </div>
+            <!-- /.modal-content -->
+        </div>
+        <!-- /.modal-dialog -->
+    </div>
+    <div class="modal fade" id="modal-WarningNoIPRate">
+        <div class="modal-dialog  ">
+            <div class="modal-content">
+                <div class="modal-header" style="height: 50px;">
+                    <h4 class="modal-title">Warning</h4>
+                </div>
+                <div class="modal-body ">
+                    <div class="row">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <p>IP Rate For This Test Have Not Been Mapped. Please Update The Rate In Service Settings.</p>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="row">
+                            <div class="col-xs-12 col-sm-12 col-md-12">
+                                <button type="button" class="btn btn-primary" data-dismiss="modal">OK</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

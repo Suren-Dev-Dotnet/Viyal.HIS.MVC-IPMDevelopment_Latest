@@ -1,0 +1,223 @@
+﻿
+@{
+    ViewData["Title"] = "PickListImageUpload";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style type="text/css">
+    *{
+        font-family: "Inter", sans-serif;
+    }
+        #loading {
+            display: none;
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.8);
+            z-index: 1000;
+        }
+
+        #loading1 {
+            display: none;
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.8);
+            z-index: 1000;
+        }
+
+        #loadingcontent {
+            display: table;
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #loadingspinner {
+            display: table-cell;
+            vertical-align: middle;
+            width: 100%;
+            text-align: center;
+            font-size: larger;
+            padding-top: 80px;
+        }
+
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB;
+        color: white;
+    }
+
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+        cursor: pointer;
+    }
+
+    .input {
+        font-family: "Inter", sans-serif;
+        border-radius: 8px;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .input:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+        .icon{
+            height:32px;
+            width:32px;
+        }
+
+    .table-wrap {
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    </style>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        GetAllEmrPatinetByHospoital();
+        /* display_ct();*/
+    });
+    function GetAllEmrPatinetByHospoital() {
+        $.ajax({
+            url: "/Patient/GetAllEmrLabPatinetByHospoital",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: OnSuccessPatientList,
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function GetAllEmrPatinetBySearch() {
+        var arg = $("#txtAdPatientSearch").val();
+        $.ajax({
+            url: "/Patient/GetAllEmrPatinetBySearch/?SearchTerm=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: OnSuccessPatientList
+        });
+
+    }
+    function OnSuccessPatientList(response) {
+        var html = "";
+        html += "<table class='table   dataTable table-reflow'>";
+        html += "<thead><tr><th>S.No</th><th>UHID</th><th>Name</th><th>Gender</th>";
+        html += "<th>Mobile</th><th style='display:none;'>Relation Name</th><th style='display:none;'>Address</th><th>City</th>";
+        html += "<th>Doctor</th></tr></thead><tbody>";
+        if (response.length > 0) {
+
+            for (PCount = 0; PCount < response.length; PCount++) {
+                if (response[PCount].FirstName == null) {
+                    response[PCount].FirstName = ""
+                }
+                if (response[PCount].SecondName == null) {
+                    response[PCount].SecondName = ""
+                }
+                if (response[PCount].Gender == null) {
+                    response[PCount].Gender = ""
+                }
+                if (response[PCount].CityName == null) {
+                    response[PCount].CityName = ""
+                }
+                if (response[PCount].DoctorName == null) {
+                    response[PCount].DoctorName = ""
+                }
+                var GenderImageUrl = '';
+                if (response[PCount].Gender == 'Male')
+                    GenderImageUrl = "/images/MALE.png";
+                else if (response[PCount].Gender == 'Female')
+                    GenderImageUrl = "/images/FEMALE.png";
+                else if (response[PCount].Gender == 'Transgender')
+                    GenderImageUrl = "/images/OTHERS.png";
+                html += "<tr style='cursor:pointer;' onclick='onrowselect(this);'><td style='display:none;'>" + response[PCount].PatSeqID + "</td>";
+                html += "<td>" + response[PCount].RowNumber + "</td>";
+                html += "<td>" + response[PCount].PatientID + "</td>";
+                html += "<td>" + response[PCount].FirstName + " " + response[PCount].SecondName + "</td>";             
+                html += "<td  Data-Gender='" + response[PCount].Gender + "'> <img src='" + GenderImageUrl + "' alt = 'Gender Image' class='icon' title='" + response[PCount].Gender + "' > </td>";
+                html += "<td>" + response[PCount].MobileNumber + "</td>";
+                html += "<td style='display:none;'>" + response[PCount].RelationName + "</td>";
+                html += "<td style='display:none;'>" + response[PCount].PatientAddress + "</td>";
+                html += "<td>" + response[PCount].CityName + "</td>";
+                html += "<td>" + response[PCount].DoctorName + "</td>";
+                html += "</tr>";
+            }
+            html += "</tbody></table>";
+        }
+        $("#PatientListDiv").html(html);
+    }
+    function onrowselect(SelectedRow) {
+        var genderCell = SelectedRow.cells[4];
+        var Gender = genderCell ? genderCell.getAttribute('Data-Gender') : null;
+        var patientid = SelectedRow.cells[2].innerHTML;
+        sessionStorage.setItem("PatientID", patientid);
+        sessionStorage.setItem("PatientName", SelectedRow.cells[3].innerHTML);
+        sessionStorage.setItem("Gender", Gender);
+        sessionStorage.setItem("MobileNumber", SelectedRow.cells[5].innerHTML);
+         var url = '@Url.Action("ImageUpload", "PickListImageUpload")';
+        window.location.href = url;
+        win.focus();
+    }
+</script>
+
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="fullwidth" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">                  
+                <div class="card">
+                    <div class="card-header registration">
+                        <h3 class="card-title">Patient List</h3>
+                        <img src="~/images/ShutdownWhite.png" class="shutdown" onclick="GotoLogin();" />
+                    </div>
+                    <div class="card-body">
+                        <div>                           
+                                <div class="form-group">
+                                    <input type="text" id="txtAdPatientSearch" class="form-control col-3" placeholder="Search" onkeyup="GetAllEmrPatinetBySearch();" />
+                                </div>                            
+                        </div>
+                        <div class="table table-responsive table-hover table-wrap">
+                            <div id="PatientListDiv">
+                            </div>
+                        </div>
+                    </div>
+                </div>                 
+    </div>
+</div>

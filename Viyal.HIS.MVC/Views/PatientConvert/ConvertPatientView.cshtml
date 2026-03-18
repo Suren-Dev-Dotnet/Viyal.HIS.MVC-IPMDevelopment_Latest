@@ -1,0 +1,671 @@
+﻿@{
+    ViewData["Title"] = "Convert Patient";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB;
+        color: white;
+    }
+    input {
+        font-family: "Inter", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        input:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    .nav-link.active {
+        color: #498dcb !important;
+    }
+    .hoverEffect {
+        -webkit-transition: color 2s;
+        transition: color .3s ease-in-out, box-shadow .3s ease-in-out;
+        color: #787979;
+        box-shadow: inset 0 0 0 0 #498dcb;
+    }
+        .hoverEffect:hover {
+            color: white !important;
+            box-shadow: inset 100px 100px 0 0 #498dcb;
+        }
+    table {
+        width: 100%;
+    }
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+    }
+    .icon {
+        height: 32px;
+        width: 32px;
+    }
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+</style>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+       GetAllPatientBySearch();
+       //GetAllCompanyPatientBySearch();
+    });
+</script>
+<script>
+    function onlyNumberKey(evt) {
+        var ASCIICode = (evt.which) ? evt.which : evt.keyCode
+        if (ASCIICode > 31 && (ASCIICode < 48 || ASCIICode > 57))
+            return false;
+        return true;
+    }
+    function isNumberAndDecimal(el, evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        var number = el.value.split('.');
+        if (charCode != 46 && charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32)) {
+            return false;
+        }
+        if (number.length > 1 && charCode == 46) {
+            return false;
+        }
+        return true;
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+</script>
+<script>
+    function GetAllAdmitPatient() {
+        try {
+            $.ajax({
+                url: rootUrl + "/api/BedmanagementApi/GetAllBedManagementPatients",
+                type: "GET",
+                dataType: "json",
+                success: function (response) {
+                    var html = "";
+                    var Sno = 0;
+                    $("#tblAdmitPatientList tbody").empty();
+                    if (response.length > 0) {
+                        for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                            Sno = PCHeader + 1;
+                            var HIS_PatientID = response[PCHeader].HIS_PatientID;
+                            var Name = response[PCHeader].Name;
+                            var PatientName = response[PCHeader].PatientName;
+                            var RelationName = response[PCHeader].RelationName;
+                            var AdmitDate = response[PCHeader].AdmitDate;
+                            var DoctorName = response[PCHeader].DoctorName;
+                            var HIS_Pat_AdmissionID = response[PCHeader].HIS_Pat_AdmissionID;
+                            var Gender = response[PCHeader].Gender;
+                            var MobileNumber = response[PCHeader].MobileNumber;
+                            var His_Clinicaldischarge = response[PCHeader].His_Clinicaldischarge;
+                            var His_Clinicaldischargedttm = response[PCHeader].His_Clinicaldischargedttm;
+                            var His_PhysicalDischarge = response[PCHeader].His_PhysicalDischarge;
+                            var His_PhysicalDischargedttm = response[PCHeader].His_PhysicalDischargedttm;
+                            var HIS_M_BEDCONCATALL = response[PCHeader].HIS_M_BEDCONCATALL;
+                            if (His_Clinicaldischarge == true)
+                                html += "<tr  onclick='SelectedIPDischarge(this)'>";
+                            else
+                                html += "<tr  onclick='SelectedConvert(this)'>";
+                            html += "<td>" + Sno + "</td>";//0
+                            html += "<td>" + HIS_Pat_AdmissionID + "</td>";//1
+                            html += "<td>" + HIS_PatientID + "</td>";//2
+                            html += "<td>" + HIS_M_BEDCONCATALL + "</td>";//3
+                            html += "<td>" + PatientName + "</td>";//4
+                            html += "<td>" + RelationName + "</td>";//5
+                            html += "<td>" + AdmitDate + "</td>";//6
+                            html += "<td>" + DoctorName + "</td>";//7
+                            html += "<td style='display:none;'>" + Gender + "</td>";//8
+                            html += "<td style='display:none;'>" + MobileNumber + "</td>";//9
+                            if (His_Clinicaldischarge == false)
+                                html += "<td></td>";
+                            else
+                                html += "<td>Clinically Discharged</td>";//11
+                            html += "</tr>";
+                        }
+                        $("#tblAdmitPatientList tbody").append(html);
+                    }
+                }
+            });
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function GetAllPatientBySearch() {
+        try {
+            var arg = $("#txtPatientsSearch").val();
+            $.ajax({
+                url: "/api/IPAdmissionApi/GetNonCompanyPatient/?SearchTerm=" + arg + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: OnSuccessPatientList
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function GetAllCompanyPatientBySearch() {
+        try {
+            var arg = $("#txtComapnyPat").val();
+            $.ajax({
+                url: "/api/IPAdmissionApi/GetCompanyPatinetByHospital/?Search=" + arg + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: false,
+                success: GetCompanyPatinetByHospitals
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function OnSuccessPatientList(response) {
+        try {
+            var html = "";
+            html += "<table class='table dataTable'>";
+            html += "<thead><tr><th>S.No</th><th>UHID</th><th>Name</th><th>Admit ID</th>";
+            html += "<th>Admit Date</th><th>Bed</th><th>Admit Doctor</th><th>Status</th><th>Company Convert</th><th>Insurance Convert</th>";
+            html += "</tr></thead><tbody>";
+            if (response.length > 0) {
+                for (PCount = 0; PCount < response.length; PCount++) {
+                    html += "<tr>";
+                    html += "<td style='display:none;'>" + response[PCount].PatSeqID + "</td>";//0
+                    html += "<td>" + response[PCount].SNO + "</td>";//1
+                    html += "<td>" + response[PCount].HIS_PatientID + "</td>";//2
+                    html += "<td>" + response[PCount].PATIENT_NAME + "</td>";//3
+                    html += "<td style='display:none;'>" + response[PCount].HIS_Pat_AdmissionID + "</td>";//4
+                    html += "<td>" + response[PCount].AdmissionID + "</td>";//5
+                    html += "<td>" + response[PCount].HIS_AdmitDtTime + "</td>";//6
+                    html += "<td>" + response[PCount].HIS_M_BEDCONCATALL + "</td>";//7
+                    html += "<td>" + response[PCount].DoctorName + "</td>";//8
+                    html += "<td style='display:none;'>" + response[PCount].PatientMobileNo + "</td>";//9
+                    if (response[PCount].His_PhysicalDischarge == true)
+                        html += "<td>Physically Discharged</td>";//10
+                    else if (response[PCount].His_Clinicaldischarge == true)
+                        html += "<td>Clinically Discharged</td>";//10
+                    else
+                        html += "<td></td>";//10
+                    html += "<td><input type='button'  class='btn btn-outline-primary' value='Company' onclick='CompanyConvertClick(this);'/></td>";//11
+                    html += "<td><input type='button' class='btn btn-outline-primary' value='Insurance' onclick='InsuranceConvertClick(this);'/></td>";//12
+                    html += "</tr>";
+                }
+                html += "</tbody></table>";
+            }
+            $("#ConvertPatientListDiv").html(html);
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function CompanyConvertClick(SelectedRow) {
+        try {
+            var row = SelectedRow.parentNode.parentNode;
+            sessionStorage.setItem("PatientID", row.cells[2].innerHTML);
+            sessionStorage.setItem("PatientName", row.cells[3].innerHTML);
+            sessionStorage.setItem("AdmissionID", row.cells[4].innerHTML);
+            sessionStorage.setItem("AdmissionIDText", row.cells[5].innerHTML);
+            sessionStorage.setItem("AdmitDate", row.cells[6].innerHTML);
+            sessionStorage.setItem("MobileNo", row.cells[9].innerHTML);
+            openConvertPatient();
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function openConvertPatient() {
+        var url = '@Url.Action("ConvertToCompany", "PatientConvert")';
+        window.location.href = url;
+        win.focus();
+    }
+    function InsuranceConvertClick(SelectedRow) {
+        try {
+            var row = SelectedRow.parentNode.parentNode;
+            sessionStorage.setItem("PatientID", row.cells[2].innerHTML);
+            sessionStorage.setItem("PatientName", row.cells[3].innerHTML);
+            sessionStorage.setItem("AdmissionID", row.cells[4].innerHTML);
+            sessionStorage.setItem("AdmissionIDText", row.cells[5].innerHTML);
+            sessionStorage.setItem("AdmitDate", row.cells[6].innerHTML);
+            sessionStorage.setItem("MobileNo", row.cells[9].innerHTML);
+            openConvertToInsurancePatient();
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function openConvertToInsurancePatient() {
+        var url = '@Url.Action("ConvertToInsurance", "PatientConvert")';
+        window.location.href = url;
+        win.focus();
+    }
+    function GetCompanyPatinetByHospitals(response) {
+        var html = "";
+        html += "<table class='table dataTable'>";
+        html += "<thead><tr><th>S.No</th><th>UHID</th><th>Name</th><th>Gender</th>";
+        html += "<th>Company</th><th>Staff Code</th><th>Department</th><th>Change Company</th><th>Direct Patient</th>";
+        html += "</tr></thead><tbody>";
+        if (response.length > 0) {
+            for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                Sno = PCHeader + 1;
+                var PatSeqID = response[PCHeader].PatSeqID;
+                var PatientID = response[PCHeader].PatientID;
+                var PatientName = response[PCHeader].PatientName;
+                var Gender = response[PCHeader].Gender;
+                var GroupName = response[PCHeader].GroupName;
+                var StaffID = response[PCHeader].StaffID;
+                var StaffDepartment = response[PCHeader].StaffDepartment;
+                var GroupId = response[PCHeader].GroupId;
+                var GenderImageUrl = '';
+                if (Gender == 'Male')
+                    GenderImageUrl = "/images/MALE.png";
+                else if (Gender == 'Female')
+                    GenderImageUrl = "/images/FEMALE.png";
+                else if (Gender == 'Transgender')
+                    GenderImageUrl = "/images/OTHERS.png";
+                html += "<tr>";
+                html += "<td style='display:none;'>" + PatSeqID + "</td>";//8
+                html += "<td>" + Sno + "</td>";//0
+                html += "<td>" + PatientID + "</td>";//1
+                html += "<td>" + PatientName + "</td>";//2
+                html += "<td style='display:none;'>" + Gender + "</td>";//3
+                html += "<td> <img src='" + GenderImageUrl + "' alt = 'Gender Image' class='icon' title='" + Gender + "' /> </td>";
+                html += "<td>" + GroupName + "</td>";//4
+                html += "<td>" + StaffID + "</td>";//5
+                html += "<td>" + StaffDepartment + "</td>";//6
+                html += "<td><input type='button'  class='btn btn-outline-primary' value='Change Company'  onclick='OpenChangeCompany(this);'/></td>";//10
+                html += "<td><input type='button'  class='btn btn-outline-primary' value='Direct Patient' onclick='OpenDirectCompany(this);'/></td>";//10
+                html += "<td style='display:none;'>" + GroupId + "</td>";//8
+                html += "</tr>";
+            }
+            html += "</tbody></table>";
+            //$("#tblCompanyPatient").html(html);
+        } $("#tblCompanyPatient").html(html);
+    }
+    function OpenChangeCompany(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var PatinetID = row.cells[2].innerHTML;
+        var arg = PatinetID;
+        $.ajax({
+            url: "/api/IPAdmissionApi/GetCompanyPatByPatientID/?PatientID=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                $("#tblChangeCompany tbody").empty();
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var PatSeqID = response[PCHeader].PatSeqID;
+                        var PatientID = response[PCHeader].PatientID;
+                        var PatientName = response[PCHeader].PatientName;
+                        var Gender = response[PCHeader].Gender;
+                        var GroupName = response[PCHeader].GroupName;
+                        var StaffID = response[PCHeader].StaffID;
+                        var StaffDepartment = response[PCHeader].StaffDepartment;
+                        var GroupId = response[PCHeader].GroupId;
+                        var VisitDate = response[PCHeader].VisitDate;
+                        var PatType = response[PCHeader].PatType;
+                        var VisitID = response[PCHeader].VisitID;
+                        var AdmitID = response[PCHeader].AdmitID;
+                        html += "<tr >";
+                        html += "<td style='display:none;'>" + PatSeqID + "</td>";//0
+                        html += "<td>" + Sno + "</td>";//1
+                        html += "<td>" + PatientID + "</td>";//2
+                        html += "<td>" + PatientName + "</td>";//3
+                        html += "<td>" + PatType + "</td>";//4
+                        html += "<td>" + VisitDate + "</td>";//5
+                        html += "<td>" + GroupName + "</td>";//6
+                        html += "<td><input id='txtSearchCompany' autocomplete='off' onkeyup='SearchGroupMasterForMapping(this);'  class='form-control  name' type=\"Text\"></td>";//7
+                        html += "<td><input id='txtSearchCompany' autocomplete='off' class='form-control' type=\"Text\"></td>";//8
+                        html += "<td><input id='txtSearchCompany' autocomplete='off' class='form-control'  type=\"Text\"></td>";//9
+                        html += "<td style='display:none;'>" + GroupId + "</td>";//10
+                        html += "<td style='display:none;'>" + VisitID + "</td>";//11
+                        html += "<td style='display:none;'>" + AdmitID + "</td>";//12
+                        html += "<td><button type='button' class='btn btn-outline-primary' onclick='return SaveChangeCompnay(this)'>Save</button> ";//13
+                        html += "<td style='display:none;'>0</td>";//14
+                        html += "</tr>";
+                    }
+                    $("#tblChangeCompany tbody").append(html);
+                    $("#ModalAdd").dialog(
+                        {
+                            title: "Change Company",
+                            width: 1240,
+                            height: 324,
+                            show: {
+                                effect: "fade"
+                            },
+                            modal: true,
+                            position: { my: "center top", at: "center top", of: window },
+                            // buttons: {
+                            //     "Cancel": function () {
+                            //         $("#ModalAdd").dialog("close");
+                            //     }
+                            // }
+                        });
+                }
+            }
+        });
+    }
+    function SearchGroupMasterForMapping(SelectedRow) {
+        var GroupTypeId = 1;
+        var row = SelectedRow.parentNode.parentNode;
+        var ParentId = row.cells[7].getElementsByTagName("input")[0].id;
+        try {
+            $(".name").autocomplete({
+                source: function (request, response) {
+                    $.ajax({
+                        url: rootUrl + "/api/GroupApi/GetAllGroupMasterBySearch",
+                        type: "GET",
+                        data: {
+                            Search: request.term,
+                            GroupTypeId: GroupTypeId
+                        },
+                        dataType: "json",
+                        success: function (data) {
+                            response($.map(data, function (el) {
+                                return {
+                                    label: el.GroupName,
+                                    value: el.GroupId
+                                };
+                            }));
+                        }
+                    });
+                },
+                focus: function (event, ui) {
+                    event.preventDefault();
+                },
+                select: function (event, ui) {
+                    row.cells[7].getElementsByTagName("input")[0].value = ui.item.label;
+                    row.cells[14].innerHTML = ui.item.value;
+                    return false;
+                },
+                minLength: 0
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+    function SaveChangeCompnay(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var VisitID = row.cells[11].innerHTML;
+        var GroupId = parseInt(row.cells[14].innerHTML);
+        var PatType = row.cells[4].innerHTML;
+        var GroupName = row.cells[7].getElementsByTagName("input")[0].value;
+        var StaffID = row.cells[8].getElementsByTagName("input")[0].value;
+        var StaffDepartment = row.cells[9].getElementsByTagName("input")[0].value;
+        var AdmitID = parseInt(row.cells[12].innerHTML);
+        if (GroupId > 0) {
+            var ObjectDetails = new Object();
+            ObjectDetails.VisitID = VisitID;
+            ObjectDetails.GroupId = GroupId;
+            ObjectDetails.PatType = PatType;
+            ObjectDetails.GroupName = GroupName;
+            ObjectDetails.StaffID = StaffID;
+            ObjectDetails.StaffDepartment = StaffDepartment;
+            ObjectDetails.AdmitID = AdmitID;
+            ObjectDetails.PatientTypeID = 2;
+            $.ajax({
+                url: rootUrl + "/api/IPAdmissionApi/ChangeCompany",
+                type: 'post',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(ObjectDetails),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    alert(response);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        else {
+            alert("Please Enter Change Company");
+        }
+    }
+    function OpenDirectCompany(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var PatinetID = row.cells[2].innerHTML;
+        var arg = PatinetID;
+        $.ajax({
+            url: "/api/IPAdmissionApi/GetCompanyPatByPatientID/?PatientID=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                $("#tblDirectCompany tbody").empty();
+                if (response.length > 0) {
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var PatSeqID = response[PCHeader].PatSeqID;
+                        var PatientID = response[PCHeader].PatientID;
+                        var PatientName = response[PCHeader].PatientName;
+                        var Gender = response[PCHeader].Gender;
+                        var GroupName = response[PCHeader].GroupName;
+                        var StaffID = response[PCHeader].StaffID;
+                        var StaffDepartment = response[PCHeader].StaffDepartment;
+                        var GroupId = response[PCHeader].GroupId;
+                        var VisitDate = response[PCHeader].VisitDate;
+                        var PatType = response[PCHeader].PatType;
+                        var VisitID = response[PCHeader].VisitID;
+                        var AdmitID = response[PCHeader].AdmitID;
+                        var AdmissionID = response[PCHeader].AdmissionID;
+                        html += "<tr>";
+                        html += "<td style='display:none;'>" + PatSeqID + "</td>";//0
+                        html += "<td>" + Sno + "</td>";//1
+                        html += "<td>" + PatientID + "</td>";//2
+                        html += "<td>" + PatientName + "</td>";//3
+                        html += "<td>" + PatType + "</td>";//4
+                        html += "<td>" + VisitDate + "</td>";//5
+                        html += "<td>" + GroupName + "</td>";//6
+                        html += "<td>" + AdmissionID + "</td>";//7
+                        html += "<td style='display:none;'>" + GroupId + "</td>";//8
+                        html += "<td style='display:none;'>" + VisitID + "</td>";//9
+                        html += "<td><button type='button' class='btn btn-outline-primary' onclick='return SaveDirectPatient(this);'>Save</button> ";//10
+                        html += "<td style='display:none;'>" + AdmitID + "</td>";//11
+                        html += "</tr>";
+                    }
+                    $("#tblDirectCompany tbody").append(html);
+                    $("#ModalAddDirectPat").dialog(
+                        {
+                            title: "Change Company",
+                            width: 1240,
+                            height: 324,
+                            modal: true,
+                            show: {
+                                effect: "fade",
+                            },
+                            position: { my: "center top", at: "center top", of: window },
+                            // buttons: {
+                            //     "Cancel": function () {
+                            //         $("#ModalAddDirectPat").dialog("close");
+                            //     }
+                            // }
+                        });
+                }
+            }
+        });
+    }
+    function SaveDirectPatient(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var VisitID = row.cells[9].innerHTML;
+        var GroupId = parseInt(row.cells[8].innerHTML);
+        var PatType = row.cells[4].innerHTML;
+        var GroupName = "";
+        var StaffID = "";
+        var StaffDepartment = "";
+        var AdmitID = parseInt(row.cells[11].innerHTML);
+        var ObjectDetails = new Object();
+        ObjectDetails.VisitID = VisitID;
+        ObjectDetails.GroupId = 0;
+        ObjectDetails.PatType = PatType;
+        ObjectDetails.GroupName = "";
+        ObjectDetails.StaffID = "";
+        ObjectDetails.StaffDepartment = "";
+        ObjectDetails.AdmitID = AdmitID;
+        ObjectDetails.PatientTypeID = 1;
+        $.ajax({
+            url: rootUrl + "/api/IPAdmissionApi/DirectPatient",
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(ObjectDetails),
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                alert(response);
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+</script>
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="fullwidth" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header registration">
+                <h3 class="card-title">Patient Convert</h3>
+                <img src="~/images/ShutdownWhite.png" class="shutdown" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <ul class="nav nav-underline nav-tabs" id="custom-tabs-one-tab" role="tablist">
+                    <li class="nav-item" id="ReferralDue">
+                        <a class="nav-link active aLink hoverEffect" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabCompanyPatient" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Convert To Company Patient</a>
+                    </li>
+                    <li class="nav-item" id="liSavedInvoice" >
+                        <a class="nav-link aLink hoverEffect" id="custom-tabs-one-home-tab" onclick="GetAllCompanyPatientBySearch();" data-toggle="pill" href="#tabDirectPatient" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Convert To Direct Patient</a>
+                    </li>
+                </ul>
+                <br />
+                <div class="tab-content shadow-lg p-3 mb-4 bg-body rounded">
+                    <div class="tab-pane fade show active" id="tabCompanyPatient">
+                        <div class="d-flex form-group col-3">
+                            <input type="text" id="txtPatientsSearch" class="form-control" placeholder="Search" onkeyup="GetAllPatientBySearch();" />
+                            @* <button type="button" class="btn btn-outline-primary" placeholder="Search">Search</button> *@
+                        </div>
+                        <div class="table-responsive table-wrap ">
+                            <div id="ConvertPatientListDiv">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="tabDirectPatient">
+                        <div class="form-group col-3">
+                            <input type="text" id="txtComapnyPat" class="form-control" placeholder="Search" onkeyup="GetAllCompanyPatientBySearch();" />
+                            @* <button type="button" class="btn btn-outline-primary" placeholder="Search" onclick="GetAllCompanyPatientBySearch();">Search</button> *@
+
+                        </div>
+                        <div class=" table-responsive table-wrap">
+                            <div id="tblCompanyPatient">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="ModalAdd" style="display: none;">
+    <table id="tblChangeCompany" class="table table-wrap">
+        <thead>
+            <tr>
+                <th>S.No</th>
+                <th>UHID</th>
+                <th>Name</th>
+                <th>Patient Type</th>
+                <th>Date</th>
+                <th>Current Company</th>
+                <th>Change Company</th>
+                <th>Staff Code</th>
+                <th>Department</th>
+                <th>Save</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+<div id="ModalAddDirectPat" style="display: none;">
+    <table id="tblDirectCompany" class="table table-wrap">
+        <thead>
+            <tr>
+                <th>S.No</th>
+                <th>UHID</th>
+                <th>Name</th>
+                <th>Patient Type</th>
+                <th>Date</th>
+                <th>Current Company</th>
+                <th>Admit ID</th>
+                <th>Save</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>

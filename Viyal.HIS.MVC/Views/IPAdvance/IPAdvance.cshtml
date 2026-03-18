@@ -1,0 +1,245 @@
+﻿@{
+    ViewData["Title"] = "IP Advance";
+}
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    .table thead th {
+      
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+        cursor: pointer;
+    }
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB;
+        color: white;
+    }
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+    input {
+        font-family: "Inter", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        input:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    .icon {
+        height: 32px;
+        width: 32px;
+    }
+    .purple {
+        color: rebeccapurple;
+    }
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+</style>
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+</script>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        GetAllAdvancePatinetBySearch();
+    });
+    function GetAllAdvancePatinetBySearch() {
+        try {
+            var arg = $("#txtAdvancePatientSearch").val();
+            $.ajax({
+                url: "/Patient/GetAllAdvancePatinetBySearch/?SearchTerm=" + arg + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: OnSuccessAdvancePatientList
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function OnSuccessAdvancePatientList(response) {
+        try {
+            var html = "";
+            html += "<table class='table table-hover dataTable table-reflow '>";
+            html += "<thead><tr><th>S.No</th><th>UHID</th><th>Name</th><th>Relation</th><th>Admit ID</th>";
+            html += "<th>Admit Date</th><th>Bed</th><th>Admit Doctor</th><th>Advance Amount</th><th>Bed Amount</th>";
+            html += "<th>Service Amt</th><th>Balance Amount</th><th>Type</th>";
+            html += "</tr></thead><tbody>";
+            if (response.length > 0) {
+                for (PCount = 0; PCount < response.length; PCount++) {
+                    html += "<tr  onclick='SelectedAdvanceEntry(this);'>";
+                    html += "<td style='display:none;'>" + response[PCount].HIS_Pat_AdmissionID + "</td>";//0
+                    html += "<td>" + response[PCount].SNO + "</td>";//1
+                    html += "<td>" + response[PCount].HIS_PatientID + "</td>";//2
+                    html += "<td>" + response[PCount].PATIENT_NAME + "</td>";//3
+                    html += "<td>" + response[PCount].RELATION_NAME + "</td>";//4
+                    html += "<td>" + response[PCount].AdmissionID + "</td>";//5
+                    html += "<td>" + response[PCount].HIS_AdmitDtTime + "</td>";//6
+                    html += "<td>" + response[PCount].HIS_M_BEDCONCATALL + "</td>";//7
+                    html += "<td>" + response[PCount].DoctorName + "</td>";//8
+                    html += "<td >" + response[PCount].Advance + "</td>";//9
+                    html += "<td >" + response[PCount].BedAmt + "</td>";//10
+                    html += "<td >" + response[PCount].Billed + "</td>";//11
+                    var Balance = response[PCount].Balance;
+                    if (Balance >= 0) {
+                        html += "<td >" + Balance + "</td>";//12
+                    }
+                    else {
+                        Balance = Balance * (-1);
+                        html += "<td style='color:red;'>" + Balance + "</td>";//12
+                    }
+                    html += "<td style='display:none;'>" + response[PCount].PatientMobileNo + "</td>";//13
+                    html += "<td style='display:none;'>" + response[PCount].HIS_IsCompany + "</td>";//14
+                    html += "<td style='display:none;'>" + response[PCount].GroupName + "</td>";//15
+                    if (response[PCount].HIS_Insuranceactive == 1) {
+                        html += "<td ><img src='/images/INSURANCE132.png' class='icon' title='Insurance'></td>";//16
+                    }
+                    else if (response[PCount].HIS_IsCompany == 1) {
+                        html += "<td ><img src='/images/COMPANY32.png' class='icon' title='Company'></td>";//16
+                    }
+                    else {
+                        html += "<td ><img src='/images/SELF32(1).png' class='icon' title='Self'></td>";//16
+                    }
+                    html += "</tr>";
+                }
+                html += "</tbody></table>";
+            }
+            $("#AdvancePatientListDiv").html(html);
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+    function SelectedAdvanceEntry(SelectedRow) {
+        sessionStorage.setItem("PatientID", SelectedRow.cells[2].innerHTML);
+        sessionStorage.setItem("PatientName", SelectedRow.cells[3].innerHTML);
+        sessionStorage.setItem("AdmissionID", SelectedRow.cells[0].innerHTML);
+        sessionStorage.setItem("AdmitDate", SelectedRow.cells[6].innerHTML);
+        sessionStorage.setItem("MobileNo", SelectedRow.cells[13].innerHTML);
+        sessionStorage.setItem("GroupName", SelectedRow.cells[15].innerHTML);
+        sessionStorage.setItem("NewAdmitId", SelectedRow.cells[5].innerHTML);
+        openAdvanceEntry();
+    }
+    function openAdvanceEntry() {
+        var url = '@Url.Action("IPAdvanceEntry", "IPAdvance")';
+        window.location.href = url;
+        win.focus();
+    }
+</script>
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="fullwidth" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header registration">
+                <h3 class="card-title">IP Advance</h3>
+                <img src="~/images/ShutdownWhite.png" class="shutdown" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <div class="row shadow-lg p-3 mb-3 bg-white rounded">
+                    <div class="form-group">
+                        <input type="text" id="txtAdvancePatientSearch" class="form-control" placeholder="Search"
+                               onkeyup="GetAllAdvancePatinetBySearch();" />
+                    </div>
+                    <div class="table table-responsive table-wrap">
+                        <div id="AdvancePatientListDiv">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

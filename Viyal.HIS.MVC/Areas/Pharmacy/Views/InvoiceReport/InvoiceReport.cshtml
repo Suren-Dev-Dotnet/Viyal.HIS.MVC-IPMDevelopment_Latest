@@ -1,0 +1,186 @@
+﻿<style>
+    label {
+        font-size: 14px;
+        font-weight: 600;
+        font-style: serif;
+    }
+
+    hr {
+        margin: 20px 0;
+        border: 0;
+        border-top: 1px solid #E0DFDF;
+        border-bottom: 1px solid #FEFEFE;
+    }
+
+    .table-wrap {
+        height: 450px;
+        overflow-y: auto;
+    }
+
+    .btn {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        transition: box-shadow 0.28s;
+    }
+
+    .btn-primary {
+        color: #fff;
+        background-color: #337ab7;
+        border-color: #337ab7;
+        box-shadow: none;
+        border-width: 0 !important;
+        overflow: hidden;
+        position: relative;
+        user-select: none;
+        padding: 9px 14px 8px 14px;
+    }
+</style>
+<script src="~/js/Areas/InvoiceReport/InvoiceReport.js"></script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-xs-6 col-sm-6 col-md-6">
+                    <div class="form-group">
+                        <label>
+                            From Date
+                        </label>
+                        <input type="text" id="txtfromdate" placeholder="From Date" class="form-control" />
+                    </div>
+                </div>
+                <div class="col-xs-6 col-sm-6 col-md-6">
+                    <div class="form-group">
+                        <label>
+                            To Date
+                        </label>
+                        <input type="text" id="txttodate" placeholder="To Date" class="form-control" />
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-xs-6 col-sm-6 col-md-6">
+                    <div class="form-group">
+                        <label>
+                            Invoice VAT Type
+                        </label>
+                        <div class="form-group">
+                            <select class="form-control" id="ddlinvoicevattype" style="cursor:pointer;">
+                                <option value="Select">Select</option>
+                                <option value="GST purchase">Gst Purchase</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xs-6 col-sm-6 col-md-6">
+                    <div class="form-group">
+                        <label>
+                            Invoice Type
+                        </label>
+                        <div class="form-group">
+                            <select class="form-control" id="ddlinvoicetype" style="cursor:pointer;">
+                                <option value="Select">Select</option>
+                                <option value="Medicine">Medicine</option>
+                                <option value="Surgicals">Surgicals</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col">
+                    <button class="btn btn-primary" onclick="SearchData();">Search</button>
+                    <button class="btn btn-primary" id="btnExport" onclick="downloadReport();">Export Excel</button>
+                    <button class="btn btn-primary" onclick="Print();">Print</button>
+                    <button class="btn btn-primary" onclick="Clear();">Cancel</button>
+                </div>
+            </div>
+            <br />
+            <div class="row">
+                <div class="col-xs-12 col-sm-12 col-md-12">
+                    <div class="table-wrap ">
+                        <table class="table table-bordered" id="tblInvoiceReport">
+                            <thead>
+                                <tr style="font-size:15px;font-weight:500;font-family:sans-serif;line-height:15px">
+                                    <th>Supplier Name</th>
+                                    <th>Invoice Number</th>
+                                    <th>Invoice Date</th>
+                                    <th>Invoice Type</th>
+                                    <th>Vat Type</th>
+                                    <th>Amount</th>
+                                    <th>Tax</th>
+                                    <th>Net Amount</th>
+
+                                </tr>
+                            </thead>
+                            <tbody style="font-size: 14px; font-weight: 600; line-height: 13px; ">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+            @*<div class="row">
+            <div class="col-xs-12 col-sm-12 col-md-12">
+            <div class="table-wrap ">
+            <table class=" table-striped table table-bordered table-hover" id="tblSupplier">
+            <thead style="font-size: 13px; ">
+            <tr>
+            <th>Type</th>
+            <th>Tax</th>
+            <th>Amount</th>
+            <th>Total Amount</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+            </table>
+            </div>
+            </div>
+            </div>
+            <div class="row">
+            <div class="col-xs-4 col-sm-4 col-md-4">
+            <div class="form-group">
+            <label>
+            Tax 5%
+            </label>
+            <input type="text" id="txttaxfive" placeholder="Tax 5%" class="form-control" />
+            </div>
+            </div>
+            <div class="col-xs-4 col-sm-4 col-md-4">
+            <div class="form-group">
+            <label>
+            Tax 14.5%
+            </label>
+            <input type="text" id="txttaxfourteen" placeholder="Tax 14.5%" class="form-control" />
+            </div>
+            </div>
+            <div class="col-xs-4 col-sm-4 col-md-4">
+            <div class="form-group">
+            <label>
+            Tax 10%
+            </label>
+            <input type="text" id="txttaxten" placeholder="Tax 10%" class="form-control" />
+            </div>
+            </div>
+            </div>
+            <div class="row">
+            <div class="col-xs-4 col-sm-4 col-md-4">
+            <div class="form-group">
+            <label>
+            Amount
+            </label>
+            <input type="text" id="txtamount" placeholder="Amount" class="form-control" />
+            </div>
+            </div>
+            <div class="col-xs-4 col-sm-4 col-md-4">
+            <div class="form-group">
+            <label>
+            Total Amount
+            </label>
+            <input type="text" id="txttotalamt" placeholder="Total Amount" class="form-control" />
+            </div>
+            </div>
+            </div>*@
+        </div>
+    </div>
+</div>

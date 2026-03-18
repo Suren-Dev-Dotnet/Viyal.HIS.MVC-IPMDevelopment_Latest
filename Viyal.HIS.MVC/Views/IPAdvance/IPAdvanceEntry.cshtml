@@ -1,0 +1,621 @@
+﻿@{
+    ViewData["Title"] = "IPAdvanceEntry";
+    @using Microsoft.Extensions.Configuration
+    @inject IConfiguration Configuration
+}
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    input {
+        font-family: "Inter", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        input:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+    }
+    .text {
+        width: 120px;
+    }
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB;
+        color: white;
+    }
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+    .icon {
+        height: 32px;
+        width: 32px;
+    }
+
+    .payment-container {
+        float: right;
+    }
+
+    .amt {
+        width:100px;
+    }
+
+    .cardNum {
+        width:125px;
+    }
+
+</style>
+<script>
+    const wsid = @Json.Serialize(@Configuration.GetSection("PowerBI").GetSection("WorkspaceId").Value);
+    var WorkspaceName = @Json.Serialize(@Configuration.GetSection("PowerBI").GetSection("WorkspaceName").Value);
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        $("#txtAdvPatientName").val(sessionStorage.getItem("PatientName"));
+        $("#lblAdvPatientName").text(sessionStorage.getItem("PatientName"));
+        $("#txtAdvPatID").val(sessionStorage.getItem("PatientID"));
+        $("#lblAdvPatID").text(sessionStorage.getItem("PatientID"));
+        $("#txtAdvAdmitDate").val(sessionStorage.getItem("AdmitDate"));
+        $("#lblAdvAdmitDate").text(sessionStorage.getItem("AdmitDate"));
+        $("#txtAdvAdmitID").val(sessionStorage.getItem("AdmissionID"));
+        $("#lblAdvAdmitID").text(sessionStorage.getItem("NewAdmitId"));
+        $("#lblAdvMobileNo").text(sessionStorage.getItem("MobileNo"));
+        $("#lblCompany").text(sessionStorage.getItem("GroupName"));
+        if (sessionStorage.getItem("GroupName") == "" || sessionStorage.getItem("GroupName") == "null") {
+            $('#divCompany').prop("hidden", true);
+        }
+        else {
+            $('#divCompany').prop("hidden", false);
+        }
+        GetBedCategoryRateByID();
+        GetAllAdvancePatinetAmtBySearch();
+    });
+    function isNumberAndDecimal(el, evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        var number = el.value.split('.');
+        if (charCode != 46 && charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+            return false;
+        if (number.length > 1 && charCode == 46) {
+            return false;
+        }
+        return true;
+    }
+    function TotalCalculation() {
+        var CashReceivedAmt = 0;
+        var DebitCardAmt = 0;
+        var CreditCardAmt = 0;
+        var ThroughBankAmt = 0;
+        var ChequeAmt = 0;
+        if ($("#txtCashAmount").val().length > 0)
+            CashReceivedAmt = parseFloat($("#txtCashAmount").val());
+        if ($("#txtDebitCard").val().length > 0)
+            DebitCardAmt = parseFloat($("#txtDebitCard").val());
+        if ($("#txtCreditCard").val().length > 0)
+            CreditCardAmt = parseFloat($("#txtCreditCard").val());
+        if ($("#txtBank").val().length > 0)
+            ThroughBankAmt = parseFloat($("#txtBank").val());
+        if ($("#txtCheque").val().length > 0)
+            ChequeAmt = parseFloat($("#txtCheque").val());
+        var TotalDueAmt = parseFloat(CashReceivedAmt) + parseFloat(DebitCardAmt) + parseFloat(ThroughBankAmt) + parseFloat(ChequeAmt) + parseFloat(CreditCardAmt);
+        $("#txtAdvanceReceived").val(TotalDueAmt.toFixed(2));
+        $("#lblAdvanceReceived").text(TotalDueAmt.toFixed(2));
+    }
+    function SavePatientAdvance() {
+      
+        var ReceivedAmount = $("#txtAdvanceReceived").val();
+        if (ReceivedAmount == "" || ReceivedAmount == null)
+            ReceivedAmount = 0;
+        else
+            ReceivedAmount = parseFloat(ReceivedAmount);
+        var CashReceivedAmt = 0;
+        var DebitCardAmt = 0;
+        var CreditCardAmt = 0;
+        var ThroughBankAmt = 0;
+        var ChequeAmt = 0;
+        if ($("#txtCashAmount").val().length > 0)
+            CashReceivedAmt = parseFloat($("#txtCashAmount").val());
+        if ($("#txtDebitCard").val().length > 0)
+            DebitCardAmt = parseFloat($("#txtDebitCard").val());
+        if ($("#txtCreditCard").val().length > 0)
+            CreditCardAmt = parseFloat($("#txtCreditCard").val());
+        if ($("#txtBank").val().length > 0)
+            ThroughBankAmt = parseFloat($("#txtBank").val());
+        if ($("#txtCheque").val().length > 0)
+            ChequeAmt = parseFloat($("#txtCheque").val());
+        if (ReceivedAmount > 0) {
+            var sendJsonData = {
+                HIS_OPIP_AdvanceID: 0,
+                HIS_OPIP_PatiendID: $("#txtAdvPatID").val(),
+                HIS_OPIP_RecvdAmt: parseFloat($("#txtAdvanceReceived").val()),
+                HIS_OPIP_CASH: CashReceivedAmt,
+                HIS_OPIP_CCARD: CreditCardAmt,
+                HIS_OPIP_DCARD: DebitCardAmt,
+                HIS_OPIP_ISAdvanceActive: true,
+                HospitalID: 0,
+                HIS_IP_PatAdmissionID: parseInt($("#txtAdvAdmitID").val()),
+                HIS_Cheq_Amt: ChequeAmt,
+                BankAmt: ThroughBankAmt,
+                CreditRefNum: $("#txtCreditCardNum").val(),
+                DebitRefNum: $("#txtDebitCardNumber").val(),
+                BankRef: $("#txtBankRefNum").val(),
+                CheckNo: $("#txtChequeNumber").val(),
+            };
+            $.ajax({
+                url: "/api/IPAdvanceApi/CreateNewOPIPAdvanceEntry",
+                type: 'POST',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    if (response.status > 0) {
+                        var AdvanceId = response.status;
+                        var HospitalId = response.HospitalId;
+                        var ClinicID = response.ClinicID;
+                        GetBedCategoryRateByID();
+                        GetAllAdvancePatinetAmtBySearch();
+                        ClearAll();
+                        var ReportName = "IP - Advance";
+                        $.ajax({
+                            url: rootUrl + "/api/IPFinalBillApi/CheckReportIdExist?&ReportName=" + ReportName + "&WorkspaceName=" + WorkspaceName + "",
+                            type: 'GET',
+                            contentType: "application/json; charset=utf-8",
+                            dataType: "json",
+                            beforeSend: function () { $("#loading").css("display", "block"); },
+                            success: function (response1) {
+                                if (response1.length > 0) {
+                                    ReportId = response1[0].ReportID;
+                                    var IsActive = response1[0].IsActive;
+                                    if (ReportId != "") {
+                                        var url = rootUrl + '/Print/IPAdvance?&AdvanceId=' + AdvanceId + '&HospitalId=' + HospitalId + '&ClinicID=' + ClinicID + '';
+                                        $('#modal-AddAmount').modal('hide');
+                                        window.open(url, '_blank');
+                                    }
+                                }
+                                else {
+                                    GetPrintAdvanceDetails(response.status);
+                                    $('#modal-AddAmount').modal('hide');
+                                }
+                            },
+                            complete: function () { $("#loading").css("display", "none"); }
+                        });
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        else {
+            alert('Please Enter Amount');
+        }
+      
+    }
+    function GetPrintAdvanceDetails(response) {
+        var AdvanceId = parseFloat(response);
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/IPAdvanceApi/GetPrintAdavnceDetailsByAdvanceId?AdvanceId=" + AdvanceId,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (response) {
+                if (response.Hospital.length > 0) {
+                    var html = ""
+                    var HospitalName = response.Hospital[0].ClinicName;
+                    var HospitalAddress = response.Hospital[0].ClinicAddress;
+                    var HospitalAddress1 = response.Hospital[0].ClinicAddress1;
+                    var HospitalAddress2 = response.Hospital[0].ClinicAddress2;
+                    var City = response.Hospital[0].City;
+                    var HospitalMobileNo = response.Hospital[0].ClinicMobileNo;
+                    var HospitalLogoUrl = response.Hospital[0].HospitalLogoUrl;
+                    var OtherLogoUrl = response.Hospital[0].OtherLogoUrl;
+                    var HospitalEmail = response.Hospital[0].EmailAddress;
+                    var HospitalWebsite = response.Hospital[0].HospitalWebsite1;
+                    var age = " Years ";
+                    html += "<table style='width:100%;'>";
+                    html += "<tr>";
+                    html += "<td style = 'width:20%'>";
+                    html += "</td>";
+                    html += "<td style = 'width:60%'>";
+                    html += "<table style='width:100%;'> ";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:25px;width:100%;'>" + HospitalName + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress + " " + HospitalAddress1 + "</td>";
+                    html += "</tr>";
+                    if (HospitalAddress2 != "" || City != "") {
+                        html += "<tr>";
+                        if (HospitalAddress2 != "" && City != "") {
+                            html += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress2 + ", " + City + "</td> ";
+                        }
+                        else if (HospitalAddress2 != "") {
+                            html += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress2 + "</td> ";
+                        }
+                        else {
+                            html += "<td style='text-align:center;font-size:20px;width:100%;'>" + City + "</td> ";
+                        }
+                        html += "</tr>";
+                    }
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:20px;width:100%;'>Phone: " + HospitalMobileNo + "</td>";
+                    html += "</tr>";
+                    if (HospitalEmail != "") {
+                        html += "<tr>";
+                        html += "<td style='text-align:center;font-size:20px;width:100%;'>";
+                        html += HospitalEmail;
+                        html += "</td>";
+                        html += "</tr>";
+                    }
+                    if (HospitalWebsite != "") {
+                        html += "<tr>";
+                        html += "<td style='text-align:center;font-size:20px;width:100%;'>";
+                        html += HospitalWebsite;
+                        html += "</td>";
+                        html += "</tr>";
+                    }
+                    html += "</table>";
+                    html += "</td>";
+                    html += "<td style = 'width:20%'>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:20px;width:100%;'>Advance Receipt</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    if (response.patientdetails[0].SecondName != null) {
+                        var PatientName = response.patientdetails[0].FirstName + " " + response.patientdetails[0].SecondName;
+                    }
+                    else {
+                        PatientName = response.patientdetails[0].FirstName;
+                    }
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Patient Name: " + PatientName + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Bed Description: " + response.patientdetails[0].HIS_M_BEDDESC; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>DOB: " + response.patientdetails[0].AgeYear + age + " /" + response.patientdetails[0].Gender + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Consultant: " + response.patientdetails[0].DoctorName + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Admission No: " + response.patientdetails[0].AdmissionID; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Admit Date: " + response.patientdetails[0].HIS_AdmitDtTime; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Voucher No: " + response.patientdetails[0].AdvanceVoucherNo + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Received Date: " + response.patientdetails[0].HIS_OPIP_CollectedDt; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>UHID : " + response.patientdetails[0].HIS_OPIP_PatiendID; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Collected Amount: " + response.patientdetails[0].HIS_OPIP_RecvdAmt + "</td>";
+                    html += "</tr>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Received from " + PatientName + " an amount of Rs." + response.patientdetails[0].HIS_OPIP_RecvdAmt + " (Rupees " + response.patientdetails[0].RecivedAmountinWords + " only)</td>";
+                    html += "</tr>";
+                    html += "</table>";
+                    html += "<table style='width:100%;margin-top: 180px;' >";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:13px;'>This receipt should be produced at the time of final payment.</td>";
+                    html += "</tr>";
+                    html += "</table>";
+                    sessionStorage.setItem("PrintDetails", html);
+                    openRequestedPopup();
+                }
+            }
+        });
+    }
+    function openRequestedPopup() {
+        var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+        var url = rootUrl + '/LabWorkflow/Print';
+        window.open(url, '_blank');
+        sessionStorage.setItem("PrintDetails", "");
+    }
+    function ClearAll() {
+        $("#txtAdvanceReceived").val('');
+        $("#lblAdvanceReceived").text('');
+        $("#txtCashAmount").val('');
+        $("#txtDebitCard").val('');
+        $("#txtCreditCard").val('');
+        $("#txtBank").val('');
+        $("#txtCheque").val('');
+        $("#txtCreditCardNum").val('');
+        $("#txtDebitCardNumber").val('');
+        $("#txtBankRefNum").val('');
+        $("#txtChequeNumber").val('');
+    }
+    function GetBedCategoryRateByID() {
+        var PatientID = $("#txtAdvPatID").val();
+        var AdmitID = parseInt($("#txtAdvAdmitID").val());
+        $.ajax({
+            url: rootUrl + "/api/IPAdvanceApi/GetTotalAdvanceCollected",
+            type: "GET",
+            data: {
+                PatientID: PatientID,
+                AdmitID: AdmitID
+            },
+            dataType: "json",
+            success: function (response) {
+                $("#lblAdvncedAmount").text(response);
+            }
+        });
+    }
+    function GetAllAdvancePatinetAmtBySearch() {
+        try {
+            var PatID = sessionStorage.getItem("PatientID");
+            var AdmitID = sessionStorage.getItem("AdmissionID");
+            $.ajax({
+                url: "/Patient/GetAllAdvancePatinetAmt/?PatID=" + PatID + "&AdmitID=" + AdmitID + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: OnSuccessAdvancePatientAmtList
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function OnSuccessAdvancePatientAmtList(response) {
+        try {
+            var html = "";
+            $("#AdvanceAmtPatientListDiv").html(html)
+            html += "<table class='table'>";
+            html += "<thead><tr ><th>S.No</th><th>Advance ID</th><th>Bed Description</th><th>Collected Date</th>";
+            html += "<th>Row Total</th><th>Print</th>";
+            html += "</tr></thead><tbody>";
+            if (response.lstPatient.length > 0) {
+                for (PCount = 0; PCount < response.lstPatient.length; PCount++) {
+                    html += "<tr >";//0
+                    html += "<td>" + response.lstPatient[PCount].SNO + "</td>";//1
+                    html += "<td>" + response.lstPatient[PCount].AdvanceVoucherNo + "</td>";//2
+                    html += "<td>" + response.lstPatient[PCount].HIS_M_BEDCONCATALL + "</td>";//3
+                    html += "<td>" + response.lstPatient[PCount].HIS_OPIP_CollectedDt + "</td>";//4
+                    html += "<td>" + response.lstPatient[PCount].HIS_OPIP_RecvdAmt + "</td>";//5
+                    html += "<td  style='cursor:pointer;'><img  src='../images/print.png' onclick='OnAdvanceRowPrintClick(this);' class='icon' title='print' /></td>";//5
+                    html += "<td style='display:none;'>" + response.lstPatient[PCount].HIS_OPIP_AdvanceID + "</td>";//6
+                    html += "<td style='display:none;'>" + response.HospitalId + "</td>";//7
+                    html += "<td style='display:none;'>" + response.ClinicId + "</td>";//8
+                    html += "</tr>";
+                }
+                html += "</tbody></table>";
+            }
+            $("#AdvanceAmtPatientListDiv").html(html);
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function OnAdvanceRowPrintClick(selectedrow) {
+        try {
+            var row = selectedrow.parentNode.parentNode;
+            var AdvanceId = row.cells[6].innerHTML;
+            var HospitalId = row.cells[7].innerHTML;
+            var ClinicID = row.cells[8].innerHTML;
+            var ReportName = "IP - Advance";
+            $.ajax({
+                url: rootUrl + "/api/IPFinalBillApi/CheckReportIdExist?&ReportName=" + ReportName + "&WorkspaceName=" + WorkspaceName + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    if (response.length > 0) {
+                        ReportId = response[0].ReportID;
+                        var IsActive = response[0].IsActive;
+                        if (ReportId != "") {
+                            var url = rootUrl + '/Print/IPAdvance?&AdvanceId=' + AdvanceId + '&HospitalId=' + HospitalId + '&ClinicID=' + ClinicID + '';
+                            window.open(url, '_blank');
+                        }
+                    }
+                    else {
+                        if (AdvanceId != "") {
+                            AdvanceId = parseInt(AdvanceId);
+                            $("#loading").css("display", "block");
+                            GetPrintAdvanceDetails(AdvanceId);
+                            $("#loading").css("display", "none");
+                        }
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+    function RedirectToIPAdvance() {
+        var url = '@Url.Action("IPAdvance", "IPAdvance")';
+        window.location.href = url;
+        win.focus();
+    }
+
+   
+</script>
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="fullwidth" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header registration">
+                <h3 class="card-title">IP Advance</h3>
+                <img src="~/images/ShutdownWhite.png" class="shutdown" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-item-center justify-content-between shadow-lg p-3 mb-4 bg-body rounded" style="background-color:#c7e5f6; gap:1rem">
+                    <div>
+                        <label>Patient ID :</label>
+                        <input type="text" class="form-control" id="txtAdvPatID" hidden readonly="readonly" autocomplete="off" />
+                        <span class="p-1" id="lblAdvPatID"></span>
+                    </div>
+                    <div>
+                        <label>Name:</label>
+                        <span class="p-1" id="lblAdvPatientName"></span>
+                        <input hidden type="text" class="form-control " id="txtAdvPatientName" readonly="readonly" autocomplete="off" />
+                    </div>
+                    <div>
+                        <label>Mobile No:</label>
+                        <span class="p-1" id="lblAdvMobileNo"></span>
+                    </div>
+                    <div>
+                        <label>Admit ID:</label>
+                        <input type="text" class="form-control" id="txtAdvAdmitID" hidden readonly="readonly" autocomplete="off" />
+                        <span class="p-1" id="lblAdvAdmitID"></span>
+                    </div>
+                    <div>
+                        <label>Admit Date:</label>
+                        <input type="text" class="form-control" id="txtAdvAdmitDate" hidden readonly="readonly" autocomplete="off" />
+                        <span class="p-1" id="lblAdvAdmitDate"></span>
+                    </div>
+                    <div class="col-4">
+                        <label>Advance Received:</label>
+                        <input type="text" class="form-control" id="txtAdvanceReceived" hidden autocomplete="off" readonly="readonly" />
+                        <span class="p-1" id="lblAdvanceReceived"></span>
+                    </div>
+                    <div class="col-4" id="divCompany">
+                        <img src='/images/COMPANY32.png' class="icon" title='company'>
+                        <span class="p-2" id="lblCompany"></span>
+                    </div>
+                </div>
+                <div class="row shadow-lg p-3 mb-4 bg-body rounded">
+                    <div class="col-3 ">
+                        <label>Total Advance Collected:</label>
+                        <span class="col-8" id="lblAdvncedAmount"></span>
+                    </div>
+                   
+                </div>
+                <div class="table table-wrap  shadow p-3 mb-4 bg-body rounded">
+                    <div id="AdvanceAmtPatientListDiv">
+                    </div>
+                </div>
+                    <!-----Modal---->
+                <div class="shadow-lg p-3 mb-4 bg-body rounded payment-container">
+                    <table id="tblDispCashPayment">
+                                    <tr class="form-group">
+                                        <td><label>Cash:</label></td>
+                                        <td>
+                                            <input id="txtCashAmount" onchange="TotalCalculation();" onkeypress='return isNumberAndDecimal(this,event)'
+                                                   class="amt form-control"
+                                                   type="text" />
+                                        </td>
+                                    </tr>
+                                    <tr class="form-group">
+                            <td><label style="white-space: nowrap;">Credit Card:</label></td>
+                                        <td>
+                                            <input id="txtCreditCard" onchange="TotalCalculation();" onkeypress='return isNumberAndDecimal(this,event)'
+                                                   class="amt form-control"
+                                                   type="text" />
+                                        </td>
+                                        <td>
+                                            <input id="txtCreditCardNum" maxlength="4" onkeypress='return isNumberKey(event)'
+                                       class="cardNum form-control"
+                                                   type="text" placeholder="Last 4 Digits" />
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td><label>Debit Card:</label></td>
+                                        <td>
+                                            <input id="txtDebitCard" onchange="TotalCalculation();" onkeypress='return isNumberAndDecimal(this,event)'
+                                                   class="amt form-control"
+                                                   type="text" />
+                                        </td>
+                                        <td>
+                                            <input id="txtDebitCardNumber" maxlength="4" onkeypress='return isNumberKey(event)'
+                                       class="cardNum form-control"
+                                                   placeholder="Last 4 Digits" type="text" />
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td><label class="lab">Bank/UPI:</label></td>
+                                        <td>
+                                            <input id="txtBank" onchange="TotalCalculation();" onkeypress='return isNumberAndDecimal(this,event)'
+                                                   class="amt form-control"
+                                                   type="text" />
+                                        </td>
+                                        <td>
+                                            <input id="txtBankRefNum" onkeypress='return isNumberKey(event)'
+                                       class="cardNum form-control"
+                                                   placeholder="Reference No" type="text" />
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td><label class="lab">Cheque/Other Cards:</label></td>
+                                        <td>
+                                            <input id="txtCheque" onchange="TotalCalculation();" onkeypress='return isNumberAndDecimal(this,event)'
+                                                   class=" form-control amt"
+                                                   type="text" />
+                                        </td>
+                                        <td>
+                                            <input id="txtChequeNumber" onkeypress='return isNumberKey(event)'
+                                                   class=" form-control cardNum"
+                                                   placeholder="Cheque No" type="text" />
+                                        </td>
+                                    </tr>
+                                </table>
+                                <div class="payment-container">
+                                    <button type="button" class="btn btn-outline-primary" id="btnAdvnceSave" onclick="SavePatientAdvance();">Save</button>
+                        <button type="button" class="btn btn-outline-primary" id="btnAdvanceCancel" onclick="ClearAll();">Clear</button>
+          
+                                </div>
+                                                     
+                    </div>
+          
+               
+            </div>
+        </div>
+    </div>
+</div>

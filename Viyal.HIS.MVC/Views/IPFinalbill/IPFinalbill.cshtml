@@ -1,0 +1,661 @@
+﻿@{
+    ViewData["Title"] = "IP Finalbill";
+}
+<style>
+    * {
+        font-family: 'Inter', sans-serif;
+    }
+
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+
+    .nav-link.active {
+        color: #498dcb !important;
+    }
+
+    .hoverEffect {
+        -webkit-transition: color 2s;
+        transition: color .3s ease-in-out, box-shadow .3s ease-in-out;
+        color: #787979;
+        box-shadow: inset 0 0 0 0 #498dcb;
+    }
+
+        .hoverEffect:hover {
+            color: white !important;
+            box-shadow: inset 100px 100px 0 0 #498dcb;
+        }
+
+    .form-control {
+        border-radius: 8px;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+
+
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+    .table thead th {
+        vertical-align: top;
+        text-align: left;
+    }
+
+    td {
+        text-align: left;
+        color: #787979;
+    }
+
+    .tables-wrp {
+        max-height: 75vh;
+        overflow-y: auto;
+        width: 100%;
+    }
+
+    img {
+        width: 32px;
+    }
+</style>
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+</script>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        GetAllFinalbillPatinetBySearch();
+        GetInsuranceFinalBillPatinetBySearch();
+        GetAllPreInsuranceFinalbillPatinetBySearch();
+    });
+    function GetAllFinalbillPatinetBySearch() {
+        try {
+            var arg = $("#txtFinalbillPatientSearch").val();
+            $.ajax({
+                url: "/Patient/GetAllFinalBillPatinetBySearch/?SearchTerm=" + arg + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: OnSuccessFinalbillPatientList
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+
+    function GetAllPreInsuranceFinalbillPatinetBySearch() {
+        try {
+            var arg = $("#txtPreFinalbillPatientSearch").val();
+            $.ajax({
+                url: "/Patient/GetAllPreInsuranceFinalBillPatinetBySearch/?SearchTerm=" + arg + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: OnSuccessPreInsuranceFinalbillPatientList
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+    function GetInsuranceFinalBillPatinetBySearch() {
+        try {
+            var arg = $("#txtInsuranceFinalbillPatientSearch").val();
+            $.ajax({
+                url: "/Patient/GetInsuranceFinalBillPatinetBySearch/?SearchTerm=" + arg + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: OnSuccessInsuranceFinalbillPatientList
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function SelectedPreInsFinalbillEntry(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        sessionStorage.setItem("PatientID", SelectedRow.cells[2].innerHTML);
+        sessionStorage.setItem("PatientName", SelectedRow.cells[3].innerHTML);
+        sessionStorage.setItem("AdmissionID", SelectedRow.cells[0].innerHTML);
+        sessionStorage.setItem("AdmitDate", SelectedRow.cells[5].innerHTML);
+        sessionStorage.setItem("Advance", SelectedRow.cells[12].innerHTML);
+        sessionStorage.setItem("BedAmt", SelectedRow.cells[13].innerHTML);
+        sessionStorage.setItem("Billed", SelectedRow.cells[14].innerHTML);
+        sessionStorage.setItem("Balance", SelectedRow.cells[15].innerHTML);
+        sessionStorage.setItem("IsCompany", SelectedRow.cells[16].innerHTML);
+        sessionStorage.setItem("CompanyID", SelectedRow.cells[17].innerHTML);
+        sessionStorage.setItem("GroupName", SelectedRow.cells[18].innerHTML);
+        sessionStorage.setItem("InsuranceName", SelectedRow.cells[20].innerHTML);
+        sessionStorage.setItem("PatientType", SelectedRow.cells[21].innerHTML);
+        sessionStorage.setItem("ISPreInsurance", true);
+        sessionStorage.setItem("ISInsurance", false);
+        sessionStorage.setItem("NewAdmissionID", SelectedRow.cells[4].innerHTML);
+        sessionStorage.setItem("DoctorName", SelectedRow.cells[10].innerHTML);
+
+        openFinalbillEntry();
+    }
+    function OnSuccessPreInsuranceFinalbillPatientList(response) {
+        try {
+            var html = "";
+            $("#tblPreFinalBillPatientList tbody").empty();
+            //html += "<table>";
+            //html += "<thead><tr class='head'><td>SNO</td><td>UHID</td><td>Name</td><td>Admit ID</td>";
+            //html += "<td>Admit Date</td><td>Bed</td><td>Admit Doctor</td><td style='display:none;'>Status</td>";
+            //html += "</tr></thead><tbody>";
+            if (response.length > 0) {
+                for (PCount = 0; PCount < response.length; PCount++) {
+                    html += "<tr style='cursor:pointer;' onclick='SelectedPreInsFinalbillEntry(this);'>";
+                    html += "<td style='display:none;'>" + response[PCount].HIS_Pat_AdmissionID + "</td>";//0
+                    html += "<td>" + response[PCount].SNO + "</td>";//1
+                    html += "<td>" + response[PCount].HIS_PatientID + "</td>";//2
+                    html += "<td>" + response[PCount].PATIENT_NAME + "</td>";//3
+                    // html += "<td>" + response[PCount].HIS_Pat_AdmissionID + "</td>";//4
+
+                    html += "<td>" + response[PCount].AdmissionID + "</td>";//4
+
+                    html += "<td>" + response[PCount].HIS_AdmitDtTime + "</td>";//5
+                    html += "<td>" + response[PCount].Clinical_Discharge_Date + "</td>"; //6//Ticket no 135
+                    html += "<td>" + response[PCount].Physical_Discharge_Date + "</td>"; //7//Ticket no 135
+
+                    html += "<td>" + response[PCount].HIS_M_BEDCONCATALL + "</td>";  //8
+                    html += "<td>" + response[PCount].RELATION_NAME + "</td>";    //9
+                    html += "<td>" + response[PCount].DoctorName + "</td>";      //10
+                    html += "<td style='display:none;'>" + response[PCount].Status + "</td>";        //11
+                    html += "<td style='display:none;'>" + response[PCount].Advance + "</td>";     //12
+                    html += "<td style='display:none;'>" + response[PCount].BedAmt + "</td>";     //13
+                    html += "<td style='display:none;'>" + response[PCount].Billed + "</td>";     //14
+                    html += "<td style='display:none;'>" + response[PCount].Balance + "</td>";         //15
+                    html += "<td style='display:none;'>" + response[PCount].HIS_IsCompany + "</td>";     //16
+                    html += "<td style='display:none;'>" + response[PCount].HIS_CompanyID + "</td>";       //17
+                    html += "<td style='display:none;'>" + response[PCount].GroupName + "</td>";           //18
+                    if (response[PCount].HIS_Insuranceactive == 1) {
+                        html += "<td style='display:none;' ><img src='/images/INSURANCE132.png' title='Insurance' ></td>"; //19
+                        html += "<td style='display:none;'>" + response[PCount].His_Insurancecompany + "</td>";       //20
+                        html += "<td style='display:none;'>Insurance</td>";                                     //21
+                    }
+                    else if (response[PCount].HIS_IsCompany == 1) {
+                        html += "<td style='display:none;' ><img src='/images/COMPANY32.png' title='Company' ></td>";    //19
+                        html += "<td style='display:none;'>" + response[PCount].His_Insurancecompany + "</td>";          //20
+                        html += "<td style='display:none;'>Company</td>";                       //21
+                    }
+                    else {
+                        html += "<td style='display:none;'><img src='/images/SELF32(1).png'  title='Self'></td>";   //19
+                        html += "<td style='display:none;'>" + response[PCount].His_Insurancecompany + "</td>";      //20
+                        html += "<td style='display:none;'>Self</td>";                                        //21
+                    }
+                    html += "</tr>";
+                }
+                //html += "</tbody></table>";
+            }
+            //$("#FinalbillPatientListDiv").append(html);
+            $("#tblPreFinalBillPatientList tbody").append(html);
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function SelectedFinalbillEntry(SelectedRow) {
+        sessionStorage.setItem("PatientID", SelectedRow.cells[2].innerHTML);
+        sessionStorage.setItem("PatientName", SelectedRow.cells[3].innerHTML);
+        sessionStorage.setItem("AdmissionID", SelectedRow.cells[0].innerHTML);
+        sessionStorage.setItem("AdmitDate", SelectedRow.cells[5].innerHTML);
+        sessionStorage.setItem("Advance", SelectedRow.cells[12].innerHTML);
+        sessionStorage.setItem("BedAmt", SelectedRow.cells[13].innerHTML);
+        sessionStorage.setItem("Billed", SelectedRow.cells[14].innerHTML);
+        sessionStorage.setItem("Balance", SelectedRow.cells[15].innerHTML);
+        sessionStorage.setItem("IsCompany", SelectedRow.cells[16].innerHTML);
+        sessionStorage.setItem("CompanyID", SelectedRow.cells[17].innerHTML);
+        sessionStorage.setItem("GroupName", SelectedRow.cells[18].innerHTML);
+        sessionStorage.setItem("InsuranceName", SelectedRow.cells[20].innerHTML);
+        sessionStorage.setItem("PatientType", SelectedRow.cells[21].innerHTML);
+        sessionStorage.setItem("ISInsurance", false);
+        sessionStorage.setItem("ISPreInsurance", false);
+        sessionStorage.setItem("NewAdmissionID", SelectedRow.cells[4].innerHTML);
+        //sessionStorage.setItem("DoctorName", SelectedRow.cells[8].innerHTML);
+        sessionStorage.setItem("DoctorName", SelectedRow.cells[10].innerHTML);
+
+        openFinalbillEntry();
+    }
+    function OnSuccessFinalbillPatientList(response) {
+        try {
+            var html = "";
+            $("#tblFinalBillPatientList tbody").empty();
+            //html += "<table>";
+            //html += "<thead><tr class='head'><td>SNO</td><td>UHID</td><td>Name</td><td>Admit ID</td>";
+            //html += "<td>Admit Date</td><td>Bed</td><td>Admit Doctor</td><td style='display:none;'>Status</td>";
+            //html += "</tr></thead><tbody>";
+            if (response.length > 0) {
+                for (PCount = 0; PCount < response.length; PCount++) {
+                    html += "<tr style='cursor:pointer;' onclick='SelectedFinalbillEntry(this);'>";
+                    html += "<td style='display:none;'>" + response[PCount].HIS_Pat_AdmissionID + "</td>";//0
+                    html += "<td>" + response[PCount].SNO + "</td>";//1
+                    html += "<td>" + response[PCount].HIS_PatientID + "</td>";//2
+                    html += "<td>" + response[PCount].PATIENT_NAME + "</td>";//3
+                    html += "<td>" + response[PCount].AdmissionID + "</td>";//4
+                    html += "<td>" + response[PCount].HIS_AdmitDtTime + "</td>";//5
+                    html += "<td>" + response[PCount].Clinical_Discharge_Date + "</td>";            //6
+                    html += "<td>" + response[PCount].Physical_Discharge_Date + "</td>";                  //7
+                    html += "<td>" + response[PCount].HIS_M_BEDCONCATALL + "</td>";     //8
+                    html += "<td>" + response[PCount].RELATION_NAME + "</td>";       //9
+                    html += "<td>" + response[PCount].DoctorName + "</td>";             //10
+                    html += "<td style='display:none;'>" + response[PCount].Status + "</td>";      //11
+                    html += "<td style='display:none;'>" + response[PCount].Advance + "</td>";     //12
+                    html += "<td style='display:none;'>" + response[PCount].BedAmt + "</td>";       //13
+                    html += "<td style='display:none;'>" + response[PCount].Billed + "</td>";      //14
+                    html += "<td style='display:none;'>" + response[PCount].Balance + "</td>";     //15
+                    html += "<td style='display:none;'>" + response[PCount].HIS_IsCompany + "</td>";       //16
+                    html += "<td style='display:none;'>" + response[PCount].HIS_CompanyID + "</td>";        //17
+                    html += "<td style='display:none;'>" + response[PCount].GroupName + "</td>";           //18
+                    if (response[PCount].HIS_Insuranceactive == 1) {
+                        html += "<td ><img src='/images/INSURANCE132.png' title='Insurance' ></td>";       //19
+                        html += "<td style='display:none;'>" + response[PCount].His_Insurancecompany + "</td>";   // 20
+                        html += "<td style='display:none;'>Insurance</td>";        //21
+                    }
+                    else if (response[PCount].HIS_IsCompany == 1) {
+                        html += "<td ><img src='/images/COMPANY32.png' title='Company' ></td>";     //19
+                        html += "<td style='display:none;'>" + response[PCount].His_Insurancecompany + "</td>";        //20
+                        html += "<td style='display:none;'>Company</td>";               //21
+                    }
+                    else {
+                        html += "<td ><img src='/images/SELF32(1).png'  title='Self'></td>";//19
+                        html += "<td style='display:none;'>" + response[PCount].His_Insurancecompany + "</td>";//20
+                        html += "<td style='display:none;'>Self</td>";//21
+                    }
+                    html += "</tr>";
+                }
+                //html += "</tbody></table>";
+            }
+            //$("#FinalbillPatientListDiv").append(html);
+            $("#tblFinalBillPatientList tbody").append(html);
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+
+    function OnSuccessInsuranceFinalbillPatientList(response) {
+        try {
+            var html = "";
+            $("#tblFinalBillInsurance tbody").empty();
+            //html += "<table>";
+            //html += "<thead><tr class='head'><td>SNO</td><td>UHID</td><td>Name</td><td>Admit ID</td>";
+            //html += "<td>Admit Date</td><td>Bed</td><td>Admit Doctor</td><td style='display:none;'>Status</td>";
+            //html += "</tr></thead><tbody>";
+            if (response.length > 0) {
+                for (PCount = 0; PCount < response.length; PCount++) {
+                    if (response[PCount].HIS_IS_DISCHARGE) {
+                        html += "<tr  >";
+                    }
+                    else {
+                        html += "<tr  >";
+                    }
+                    html += "<tr >";
+
+
+                    // html += "<td style='display:none;'>" + response[PCount].PatSeqID + "</td>";//0
+                    html += "<td style='display:none;'>" + response[PCount].HIS_Pat_AdmissionID + "</td>";//0 //add ticket no 245 insurance ipfinal bill edit
+
+
+                    html += "<td>" + response[PCount].SNO + "</td>";//1
+                    html += "<td>" + response[PCount].HIS_PatientID + "</td>";//2
+                    html += "<td>" + response[PCount].PATIENT_NAME + "</td>";//3
+
+                    // html += "<td>" + response[PCount].HIS_Pat_AdmissionID + "</td>";//4
+                    html += "<td>" + response[PCount].AdmissionID + "</td>";//4  // add new ticket no 245
+
+                    html += "<td>" + response[PCount].HIS_AdmitDtTime + "</td>";//5
+
+                    html += "<td>" + response[PCount].Clinical_Discharge_Date + "</td>";//6//Ticket no 135
+                    html += "<td>" + response[PCount].Physical_Discharge_Date + "</td>";//7//Ticket no 135
+
+                    html += "<td>" + response[PCount].HIS_M_BEDCONCATALL + "</td>";//8
+                    html += "<td>" + response[PCount].RELATION_NAME + "</td>";//9
+                    html += "<td>" + response[PCount].DoctorName + "</td>";//10
+                    html += "<td style='display:none;'>" + response[PCount].Status + "</td>";//11
+                    html += "<td style='display:none;'>" + response[PCount].Advance + "</td>";//12
+                    html += "<td style='display:none;'>" + response[PCount].BedAmt + "</td>";//13
+                    html += "<td style='display:none;'>" + response[PCount].Billed + "</td>";//14
+                    html += "<td style='display:none;'>" + response[PCount].Balance + "</td>";//15
+                    html += "<td style='display:none;'>" + response[PCount].HIS_IsCompany + "</td>";//16
+                    html += "<td style='display:none;'>" + response[PCount].HIS_CompanyID + "</td>";//17
+                    html += "<td style='display:none;'>" + response[PCount].GroupName + "</td>";//18
+                    html += "<td><input type='image' src='/images/print.png'  onclick='OnSelectInsuranceFinalBill(this)'; style='height:35px;' /></td>";//19
+                    html += "<td style='display:none;'>" + response[PCount].His_Insurancecompany + "</td>";//20
+                    html += "<td style='display:none;'>Insurance</td>";//21
+                    if (!response[PCount].HIS_IS_DISCHARGE) {
+                        html += "<td><input type='image' src='/images/Edit.png'  onclick='onselectEditFinalBill(this)'style='height:35px;' ;  /></td>";//22
+                    }
+                    else {
+                        html += "<td style='display:none;'></td>";//22
+                    }
+
+                    html += "<td style='display:none;'>" + response[PCount].HIS_IP_FinalTransID + "</td>";//23
+                    html += "</tr>";
+                }
+
+                //html += "</tbody></table>";
+            }
+            //$("#FinalbillPatientListDiv").append(html);
+            $("#tblFinalBillInsurance tbody").append(html);
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+    function onselectEditFinalBill(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        sessionStorage.setItem("PatientID", row.cells[2].innerHTML);
+        sessionStorage.setItem("PatientName", row.cells[3].innerHTML);
+        sessionStorage.setItem("AdmissionID", row.cells[0].innerHTML);
+        sessionStorage.setItem("AdmitDate", row.cells[5].innerHTML);
+        sessionStorage.setItem("Advance", row.cells[12].innerHTML);
+        sessionStorage.setItem("BedAmt", row.cells[13].innerHTML);
+        sessionStorage.setItem("Billed", row.cells[14].innerHTML);
+        sessionStorage.setItem("Balance", row.cells[15].innerHTML);
+        sessionStorage.setItem("IsCompany", row.cells[16].innerHTML);
+        sessionStorage.setItem("CompanyID", row.cells[17].innerHTML);
+        sessionStorage.setItem("GroupName", row.cells[18].innerHTML);
+        sessionStorage.setItem("InsuranceName", row.cells[20].innerHTML);
+        sessionStorage.setItem("PatientType", row.cells[21].innerHTML);
+        sessionStorage.setItem("IFinalBillId", row.cells[23].innerHTML);
+        sessionStorage.setItem("ISInsurance", true);
+        sessionStorage.setItem("ISPreInsurance", false);
+        sessionStorage.setItem("DoctorName", row.cells[10].innerHTML);
+
+        sessionStorage.setItem("NewAdmissionID", row.cells[4].innerHTML);//add ticket no 245
+
+        openFinalbillEntry();
+    }
+
+    function OnSelectInsuranceFinalBill(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var FinalBillId = parseFloat(row.cells[23].innerHTML);
+        var PatientId = row.cells[2].innerHTML;
+        var AdmitId = parseFloat(row.cells[4].innerHTML);
+        var IsAutobed = true;
+        var DetailedReport = true
+        var ReportHeader = true;
+        $.ajax({
+            url: rootUrl + "/api/IPFinalBillApi/GetIPFinalBillPrint",
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            data: {
+                FinalBillNo: FinalBillId
+            },
+            async: true,
+            dataType: "json",
+            success: function (response) {
+                //clearAll();
+                sessionStorage.setItem("PrintDetails", response);
+                openRequestedInsuranceStatementPrintPopup();
+
+            },
+        });
+
+    }
+    function openRequestedInsuranceStatementPrintPopup() {
+        var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+        var url = rootUrl + '/Pharmacy/Dispense/print';
+        window.open(url, '_blank');
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+   
+    function openFinalbillEntry() {
+        var url = '@Url.Action("IPFinalbillView", "IPFinalbill")';
+        window.location.href = url;
+        win.focus();
+    }
+    function openInsuranceFinalbillEntry() {
+        var url = '@Url.Action("FinalBillInsuranceView", "IPFinalbill")';
+        window.location.href = url;
+        win.focus();
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+</script>
+
+
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="content-wrapper">
+
+    <div class="container-fluid">
+
+
+        <div class="card ">
+            <div class="card-header card-style">
+                <h3 class="card-title">IP Finalbill</h3>
+                <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+
+                <ul class="nav nav-tabs" id="custom-tabs-one-tab" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active aLink hoverEffect" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabIPInsurancePreInsuranceFinalBill" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Insurance Approval </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link aLink hoverEffect" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabIPInsuranceFinalBill" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Insurance </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link  aLink hoverEffect" id="custom-tabs-one-home-tab" data-toggle="pill" href="#tabIPFinalBill" role="tab" aria-controls="custom-tabs-one-home" aria-selected="true">Final Bill</a>
+                    </li>
+                </ul>
+                <br />
+
+                <div class="tab-content">
+                    <div class="tab-pane fade" id="tabIPFinalBill">
+                        <div class="shadow-lg p-3 mb-4 bg-body rounded">
+
+
+                            <div class="col-3 mb-4">
+                                <input type="text" id="txtFinalbillPatientSearch" class="form-control " placeholder="Search"
+                                       onkeyup="GetAllFinalbillPatinetBySearch();" />
+                            </div>
+
+
+
+                            <div id="FinalbillPatientListDiv" class="tables-wrp table-responsive">
+                                <table id="tblFinalBillPatientList" class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>UHID</th>
+                                            <th>Name</th>
+                                            <th>Admit ID</th>
+                                            <th>Admit Date</th>
+                                            <th>Clinical Discharge Date</th>
+                                            <th>Physical Discharge Date</th>
+                                            <th>Bed</th>
+                                            <th>Relation</th>
+                                            <th>Admit Doctor</th>
+                                            <th style='display:none;'>Status</th>
+                                            <th>Type</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+
+                        </div>
+
+
+                    </div>
+                    <div class="tab-pane fade " id="tabIPInsuranceFinalBill">
+                        <div class="shadow-lg p-3 mb-4 bg-body rounded">
+
+
+                            <div class="col-3 mb-4">
+                                <input type="text" id="txtInsuranceFinalbillPatientSearch" class="form-control " placeholder="Search"
+                                       onkeyup="GetInsuranceFinalBillPatinetBySearch();" />
+                            </div>
+
+
+
+                            <div id="divFinalBillInsurance" class="tables-wrp table-responsive">
+                                <table id="tblFinalBillInsurance" class="table ">
+                                    <thead>
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>UHID</th>
+                                            <th>Name</th>
+                                            <th>Admit ID</th>
+                                            <th>Admit Date</th>
+                                            <th>Clinical Discharge Date</th>
+                                            <th>Physical Discharge Date</th>
+                                            <th>Bed</th>
+                                            <th>NOK</th>
+                                            <th>Admit Doctor</th>
+                                            <th>Print</th>
+                                            <th>Edit</th>
+
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade show active" id="tabIPInsurancePreInsuranceFinalBill">
+                        <div class="shadow-lg p-3 mb-4 bg-body rounded">
+
+
+                            <div class="col-3 mb-4">
+                                <input type="text" id="txtPreFinalbillPatientSearch" class="form-control " placeholder="Search"
+                                       onkeyup="GetAllPreInsuranceFinalbillPatinetBySearch();" />
+                            </div>
+
+
+
+                            <div id="PreInsFinalbillPatientListDiv" class="tables-wrp table-responsive">
+                                <table id="tblPreFinalBillPatientList" class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>UHID</th>
+                                            <th>Name</th>
+                                            <th>Admit ID</th>
+                                            <th>Admit Date</th>
+                                            <th>Clinical Discharge Date</th>
+                                            <th>Physical Discharge Date</th>
+                                            <th>Bed</th>
+                                            <th>NOK</th>
+                                            <th>Admit Doctor</th>
+                                            <th style='display:none;'>Status</th>
+                                            <th style='display:none;'>Type</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+
+                        </div>
+
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+
+    </div>
+
+</div>

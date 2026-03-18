@@ -1,0 +1,438 @@
+﻿<style>
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    * {
+        font-family: 'Inter', sans-serif;
+    }
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+    .patientCard {
+        background-color: #c7e5f6;
+    }
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+    img {
+        width: 32px;
+    }
+    .form-control {
+        border-radius: 8px;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        .form-control:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    .table thead th {
+        vertical-align: top;
+        text-align: left;
+    }
+    td {
+        text-align: left;
+        color: #787979;
+    }
+    .txtValue {
+        width: 100px;
+    }
+    .labelFloat {
+        float: right;
+    }
+    .btnFloat {
+        clear: right;
+        float: right;
+    }
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+</style>
+<script>
+    $(document).ready(function () {
+        var sess_C_PatSeqID = sessionStorage.getItem("IPC_PatSeqID");
+        var sess_C_FirstName = sessionStorage.getItem("IPC_PatientName");
+        var sess_C_PatientID = sessionStorage.getItem("IPC_PatientID");
+        var sess_C_OrderId = sessionStorage.getItem("IPC_OrderID");
+        var sess_C_PatOrderID = sessionStorage.getItem("IPC_PatOrderID");
+        GetIPOrderDetails(sess_C_OrderId);
+        $("#hidIPOrderId").val(sess_C_OrderId);
+        $("#lbl_IPC_OrderId").text(sess_C_PatOrderID);
+        $("#lbl_IPC_UHID").text(sess_C_PatientID);
+        $("#lbl_IPC_PatientName").text(sess_C_FirstName);
+        localStorage.setItem('TotalCancelledValue', 0);
+        localStorage.setItem('IPTotalCancelledValue', 0);
+        localStorage.setItem('SNo', 0);
+        localStorage.setItem('RowNumber', 0);
+    });
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            success: function (data) {
+                result = data;
+            },
+        });
+        return result;
+    }
+    function GetIPOrderDetails(OrderId) {
+        try {
+            var html = "";
+            if (OrderId != "" && OrderId != null && OrderId != 0) {
+                OrderId = parseInt(OrderId);
+                //var response = getValues("/GetOrderDetails?OrderId=" + OrderId + "");
+                var response = getValues("/IPOrderCancel/GetIPOrderDetails?OrderId=" + OrderId + "");
+                if (response.length > 0) {
+                    $('#tbl_IPCancelOrdDetails tbody').empty();
+                    for (var i = 0; i < response.length; i++) {
+                        var SNo = response[i].SNO;
+                        var OrderId = OrderId;
+                        var TestId = response[i].TestId;
+                        var ServiceName = response[i].TestName;
+                        var HIS_IP_OrderCreatedDttime = response[i].HIS_IP_OrderCreatedDttime;
+                        var Total = response[i].HIS_IP_Ord_RowTotal;
+                        var HIS_PAT_ADMISSIONID = response[i].HIS_PAT_ADMISSIONID;
+                        var HIS_IP_ORDER_CANCELFLAG = response[i].HIS_IP_ORDER_CANCELFLAG;
+                        var Reason = response[i].Reason;
+                        var HIS_OP_Orderid = response[i].HIS_OP_Orderid;
+                        html += "<tr  onclick='RowSelected(this);' >";
+                        html += "<td>" + SNo + "</td>"; //0
+                        html += "<td>" + TestId + "</td>"; //1
+                        html += "<td>" + ServiceName + "</td>"; //2
+                        html += "<td>" + HIS_IP_OrderCreatedDttime + "</td>"; //3
+                        html += "<td >" + Total + "</td>"; //4
+                        if (HIS_IP_ORDER_CANCELFLAG == true) {
+                            html += "<td  style='text-align:center'><input style='display:none' disabled  type='checkbox'/><img src='../Images/Cancelled.png' title='Cancelled bill'></td>"; //5
+                            html += "<td><textarea class='form-control comment' placeholder='User comments' rows='2' maxlength='200' style='resize: none;' disabled>" + Reason + "</textarea></td>";
+                        }
+                        else {
+                            html += "<td  style='text-align:center'><input style='cursor:pointer' onclick='OnClickIPCheckbox();' type='checkbox'/></td>"; //5
+                            html += "<td><textarea class='form-control comment' id ='Textbox' placeholder='User comments' rows='2' maxlength='200' oninput='validateInput(this)' style='resize: none;'></textarea></td>";
+                        }
+                        // if (Reason == null || Reason == "") {
+                        //     html += "<td></td>"; //6
+                        // }
+                        // else {
+                        //     html += "<td>" + Reason + "</td>"; //6
+                        // }
+                        html += "<td style='display:none'>" + HIS_PAT_ADMISSIONID + "</td>"; //7
+                        html += "<td style='display:none'>" + HIS_OP_Orderid + "</td>";
+                        // html += "<td style='display:none'>" + OrderId + "</td>"; //8
+                        html += "</tr>";
+                    }
+                }
+                else {
+                    $('#tbl_IPCancelOrdDetails tbody').empty();
+                    html += "<tr>";
+                    html += "<td style='text-align:center;' colspan='9'>No Records Found</td>";
+                    html += "</tr>";
+                    $('#txtTotal').val('');
+                }
+            }
+            else {
+                $('#tbl_IPCancelOrdDetails tbody').empty();
+                html += "<tr>";
+                html += "<td style='text-align:center;' colspan='9'>No Records Found</td>";
+                html += "</tr>";
+                $('#txtTotal').val('');
+            }
+            $('#tbl_IPCancelOrdDetails tbody').html(html);
+        }
+        catch (e) { }
+    }
+    function GetReasonForCancel() {
+        $('#modal-default').modal({
+            backdrop: 'static',
+            keyboard: false
+        });
+    }
+    function RowSelected(SelectedRow) {
+        try {
+            var SNo = SelectedRow.cells[0].innerHTML;
+            var RowNo = SelectedRow.rowIndex;
+            localStorage.setItem('SNo', SNo);
+            localStorage.setItem('RowNumber', RowNo);
+            //window.location.href = "OrderCancel/PatientOrderCancel/" + OrderId + "";
+            //window.location.href = "PatientOrderCancel?OrderId=" + OrderId + "&PatSeqID=" + PatSeqID + "";
+        }
+        catch (e) { }
+    }
+    function IPUndoSelection() {
+        var RowNumber = localStorage.getItem('RowNumber');
+        var tblCancel = document.getElementById("tbl_IPCancelOrdDetails");
+       
+        if (RowNumber != "" && RowNumber != null) {
+            RowNumber = parseInt(RowNumber);
+            var rowData = tblCancel.rows[RowNumber];
+            rowData.cells[5].getElementsByTagName("input")[0].checked = false;
+        }
+    }
+
+    function ClearReason(){
+        $("#txtIPCancelReason").val('');
+    }
+
+    var IPCancel = 0;
+    function IPSaveReason() {
+        try {
+            var Reason = $("#txtIPCancelReason").val();
+            var tblCancel = document.getElementById("tbl_IPCancelOrdDetails");
+            var RowNumber = localStorage.getItem('RowNumber');
+            var TotalCancelValue = 0;
+            var CancelAmount = 0;
+            var PreviousCancelValue = 0;
+            if (Reason == null || Reason == "") {
+                alert("Please Enter Valid Reason");
+                return;
+            }
+            IPCancel = 1;
+            if (RowNumber != "" && RowNumber != null) {
+                RowNumber = parseInt(RowNumber);
+                var rowData = tblCancel.rows[RowNumber];
+                rowData.cells[6].innerHTML = Reason;
+                rowData.cells[5].getElementsByTagName("input")[0].disabled = true;
+            }
+            CancelAmount = rowData.cells[4].innerHTML;
+            if (CancelAmount == null || CancelAmount == "") {
+                CancelAmount = 0;
+            }
+            else {
+                CancelAmount = parseInt(CancelAmount);
+            }
+            PreviousCancelValue = localStorage.getItem('IPTotalCancelledValue');
+            if (PreviousCancelValue == null || PreviousCancelValue == "")
+                PreviousCancelValue = 0;
+            else
+                PreviousCancelValue = parseInt(PreviousCancelValue)
+            TotalCancelValue = parseInt(PreviousCancelValue + CancelAmount);
+            $("#txtTotalOrder").val(TotalCancelValue);
+            $("#txtIPCancelReason").val('');
+            localStorage.setItem('IPTotalCancelledValue', TotalCancelValue);
+            $('#modal-default').modal('hide');
+        }
+        catch (e) {
+        }
+    }
+    function validateInput(textarea) {
+        const trimmedValue = textarea.value.trim();
+        if (trimmedValue === "") {
+            textarea.value = "";
+        }
+    }
+    function OnClickIPCheckbox() {
+        var tbl12 = document.getElementById("tbl_IPCancelOrdDetails");
+        var row12 = tbl12.rows.length;
+        var TotalAmount = 0;
+        IPCancel = 0;
+        if (tbl12.rows.length > 0) {            
+            for (k = 1; k < row12; k++) {               
+                var sval12 = tbl12.rows[k];
+                var checkbox = sval12.cells[5].getElementsByTagName("input");
+                if ($(checkbox).is(':checked')) {
+                    IPCancel = 1;
+                    CancelAmount = parseFloat(sval12.cells[4].innerHTML);
+                    TotalAmount = TotalAmount + CancelAmount;
+                }                           
+            }            
+            $("#txtTotalOrder").val(TotalAmount);
+        }
+        else {           
+            TotalAmount = 0;
+            $("#txtTotalOrder").val(TotalAmount);
+        }
+        $("#btnVerify").prop('disabled', false);
+    }
+    function SaveIPCancelledService() {
+        var OrderId = $('#hidIPOrderId').val();
+        OnClickIPCheckbox();
+        if (IPCancel == 1) {
+            if (OrderId != "" && OrderId != null) {
+                OrderId = parseInt(OrderId);
+                var tblCancel = document.getElementById("tbl_IPCancelOrdDetails");
+                var rowCount = tblCancel.rows.length;
+                var tData = $("#tbl_IPCancelOrdDetails tbody");
+                var OrderDetails = new Array();
+                for (var i = 1; i < rowCount; i++) {
+                    var Details = new Object();
+                    var rowOrder = tblCancel.rows[i];
+                    var Cancel = rowOrder.cells[5].getElementsByTagName("input")[0].checked;
+                    var Reason = rowOrder.cells[6].getElementsByTagName("textarea")[0].value;
+                    var AdmissionId = rowOrder.cells[7].innerHTML;
+                    var HIS_OP_Orderid = rowOrder.cells[8].innerHTML;
+                    var TestId = parseInt(rowOrder.cells[1].innerHTML);
+                    if (Cancel) {
+                        if (Reason != null && Reason != "") {
+                            Details.HIS_IP_ORDERID = parseFloat(OrderId);
+                            Details.TestId = parseFloat(TestId);
+                            Details.Reason = Reason;
+                            Details.HIS_PAT_ADMISSIONID = parseFloat(AdmissionId);
+                            Details.HIS_OP_Orderid = parseFloat(HIS_OP_Orderid);
+                            OrderDetails.push(Details);
+                        }
+                        else {
+                            alert("Please Enter the Cancellation Reason");
+                            return;
+                        }
+                    }
+                }
+                $.ajax({
+                    type: 'POST',
+                    url: rootUrl + "/IPOrderCancel/IPOrdersCancel",
+                    contentType: "application/json; charset=utf-8",
+                    data: JSON.stringify(OrderDetails),
+                    dataType: "json",
+                    async: true,
+                    success: function (data) {
+                        if (data > 0) {
+                            alert('Cancelled Successfully');
+                            window.location.href = "/IPOrderCancel/IPOrderCancel";
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+            else {
+                OrderId = 0;
+            }
+        }
+        else {
+            alert("Please Select Order");
+        }
+    }
+    function Reload() {
+        window.location.href = "/IPOrderCancel/IPPatientOrderCancel";
+        //window.location.href = "/OrderCancel/PatientOrderCancel";
+    }
+</script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header card-style">
+                <h3 class="card-title">IP Order Cancel</h3>
+                <input type="hidden" id="hidIPOrderId" />
+                <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <div class="shadow-lg p-3 mb-4 bg-body rounded d-flex justify-content-between patientCard flex-wrap align-items-center">
+                    <div>
+                        <label>UHID :</label>
+                        <span id="lbl_IPC_UHID" class="p-1"></span>
+                    </div>
+                    <div>
+                        <label>Name :</label>
+                        <span id="lbl_IPC_PatientName" class="p-1"></span>
+                    </div>
+                    <div>
+                        <label>Order ID :</label>
+                        <span id="lbl_IPC_OrderId" class="p-1"></span>
+                    </div>
+                </div>
+                <div class="shadow-lg p-3 mb-4 bg-body rounded table-wrap">
+                    <table id="tbl_IPCancelOrdDetails" class="table  ">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Test No</th>
+                                <th>Service Name</th>
+                                <th>Date</th>
+                                <th>Amount</th>
+                                <th style='text-align:center'>Cancel</th>
+                                <th>Reason for cancellation</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div>
+                    <div class="col-xs-5 col-sm-5 col-md-5">
+                        <div id="CashCollection" style="display:none;">
+                        </div>
+                    </div>
+                    <div class="labelFloat m-2">
+                        <table class="noborders ">
+                            <tr class="form-group">
+                                <td><label>Total : </label></td>
+                                <td><input id="txtTotalOrder" disabled type="text" class="form-control txtValue" /></td>
+                            </tr>
+                        </table>
+                        <div>
+                            <input type="button" class="btn btn-outline-primary mt-3" id="btnVerify" disabled onclick="SaveIPCancelledService();" value="Save" />
+
+                            <input type="button" style="display:none;" id="btnVerify" disabled value="Save & Verify" class="btn btn-outline-primary" onclick="DisplayCash();" />
+                            @*<input type="button" class="btn btn-outline-primary mt-3" onclick="Reload();" value="Cancel" />*@
+                        </div>
+
+                    </div>
+                </div>
+                <div class="modal fade" id="modal-default" >
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Reason</h4>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="IPUndoSelection();">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <textarea id="txtIPCancelReason" autofocus class="form-control"
+                                          placeholder="Reason For Cancellation" autocomplete="off"></textarea>
+                            </div>
+                            <div class="modal-footer ">
+                                <button type="button" id="btndocverify" onclick="IPSaveReason();" class="btn btn-outline-primary">Save</button>
+                                <button type="button" class="btn btn-outline-primary" onclick="ClearReason();">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+           
+        </div>
+    </div>
+   
+</div>

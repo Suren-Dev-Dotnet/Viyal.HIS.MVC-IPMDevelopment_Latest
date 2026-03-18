@@ -1,0 +1,934 @@
+﻿
+@{
+    ViewData["Title"] = "LicenceActivation";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@using Syncfusion.EJ2
+@using Newtonsoft.Json
+@model Emr_web.Models.LicenceMasterView
+<style type="text/css">
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+</style>
+<script>
+    $(function () {
+        GetUrlpath();
+        var today = new Date();
+        var currentyear = today.getFullYear();
+        var onetwentyyearback = currentyear - 120;
+        var daterange = onetwentyyearback + ':' + currentyear;
+        $('#txtdatefrom').datepicker({
+            changeMonth: true,
+            changeYear: true,
+            yearRange: daterange,
+            dateFormat: 'dd/mm/yy',
+            endDate: "today",
+            maxDate: today,
+        });
+        $('#txtdateto').datepicker({
+            changeMonth: true,
+            changeYear: true,
+            yearRange: daterange,
+            dateFormat: 'dd/mm/yy',
+            endDate: "today",
+            maxDate: today,
+        });
+    });
+    function GetUrlpath() {
+      GetUserRequirement();
+      BindPendingLicence();
+      DefaultMenuBind();
+    }
+    function BindPendingLicence() {
+        try {
+            var Urlpath = sessionStorage.getItem("Urlpath");
+            var newurl = "/api/ControlPanel/GetAllPendingLicence";
+            $.ajax({
+                url: newurl,
+                type: 'get',
+                contentType: "application/json",
+                dataType: "json",
+                success: function (response) {
+                    var html = "";
+                    html += "<table id='tbllicenceactivation' class='table table-striped table-bordered table-hover table-sm' cellspacing='0' width='100%'>";
+                    html += "<thead><tr><th>S.NO</th><th>Orgaization Name</th><th>User Name</th><th>Mobile</th><th>Email</th>";
+                    html += "<th>Clinic Count</th><th>User Count</th>";
+                    html += "<th style='display:none;'>HospitalID</th><th style='display:none;'>LicenceID</th>";
+                    html += "<th style='display:none;'>Preferred Time</th><th style='display:none;'>Licence Activated</th>";
+                    html += "<th>Status</th><th style='display:none;'>RoleID</th>";
+                    html += "<th>StartDate</th><th style='display:none;'>EndDate</th>";
+                    html += "</tr>";
+                    html += "</thead>";
+                    html += "<tbody>";
+                    var LicenceAcvtivated = "";
+                    for (var PatCount = 0; PatCount < response.length; PatCount++) {
+                        var Sno = response[PatCount].SNO;
+                        var OrganizationName = response[PatCount].OrganizationName;
+                        var UserName = response[PatCount].UserName;
+                        var MobileNo = response[PatCount].MobileNo;
+                        var Email = response[PatCount].Email;
+                        var ClinicCount = response[PatCount].ClinicCount;
+                        var UserCount = response[PatCount].UserCount;
+                        var HospitalID = response[PatCount].HospitalID;
+                        var LicenceID = response[PatCount].LicenceID;
+                        var PreferredTime = response[PatCount].PreferredTime;
+                        var IsLicenceActivated = response[PatCount].IsLicenceActivated;
+                        var Roleseqid = response[PatCount].Roleseqid;
+                        var LicenceStartDate = response[PatCount].LicenceStartDate;
+                        var LicenceEndDate = response[PatCount].LicenceEndDate;
+                        if (IsLicenceActivated == false) {
+                            LicenceAcvtivated = "Not Activated";
+                        }
+                        else {
+                            LicenceAcvtivated = "Activated";
+                        }
+
+                        html += "<tr onclick='LicenceClick(this)' style='cursor: pointer;'>" +
+                            "<td>" + Sno + "</td>" +
+                            "<td >" + OrganizationName + "</td>" +
+                            "<td >" + UserName + "</td>" +
+                            "<td>" + MobileNo + "</td>" +
+                            "<td>" + Email + "</td>" +
+                            "<td>" + ClinicCount + "</td>" +
+                            "<td>" + UserCount + "</td>" +
+                            "<td style='display:none;'>" + HospitalID + "</td>" +
+                            "<td style='display:none;'>" + LicenceID + "</td>" +
+                            "<td style='display:none;'>" + PreferredTime + "</td>" +
+                            "<td style='display:none;'>" + IsLicenceActivated + "</td>" +
+                            "<td>" + LicenceAcvtivated + "</td>" +
+                            "<td style='display:none;'>" + Roleseqid + "</td>" +
+                            "<td style='display:none;'>" + LicenceStartDate + "</td>" +
+                            "<td style='display:none;'>" + LicenceEndDate + "</td>" +
+                            "</tr>";
+                    }
+                    html += "</tbody>";
+                    html += "</table>";
+
+                    var myDataTable = $("#my-datatable").html(html);
+                    $("#tbllicenceactivation", myDataTable).dataTable();
+                },
+                failure: function (response) {
+                    alert(response);
+                },
+                error: function (response) {
+                    alert(response);
+                }
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function LicenceClick(SelectedRow) {
+        try {
+            var row = SelectedRow;
+            var sno = row.cells[0].innerHTML;
+            var OrganizationName = row.cells[1].innerHTML;
+            var UserName = row.cells[2].innerHTML;
+            var MobileNo = row.cells[3].innerHTML;
+            var Email = row.cells[4].innerHTML;
+            var ClinicCount = row.cells[5].innerHTML;
+            var UserCount = row.cells[6].innerHTML;
+            var HospitalID = row.cells[7].innerHTML;
+            var LicenceID = row.cells[8].innerHTML;
+            var PreferredTime = row.cells[9].innerHTML;
+            var IsLicenceActivated = row.cells[10].innerHTML;
+            var Roleseqid = row.cells[12].innerHTML;
+            var LicenceStartDate = row.cells[13].innerHTML;
+            var LicenceEndDate = row.cells[14].innerHTML;
+            sessionStorage.setItem("RoleID", Roleseqid);
+
+
+            $("#txthospitalid").val(HospitalID);
+            $("#txtlicenceid").val(LicenceID);
+            $("#txtorganization").val(OrganizationName);
+            $("#txtusername").val(UserName);
+            $("#txtmobileno").val(MobileNo);
+            $("#txtemail").val(Email);
+            $("#txtpreferredtime").val(PreferredTime);
+            $("#txtcliniccount").val(ClinicCount);
+            $("#txtusercount").val(UserCount);
+            $("#txtroleid").val(Roleseqid);
+            $('#txtdatefrom').val(LicenceStartDate);
+            $('#txtdateto').val(LicenceEndDate);
+            SelectRequirement(HospitalID, LicenceID);
+            BindMenuByHospitalAdd(Roleseqid);
+            document.getElementById("tblroleandfeatures").style.display = "block";
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function BindMenuByHospitalAdd(Roleseqid) {
+        try {
+            if (Roleseqid != 0) {
+                var Urlpaths = sessionStorage.getItem("Urlpath");
+                var newurls = "/api/ControlPanel/GetMenuGroup/?Roleid=" + Roleseqid + "";
+                $.ajax({
+                    type: "GET",
+                    url: newurls,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var xmlDoc = $.parseXML(response);
+                        var xml = $(xmlDoc);
+                        var BillDetails = xml.find("AllMenugroups");
+                        if (BillDetails.length > 0) {
+                            $.each(BillDetails, function () {
+                                var MainMenuid = parseInt($(this).find("MainMenuid").text());
+                                var Submenuid = ($(this).find("Submenuid").text());
+                                var Access = ($(this).find("Access_M").text());
+                                var chkid = "#chk_" + Submenuid;
+                                if (Access === "true") {
+                                    $(chkid).prop('checked', true);
+                                }
+                                else {
+                                    $(chkid).prop('checked', false);
+                                }
+                            });
+                            BindFeaturesByMenuMod(Roleseqid);
+                        }
+                        else {
+                            $("#tblMenu tbody").empty();
+                        }
+                    },
+                    failure: function (response) {
+                    },
+                    error: function (response) {
+                    }
+                });
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function DefaultMenuBind() {
+        try {
+            var Urlpath = sessionStorage.getItem("Urlpath");
+            var newurl = "/api/ControlPanel/GetMenus";
+            $.ajax({
+                type: "GET",
+                url: newurl,
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (response) {
+                    var html = "";
+                    var Sno = 0;
+                    var MainmenuArray = new Array();
+                    var xmlDoc = $.parseXML(response);
+                    var xml = $(xmlDoc);
+                    var BillDetails = xml.find("AllMenus");
+                    $("#tblMenu tbody").empty();
+                    if (BillDetails.length > 0) {
+                        $.each(BillDetails, function () {
+                            Sno = Sno + 1;
+                            var MainMenuid = ($(this).find("Menuid").text());
+                            var MainMenuname = ($(this).find("Menuname").text());
+                            var Submenuid = ($(this).find("Submenuid").text());
+                            var Submenuname = ($(this).find("Submenuname").text());
+                            var Access = ($(this).find("Subaccess").text());
+                            var Add = ($(this).find("Subadd").text());
+                            var Modify = ($(this).find("Submodify").text());
+                            var Delete = ($(this).find("Subdelete").text());
+                            var Verify = ($(this).find("SubVerify").text());
+                            MainmenuArray.push({
+                                Mainmenuid: MainMenuid,
+                                Mainmenuname: MainMenuname,
+                                SubMenuid: Submenuid,
+                                SubMenuName: Submenuname,
+                                access: Access,
+                                add: Add,
+                                modify: Modify,
+                                deletee: Delete,
+                                Verifyy: Verify,
+                            });
+                            html += "<tr>";
+                            html += "<td style='display:none;'>" + MainMenuid + "</td>";
+                            html += "<td style='display:none;'>" + Submenuid + "</td>";
+                            html += "<td>" + Sno + "</td>";
+                            html += "<td>" + Submenuname + "</td>";
+                            html += "<td><input type='checkbox' style='cursor:pointer;width: 20px !important;' id='chk_" + Submenuid + "' onclick='BindFeaturesByMenu();' /></td>";
+                            html += "</tr>";
+                        });
+                    }
+
+                    $("#tblMenu tbody").append(html);
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function BindFeaturesByMenuMod(Roleseqid) {
+        try {
+            var Urlpath = sessionStorage.getItem("Urlpath");
+            var newurl = "/api/ControlPanel/GetFeaturesByMenus";
+            var MenuTable = document.getElementById('tblMenu');
+            var roleid = Roleseqid;
+
+            if (MenuTable.rows.length > 0) {
+                var MenuArray = new Array();
+                for (var m = 1; m < MenuTable.rows.length; m++) {
+                    var MainMenuId = parseInt(MenuTable.rows[m].cells[0].innerHTML);
+                    var SubMenuId = parseInt(MenuTable.rows[m].cells[1].innerHTML);
+                    var Checkbox = "#chk_" + SubMenuId;
+                    var IsChecked = $(Checkbox).prop('checked');
+                    if (IsChecked) {
+                        var obj = new Object();
+                        obj.MenuId = SubMenuId;
+                        obj.RoleID = parseInt(roleid);
+                        MenuArray.push(obj);
+                    }
+                }
+               
+                $.ajax({
+                    type: "POST",
+                    url: newurl,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    //data: {
+                    //    featuresInfos: MenuArray
+                    //},
+                    data: JSON.stringify(MenuArray),
+                    success: function (data) {
+                        var html = "";
+                        var Sno = 0;
+                        var OldMenuName = "";
+
+                        $("#tblMenuFeatures tbody").empty();
+                        $.each(data, function (key, value) {
+                            Sno = Sno + 1;
+                            var MenuName = value.MenuName;
+                            var checkboxid = "chkfeature_" + value.FeatureId;
+                            if (MenuName == OldMenuName) {
+                                html += "<tr>";
+                                html += "<td style='display:none;'>" + value.FeatureId + "</td>";
+                                html += "<td>" + Sno + "</td>";
+                                html += "<td>" + value.FeatureName + "</td>";
+                                if (value.IsChecked) {
+                                    html += "<td><input type='checkbox' checked id='" + checkboxid + "' style='cursor:pointer;width: 20px !important;' /></td>";
+                                }
+                                else {
+                                    html += "<td><input type='checkbox' id='" + checkboxid + "' style='cursor:pointer;width: 20px !important;' /></td>";
+                                }
+                                html += "</tr>";
+                            }
+                            else {
+                                OldMenuName = MenuName;
+                                html += "<tr>";
+                                html += "<td colspan='3' style='font-weight:bold;'>" + MenuName + "</td>";
+                                //html += "<td><input type='checkbox' style='cursor:pointer;width: 20px !important;' /></td>";
+                                html += "</tr>";
+                                html += "<tr>";
+                                html += "<td style='display:none;'>" + value.FeatureId + "</td>";
+                                html += "<td>" + Sno + "</td>";
+                                html += "<td>" + value.FeatureName + "</td>";
+                                if (value.IsChecked) {
+                                    html += "<td><input type='checkbox' checked id='" + checkboxid + "' style='cursor:pointer;width: 20px !important;' /></td>";
+                                }
+                                else {
+                                    html += "<td><input type='checkbox' id='" + checkboxid + "' style='cursor:pointer;width: 20px !important;' /></td>";
+                                }
+                                html += "</tr>";
+                            }
+
+                        });
+                        $("#tblMenuFeatures tbody").append(html);
+                    },
+                    failure: function (response) { console.log(response); },
+                    error: function (response) { console.log(response); }
+                });
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function BindFeaturesByMenu() {
+        try {
+            var MenuTable = document.getElementById('tblMenu');
+            if (MenuTable.rows.length > 0) {
+                var MenuArray = new Array();
+                for (var m = 1; m < MenuTable.rows.length; m++) {
+                    var MainMenuId = parseInt(MenuTable.rows[m].cells[0].innerHTML);
+                    var SubMenuId = parseInt(MenuTable.rows[m].cells[1].innerHTML);
+                    var Checkbox = "#chk_" + SubMenuId;
+                    var IsChecked = $(Checkbox).prop('checked');
+                    if (IsChecked) {
+                        var obj = new Object();
+                        obj.MenuId = SubMenuId;
+                        obj.RoleID = sessionStorage.getItem("RoleID");
+                        MenuArray.push(obj);
+                    }
+                }
+                console.log(MenuArray);
+                var Urlpath = sessionStorage.getItem("Urlpath");
+                var newurl = "/api/ControlPanel/GetFeaturesByMenus";
+                $.ajax({
+                    type: "POST",
+                    url: newurl,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    data: JSON.stringify(MenuArray),
+                    success: function (data) {
+                        var html = "";
+                        var Sno = 0;
+                        var OldMenuName = "";
+
+                        $("#tblMenuFeatures tbody").empty();
+                        $.each(data, function (key, value) {
+                            Sno = Sno + 1;
+                            var MenuName = value.MenuName;
+                            var checkboxid = "chkfeature_" + value.FeatureId;
+                            if (MenuName == OldMenuName) {
+                                html += "<tr>";
+                                html += "<td style='display:none;'>" + value.FeatureId + "</td>";
+                                html += "<td>" + Sno + "</td>";
+                                html += "<td>" + value.FeatureName + "</td>";
+                                if (value.IsChecked) {
+                                    html += "<td><input type='checkbox' checked id='" + checkboxid + "' style='cursor:pointer;width: 20px !important;' /></td>";
+                                }
+                                else {
+                                    html += "<td><input type='checkbox' id='" + checkboxid + "' style='cursor:pointer;width: 20px !important;' /></td>";
+                                }
+                                html += "</tr>";
+                            }
+                            else {
+                                OldMenuName = MenuName;
+                                html += "<tr>";
+                                html += "<td colspan='3' style='font-weight:bold;'>" + MenuName + "</td>";
+                                //html += "<td><input type='checkbox' style='cursor:pointer;width: 20px !important;' /></td>";
+                                html += "</tr>";
+                                html += "<tr>";
+                                html += "<td style='display:none;'>" + value.FeatureId + "</td>";
+                                html += "<td>" + Sno + "</td>";
+                                html += "<td>" + value.FeatureName + "</td>";
+                                if (value.IsChecked) {
+                                    html += "<td><input type='checkbox' checked id='" + checkboxid + "' style='cursor:pointer;width: 20px !important;' /></td>";
+                                }
+                                else {
+                                    html += "<td><input type='checkbox' id='" + checkboxid + "' style='cursor:pointer;width: 20px !important;' /></td>";
+                                }
+                                html += "</tr>";
+                            }
+
+                        });
+                        $("#tblMenuFeatures tbody").append(html);
+
+                    },
+                    failure: function (response) { console.log(response); },
+                    error: function (response) { console.log(response); }
+                });
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function OnMenuSelectAllClick() {
+        try {
+            var checkbox = $("#chkAllMenu").prop('checked');
+            var MenuTable = document.getElementById('tblMenu');
+
+            if (MenuTable.rows.length > 0) {
+                for (var m = 1; m < MenuTable.rows.length; m++) {
+                    var MainMenuId = parseInt(MenuTable.rows[m].cells[0].innerHTML);
+                    var SubMenuId = parseInt(MenuTable.rows[m].cells[1].innerHTML);
+                    var Checkbox = "#chk_" + SubMenuId;
+                    $(Checkbox).prop('checked', checkbox);
+                }
+                BindFeaturesByMenu();
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function OnFeaturesSelectAllClick() {
+        try {
+            var checkbox = $("#chkAllFeatures").prop('checked');
+            var FeatureTable = document.getElementById('tblMenuFeatures');
+
+            if (FeatureTable.rows.length > 0) {
+                for (var m = 1; m < FeatureTable.rows.length; m++) {
+                    var FeatureId = FeatureTable.rows[m].cells[0].innerHTML;
+                    if (IsOnlyNumbers(FeatureId)) {
+                        FeatureId = parseInt(FeatureId);
+                        var Checkbox = "#chkfeature_" + FeatureId;
+                        $(Checkbox).prop('checked', checkbox);
+                    }
+                }
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function SelectRequirement(HospitalID, LicenceID) {
+        try {
+            var Urlpath = sessionStorage.getItem("Urlpath");
+            var newurl = "/api/ControlPanel/GetUserRequirementByLicenceID?HospitalID=" + HospitalID + "&LicenceID=" + LicenceID + "";
+            $.ajax({
+                url: newurl,
+                type: "GET",
+                dataType: "json",
+                success: function (response) {
+                    if (response.length > 0) {
+                        var FeatureArray = new Array();
+                        $.each(response, function (key, value) {
+                            var FeatureId = value.SeqID;
+                            FeatureArray.push(FeatureId);
+                        });
+                        $('#drpRequirement').multiselect('select', FeatureArray);
+                    }
+                }
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function GetUserRequirement() {
+        try {
+            var Urlpath = sessionStorage.getItem("Urlpath");
+            var newurl = "/api/ControlPanel/GetUserRequirement";
+            $.ajax({
+                url: newurl,
+                type: "GET",
+                dataType: "json",
+                success: function (response) {
+                    if (response.length > 0) {
+                        $('#drpRequirement').empty();
+                        for (var PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                            var SeqID = response[PCHeader].SeqID;
+                            var RequirementName = response[PCHeader].RequirementName;
+                            $('#drpRequirement')
+                                .append($("<option></option>").val(SeqID).text(RequirementName));
+                        }
+                        $('#drpRequirement').multiselect({
+                            enableFiltering: true,
+                            includeSelectAllOption: true,
+                            maxHeight: 400,
+                            buttonWidth: '100%',
+                            dropUp: true
+                        });
+                    }
+                }
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function DeselectRequirement() {
+        try {
+            var HospitalID = $("#txthospitalid").val();
+            var LicenceID = $("#txtlicenceid").val();
+            var Urlpath = sessionStorage.getItem("Urlpath");
+            var newurl = "/api/ControlPanel/GetUserRequirementByLicenceID?HospitalID=" + HospitalID + "&LicenceID=" + LicenceID + "";
+            $.ajax({
+                url: newurl,
+                type: "GET",
+                dataType: "json",
+                success: function (response) {
+                    if (response.length > 0) {
+                        var FeatureArray = new Array();
+                        $.each(response, function (key, value) {
+                            var FeatureId = value.SeqID;
+                            FeatureArray.push(FeatureId);
+                        });
+                        $('#drpRequirement').multiselect('deselect', FeatureArray);
+                    }
+                }
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function CancelClick() {
+        try {
+            DeselectRequirement();
+            $("#txthospitalid").val('');
+            $("#txtlicenceid").val('');
+            $("#txtorganization").val('');
+            $("#txtusername").val('');
+            $("#txtmobileno").val('');
+            $("#txtemail").val('');
+            $("#txtpreferredtime").val('');
+            $("#txtcliniccount").val('');
+            $("#txtusercount").val('');
+            document.getElementById("tblroleandfeatures").style.display = "none";
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function ActivateLicence() {
+        try {
+            var HospitalId = $("#txthospitalid").val();
+            var LiceneId = $("#txtlicenceid").val();
+            var RoleID = $("#txtroleid").val();
+            var Organizarionname = $("#txtorganization").val();
+            var userName = $("#txtusername").val();
+            var mobileNo = $("#txtmobileno").val();
+            var email = $("#txtemail").val();
+            var clinicCount = $("#txtcliniccount").val();
+            var userCount = $("#txtusercount").val();
+            var datefrom = $("#txtdatefrom").val();
+            var dateto = $("#txtdateto").val();
+            var select_button_val = $('#drpRequirement option:selected').toArray().map(item => item.value);
+            var select_button_text = $('#drpRequirement option:selected').toArray().map(item => item.text);
+            if (select_button_val != "" && select_button_val != null) {
+                var requirementLicenceMAppingarray = new Array();
+                for (var i = 0; i < select_button_val.length; i++) {
+                    var requirementLicence = new Object();
+                    requirementLicence.UserRequirementID = parseInt(select_button_val[i]);
+                    requirementLicence.IsActive = true;
+                    requirementLicence.RequirementName = select_button_text[i];
+                    requirementLicenceMAppingarray.push(requirementLicence);
+                }
+            }
+            var Userrolearray = new Array();
+            var MenuTable = document.getElementById('tblMenu');
+            if (MenuTable.rows.length > 0) {
+                var IsMainmenu = false;
+                var Access = false;
+                var Add = false;
+                var Delete = false;
+                var View = false;
+                var Verify = false;
+                var OldMainMenuId = 0;
+                for (var m = 1; m < MenuTable.rows.length; m++) {
+                    var MainMenuId = parseInt(MenuTable.rows[m].cells[0].innerHTML);
+                    var SubMenuId = parseInt(MenuTable.rows[m].cells[1].innerHTML);
+                    var Checkbox = "#chk_" + SubMenuId;
+                    var IsChecked = $(Checkbox).prop('checked');
+                    if (IsChecked) {
+                        Access = true;
+                        Add = true;
+                        Delete = true;
+                        View = true;
+                        Verify = true;
+                    }
+                    else {
+                        Access = false;
+                        Add = false;
+                        Delete = false;
+                        View = false;
+                        Verify = false;
+                    }
+
+                    if (MainMenuId != OldMainMenuId) {
+                        OldMainMenuId = MainMenuId;
+                        IsMainmenu = true;
+                    }
+                    else {
+                        IsMainmenu = false;
+                    }
+
+                    var Menugroup = new Object();
+                    Menugroup.G_MainMenuid = parseInt(MainMenuId);
+                    Menugroup.G_SubMenuid = parseInt(SubMenuId);
+                    Menugroup.G_Access = Access;
+                    Menugroup.G_Add = Add;
+                    Menugroup.G_Delete = Delete;
+                    Menugroup.G_View = View;
+                    Menugroup.G_Verify = Verify;
+                    Menugroup.G_IsMainMenu = IsMainmenu;
+                    Menugroup.G_Roleid = 0;
+
+                    Userrolearray.push(Menugroup)
+                }
+
+            }
+
+            var roleFeatureMAppingarray = new Array();
+            var FeatureTable = document.getElementById('tblMenuFeatures');
+            if (FeatureTable.rows.length > 0) {
+                for (var m = 1; m < FeatureTable.rows.length; m++) {
+                    var FeatureId = FeatureTable.rows[m].cells[0].innerHTML;
+                    var FeatureCheck = "#chkfeature_" + FeatureId;
+                    var FeatureIsChecked = $(FeatureCheck).prop('checked');
+                    if (FeatureIsChecked) {
+                        var roleFeaturesMappings = new Object();
+                        roleFeaturesMappings.FeatureId = parseInt(FeatureId);
+                        roleFeaturesMappings.IsActive = true;
+                        roleFeatureMAppingarray.push(roleFeaturesMappings);
+                    }
+                }
+            }
+            console.log(roleFeatureMAppingarray);
+            var Licenceinfo = new Object();
+            Licenceinfo.LicenceSeqid = parseInt(LiceneId);
+            Licenceinfo.HospitalID = parseFloat(HospitalId);
+            Licenceinfo.PrimaryUserName = userName;
+            Licenceinfo.MobileNo = parseInt(mobileNo);
+            Licenceinfo.EmailID = email;
+            Licenceinfo.ClinicsCount = parseInt(clinicCount);
+            Licenceinfo.UsersCount = parseInt(userCount);
+            Licenceinfo.Hospitalname = Organizarionname;
+            Licenceinfo.IsActive = true;
+            Licenceinfo.Roleseqid = parseInt(RoleID);
+            Licenceinfo.LicenceStartDate = datefrom;
+            Licenceinfo.LicenceEndDate = dateto;
+            Licenceinfo.userReqMappings = requirementLicenceMAppingarray;
+            Licenceinfo.Menugroup = Userrolearray;
+            Licenceinfo.roleFeaturesMappings = roleFeatureMAppingarray;
+            console.log(Licenceinfo);
+            var newurl = "/api/ControlPanel/NewSignupInsert";
+            $.ajax({
+                url: newurl,
+                type: "POST",
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(Licenceinfo),
+                dataType: 'json',
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (data) {
+                    if (data == true)
+                        alert('Activated Successfully');
+                    window.location.href = "/LicenceActivation/LicenceActivation";
+                },
+                complete: function () { $("#loading").css("display", "none"); },
+                failure: function (response) {
+                    alert(response);
+                },
+                error: function (response) {
+                    alert(response);
+                }
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+</script>
+
+
+<div class="content-wrapper">
+    <br />
+    <div class="row">
+        <div class="col-xs-12 col-sm-12 col-md-12">
+            <div id="loading">
+                <div id="loadingcontent">
+                    @*<p id="loadingspinner">
+                    Please Wait...
+                    </p>*@
+                    <div id="loadingspinner">
+                        <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Main content -->
+    <section class="content">
+        <div class="row">
+            <div class="col-12">
+                <div class="card card-primary">
+                    <div class="card-header" style="margin-top:15px;">
+                        <h3 class="card-title">Licence Activation</h3>
+                        <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+                    </div>
+                    <!-- /.card-header -->
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-xs-3 col-sm-3 col-md-3" style="display:none;">
+                                <div class="form-group">
+                                    <input type="text" id="txthospitalid" class="form-control"
+                                           placeholder="Search" autocomplete="off" />
+                                    <input type="text" id="txtlicenceid" class="form-control"
+                                           placeholder="Search" autocomplete="off" />
+                                    <input type="text" id="txtroleid" class="form-control"
+                                           placeholder="Search" autocomplete="off" />
+                                </div>
+                            </div>
+                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                <div class="form-group">
+                                    <label class="control-label" style="color: black;">
+                                        User Requirements
+                                    </label>
+                                    <select id="drpRequirement" multiple="multiple">
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                <div class="form-group">
+                                    <label class="control-label" style="color: black;">
+                                        Organization Name
+                                    </label>
+                                    <input type="text" disabled id="txtorganization" class="form-control"
+                                           placeholder="Organization Name" autocomplete="off" />
+                                </div>
+                            </div>
+                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                <div class="form-group">
+                                    <label class="control-label" style="color: black;">
+                                        User Name
+                                    </label>
+                                    <input type="text" disabled id="txtusername" class="form-control"
+                                           placeholder="User Name" autocomplete="off" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                <div class="form-group">
+                                    <label class="control-label" style="color: black;">
+                                        Mobile No
+                                    </label>
+                                    <input type="text" disabled id="txtmobileno" class="form-control"
+                                           placeholder="Mobile No" autocomplete="off" />
+                                </div>
+                            </div>
+                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                <div class="form-group">
+                                    <label class="control-label" style="color: black;">
+                                        Email ID
+                                    </label>
+                                    <input type="text" disabled id="txtemail" class="form-control"
+                                           placeholder="Email" autocomplete="off" />
+                                </div>
+                            </div>
+                            @*<div class="col-xs-4 col-sm-4 col-md-4">
+                            <div class="form-group">
+                            <label class="control-label" style="color: black;">
+                            Preferred Time to call
+                            </label>
+                            <input type="text" disabled id="txtpreferredtime" class="form-control"
+                            placeholder="Preferred Time to call" autocomplete="off" />
+                            </div>
+                            </div>*@
+                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                <div class="form-group">
+                                    <label class="control-label" style="color: black;">
+                                        Clinic Count
+                                    </label>
+                                    <input type="text" id="txtcliniccount" class="form-control"
+                                           placeholder="Clinic Count" autocomplete="off" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+
+                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                <div class="form-group">
+                                    <label class="control-label" style="color: black;">
+                                        User Count
+                                    </label>
+                                    <input type="text" id="txtusercount" class="form-control"
+                                           placeholder="User Count" autocomplete="off" />
+                                </div>
+                            </div>
+                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                <div class="form-group">
+                                    <label class="control-label" style="color: black;">
+                                        Licence Start Date
+                                    </label>
+                                    <input type="text" id="txtdatefrom" class="form-control"
+                                           placeholder="Date From" autocomplete="off" />
+                                </div>
+                            </div>
+                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                <div class="form-group">
+                                    <label class="control-label" style="color: black;">
+                                        Licence End Date
+                                    </label>
+                                    <input type="text" id="txtdateto" class="form-control"
+                                           placeholder="Date To" autocomplete="off" />
+                                </div>
+                            </div>
+                        </div>
+                        <div id="tblroleandfeatures" style="display:none;">
+                            <div class="row" style="height:1300px;overflow:scroll;">
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <table id="tblMenu" class="table table-striped table-bordered table-hover dataTable table-reflow">
+                                        <thead>
+                                            <tr>
+                                                <th>S.No</th>
+                                                <th>Menu</th>
+                                                <th>Select All <input id="chkAllMenu" type="checkbox" onclick="OnMenuSelectAllClick();" style='cursor:pointer;width: 20px !important;' /> </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <table id="tblMenuFeatures" class="table table-striped table-bordered table-hover dataTable table-reflow">
+                                        <thead>
+                                            <tr>
+                                                <th>S.No</th>
+                                                <th>Features</th>
+                                                <th>Select All <input id="chkAllFeatures" type="checkbox" onclick="OnFeaturesSelectAllClick();" style='cursor:pointer;width: 20px !important;' /> </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                <button type="button" class="btn btn-primary" onclick="return ActivateLicence();">Activate</button>
+                                <button type="button" class="btn btn-primary" onclick="return CancelClick();">Cancel</button>
+                            </div>
+                        </div>
+                        <br />
+                        <div class="row">
+                            <div class="col-xs-12 col-sm-12 col-md-12">
+                                <div id="my-datatable">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+
+

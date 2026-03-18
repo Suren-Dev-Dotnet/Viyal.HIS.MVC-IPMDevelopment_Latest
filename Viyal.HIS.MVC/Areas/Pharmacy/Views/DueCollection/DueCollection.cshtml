@@ -1,0 +1,280 @@
+﻿<style>
+    body,
+    text {
+        font-family: "Inter", sans-serif;
+    }
+    img {
+        width: 32px;
+    }
+    .container-flex {
+        display: flex;
+        gap: 30px 30px; /* row-gap column gap */
+        padding: 0.5rem;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    .field {
+        border-radius: 8px;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        .field:hover {
+            transform: scale(1); /* Enlarge the image slightly on hover */
+            filter: brightness(1.1); /* Brighten the image on hover */
+            box-shadow: 0 0 10px #007bff; /* Apply a blue border when clicked */
+        }
+    .container-fluid {
+        background-color: white;
+    }
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+        width: 100%;
+    }
+    .img1 {
+        height: 32px;
+        width: 32px;
+        cursor: pointer;
+    }
+    .floatTotal {
+        float: right;
+    }
+    .amt {
+        width: 100px !important;
+    }
+    .card-number {
+        width: 125px !important;
+    }
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+    .table thead th {
+        vertical-align: top;
+        color: black;
+    }
+    img_open {
+        width: 32px;
+    }
+    img_close {
+        width: 32px;
+    }
+    .cardpatientdetails {
+        background-color: #c7e5f6;
+    }
+
+    tr {
+        
+        text-align: left;
+        vertical-align: middle !important;
+        padding: 8px;
+        border-bottom: 1px solid #dee2e6;
+    }
+</style>
+<script src="~/js/Areas/DueCollection/DueCollection.js"></script>
+<br />
+<div id="DuePatientDetails">
+<div class="d-flex shadow-lg p-3 mb-4 bg-body rounded container-flex flex-wrap align-items-center">
+    
+        <div class="d-flex align-items-center">
+            <label>From:</label>
+            <input id="FromDate" type="text" class="form-control field ml-2" placeholder="dd/mm/yyyy" autocomplete="off" />
+        </div>
+        <div class="d-flex align-items-center">
+            <label>To:</label>
+            <input id="ToDate" type="text" class="form-control field ml-2" autocomplete="off" />
+        </div>
+        <div>
+            <input type="text" id="txtPatientDueSearch" class="form-control field"
+                   placeholder="Search" autocomplete="off" />
+        </div>
+        <div>
+            <button class="btn btn-outline-primary"
+                    onclick="GetDuePatientsByHospital();">
+                Search
+            </button>
+        </div>
+        <div>
+            <label class="form-group">Total Due:</label>
+            <input disabled type="text" id="tblduetotal" />
+        </div>
+    </div>
+</div>
+<div id="DueDetails">
+<div class="d-flex shadow-lg p-3 mb-4 bg-body rounded container-flex flex-wrap align-items-center">
+    
+        <div class="table-wrap table-responsive">
+            <table class="table table-hover"
+                   id="tblDueCollection">
+                <thead>
+                    <tr>
+                        <th>S.No</th>
+                        <th>UHID</th>
+                        <th>Patient Name</th>
+                        <th>Due</th>
+                        <th>Due By</th>
+                        <th>Company / Insurance Name</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+        <input type="hidden" id="hidPayment" />
+    </div>
+</div>
+<div id="ShowBills">
+    <div class="d-flex justify-content-between">
+        <div>
+            <label>Detail</label>
+        </div>
+        <div>
+            <button class="btn btn-outline-primary" onclick="Getduedetails();">Back</button>
+        </div>
+    </div>
+    <hr />
+    <div class="d-flex shadow-lg p-3 mb-4 bg-body rounded justify-content-between cardpatientdetails flex-wrap align-items-center">
+        <div>
+            <label>UHID:</label>
+            <span id="lblDuePatientID" style="color:blue;" ></span>
+        </div>
+        <div>
+            <label>Name:</label>
+            <span id="lblDuePatinetName" style="color:blue;" ></span>
+        </div>
+        <div>
+            <label>Due:</label>
+            <span id="lblDueAmountToPay" style="color:blue;" ></span>
+        </div>
+    </div>
+    
+    <div class="table-wrap table-responsive shadow-lg p-3 mb-4 bg-body rounded">
+        <table class="table"
+               id="tblDueBills">
+            <thead>
+                <tr>
+                    <th>S.No</th>
+                    <th>Bill No</th>
+                    <th>Bill Date</th>
+                    <th>Total Amount</th>
+                    <th>Due Amount</th>
+                    <th>Due By</th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+    </div>
+    <div class="floatTotal shadow-lg p-3 mb-4 bg-body rounded">
+        <div id="Payment">
+            <div id="Hospital" style="display:none;">
+                <div class="form-group">
+                    <label>
+                        Payment By Hospital
+                    </label>
+                </div>
+            </div>
+            <table>
+                <tr>
+                    <td><label></label></td>
+                    <td>
+                        <input type="text" id="txtCashAmount" class="form-control field"
+                               placeholder="Cash Amount"
+                               onkeypress='return isNumberAndDecimal(this,event)'
+                               autocomplete="off" />
+                    </td>
+                </tr>
+                <tr>
+                    <td><label></label></td>
+                    <td>
+                        <input type="text" id="txtDebitCard" class="form-control field"
+                               placeholder="Debit Card Amount"
+                               onkeypress='return isNumberAndDecimal(this,event)'
+                               autocomplete="off" />
+                    </td>
+                    <td>
+                        <input type="text" id="txtDebitCardRef" class="form-control field"
+                               placeholder="Last Four Digits" maxlength="4"
+                               onkeypress='return isNumberAndDecimal(this,event)'
+                               autocomplete="off" />
+                    </td>
+                </tr>
+                <tr>
+                    <td><label></label></td>
+                    <td>
+                        <input type="text" id="txtCreditCard" class="form-control field"
+                               placeholder="Credit Card Amount"
+                               onkeypress='return isNumberAndDecimal(this,event)'
+                               autocomplete="off" />
+                    </td>
+                    <td>
+                        <input type="text" id="txtCreditCardRef" class="form-control field"
+                               placeholder="Last Four Digits" maxlength="4"
+                               onkeypress='return isNumberAndDecimal(this,event)'
+                               autocomplete="off" />
+                    </td>
+                </tr>
+                <tr>
+                    <td><label></label></td>
+                    <td>
+                        <input type="text" id="txtBank" class="form-control field"
+                               placeholder="Bank/UPI Amount"
+                               onkeypress='return isNumberAndDecimal(this,event)'
+                               autocomplete="off" />
+                    </td>
+                    <td>
+                        <input type="text" id="txtBankRef" class="form-control field"
+                               placeholder="Reference No"
+                               onkeypress='return isNumberAndDecimal(this,event)'
+                               autocomplete="off" />
+                    </td>
+                </tr>
+                <tr>
+                    <td><label></label></td>
+                    <td>
+                        <input type="text" id="txtCheque" class="form-control field"
+                               placeholder="Cheque/Other Cards Amount"
+                               onkeypress='return isNumberAndDecimal(this,event)'
+                               autocomplete="off" />
+                    </td>
+                    <td>
+                        <input type="text" id="txtChequeRef" class="form-control field"
+                               placeholder="Cheque No"
+                               onkeypress='return isNumberAndDecimal(this,event)'
+                               autocomplete="off" />
+                    </td>
+                </tr>
+            </table>
+        </div>
+        <div class="floatTotal">
+            <button class="btn btn-outline-primary"
+                    onclick="SaveDueCollection();">
+                Save
+            </button>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,463 @@
+﻿
+<style>
+    .container-fluid {
+        background-color: white;
+    }
+
+    .container-flex {
+        display: flex;
+        gap: 30px 30px; /* row-gap column gap */
+        padding: 0.5rem;
+    }
+
+    .card-style {
+        padding-top: 1em;
+        background-color: #498dcb;
+        color: white;
+    }
+
+    img {
+        width: 32px;
+    }
+
+    .view {
+        display: flex;
+        flex-direction: column;
+        align-content: center;
+        justify-content: center;
+        align-items: center;
+        width: 60px;
+    }
+
+    .field {
+        border-radius: 8px;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .field:hover {
+            transform: scale(1); /* Enlarge the image slightly on hover */
+            filter: brightness(1.1); /* Brighten the image on hover */
+            box-shadow: 0 0 10px #007bff; /* Apply a blue border when clicked */
+        }
+
+    .view1 {
+        display: flex;
+        gap: 30px 50px;
+    }
+</style>
+<script>
+
+    $(document).ready(function () {
+        GetBedCategory();
+        GetWardMaster();
+        GetBedView();
+
+    });
+    function GetWardMaster() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetAllWardNamneByHospital",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#btnWard').empty();
+                    $('#btnWard')
+                        .append($("<option></option>").val("").text("ALL"));
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var HIS_M_BEDWardid = response[PCHeader].HIS_M_BEDWardid;
+                        var HIS_M_BEDWardName = response[PCHeader].HIS_M_BEDWardName;
+                        $('#btnWard')
+                            .append($("<option></option>").val(HIS_M_BEDWardid).text(HIS_M_BEDWardName));
+                    }
+                }
+            }
+        });
+    }
+    function GetBedCategory() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetAllBedCategoryByHospital",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+
+                    $('#drpCategory').empty();
+                    $('#drpCategory')
+                        .append($("<option></option>").val("").text("ALL"));
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var HIS_M_BedCategoryID = response[PCHeader].HIS_M_BedCategoryID;
+                        var HIS_M_BedCategoryName = response[PCHeader].HIS_M_BedCategoryName;
+                        $('#drpCategory')
+                            .append($("<option></option>").val(HIS_M_BedCategoryID).text(HIS_M_BedCategoryName));
+                    }
+                }
+            }
+        });
+    }
+
+
+    function GetBedView() {
+        $.ajax({
+            url: rootUrl + "/api/BedmanagementApi/GetIPBedMasterDetails",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                BindBedDeatils(response);
+            }
+        });
+
+    }
+
+    function BindBedDeatils(response) {
+        var html = "";
+        var img_Url = "";
+
+        for (i = 0; i < response.length; i++) {
+            var HIS_STATUSDesc = response[i].HIS_STATUSDesc;
+            var HIS_M_BEDID = response[i].HIS_M_BEDID;
+            var HIS_M_BEDDESC = response[i].HIS_M_BEDDESC;
+            var HIS_M_BEDWARDID = response[i].HIS_M_BEDWARDID;
+            var HIS_M_BED_CATEGORYID = response[i].HIS_M_BED_CATEGORYID;
+            var HIS_PatientID = response[i].HIS_PatientID;
+            var HIS_Pat_AdmissionID = response[i].HIS_Pat_AdmissionID;
+            var Gender = response[i].Gender;
+
+            var HIS_M_BedCategoryName = response[i].HIS_M_BedCategoryName;
+            var HIS_M_BEDWardName = response[i].HIS_M_BEDWardName;
+            var HIS_M_Category_Rate = response[i].HIS_M_Category_Rate;
+            var HIS_Second_BedID = response[i].HIS_Second_BedID;
+
+            html += "<td data-AdmitId='" + HIS_Pat_AdmissionID + "' data-Gender='" + Gender + "' data-CN='" + HIS_M_BedCategoryName + "'data-WN='" + HIS_M_BEDWardName + "' data-CR='" + HIS_M_Category_Rate + "' BedFID='" + HIS_M_BEDID + "' BedSID='" + HIS_Second_BedID + "' class='beds' onclick = 'GetSelectedPatient(this);' > ";
+
+
+            if (HIS_STATUSDesc == "ADMITTED") {
+                img_Url = "../images/AdmittedBeds.png";
+                html += "<a class='view field'>";
+                html += "<img src='" + img_Url + "' />";
+                html += "<label>" + HIS_M_BEDDESC + "</label>";
+                html += "</a>";
+            }
+            else if (HIS_STATUSDesc == "VACANT" && Gender == "Female") {
+                img_Url = "../images/FemaleBeds.png";
+                html += "<a class='view field'>";
+                html += "<img src=" + img_Url + " />";
+                html += "<label>" + HIS_M_BEDDESC + "</label>";
+                html += "</a>";
+            }
+            else if (HIS_STATUSDesc == "VACANT") {
+                img_Url = "../images/VacantBeds.png";
+                html += "<a class='view field'>";
+                html += "<img src=" + img_Url + " />";
+                html += "<label>" + HIS_M_BEDDESC + "</label>";
+                html += "</a>";
+            }
+        }
+        $('#bedList').html(html);
+    }
+
+    function GetSelectedPatient(SelectedRow) {
+        var td = SelectedRow;
+        var BedId = td.innerText;
+        var AdmitId = td.getAttribute("data-AdmitId");
+        var Gender = td.getAttribute("data-Gender");
+
+
+        var CategoryName = td.getAttribute("data-CN");
+        var Ward = td.getAttribute("data-WN");
+        var CategoryRate = td.getAttribute("data-CR");
+        var BedFID = td.getAttribute("BedFID");
+        var BedSID = td.getAttribute("BedSID");
+        GetPatientDetailsByBeds(AdmitId, BedId, Gender, CategoryName, Ward, CategoryRate, BedFID, BedSID);
+
+    }
+
+    function IsEnterkey(event) {
+        var bedSearch = $('#txtBedSearch').val();
+        var BedDesc = $('#txtBedNumberSearch').val();
+        if (event.key === "Enter" || (bedSearch == "" && BedDesc == "")) {
+            GetBedDeatilsBySearch();
+        }
+    }
+
+    function GetBedDeatilsBySearch() {
+        var bedSearch = $('#txtBedSearch').val();
+        var BedDesc = $('#txtBedNumberSearch').val();
+        var category = $('#drpCategory option:selected').text();
+        var ward = $('#btnWard option:selected').text();
+        var Type = $('#drpType option:selected').text();
+        if (Type == "ADMIT") {
+            Type = "ADMITTED";
+        }
+        else if (Type == "VACANT") {
+            Type = "VACANT";
+        }
+        $.ajax({
+            url: rootUrl + "/api/BedmanagementApi/GetBedDetailsBySearch",
+            type: "GET",
+            data: {
+                Search: bedSearch,
+                BedDesc: BedDesc,
+                Category: category,
+                Ward: ward,
+                Type: Type
+            },
+            dataType: "json",
+            success: function (response) {
+                BindBedDeatils(response);
+            }
+        });
+    }
+
+    function PatientBedDetailsPopup() {
+        $('#modal-BedDetails').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+        $('#modal-BedDetails').modal('show');
+    }
+
+    function GetPatientDetailsByBeds(AdmitId, BedId, Gender, CategoryName, Ward, CategoryRate, BedFID, BedSID) {
+        $.ajax({
+            url: rootUrl + "/api/BedmanagementApi/GetPatientDetailsByBeds",
+            type: "GET",
+            data: {
+                AdmissionId: AdmitId
+            },
+            dataType: "json",
+            success: function (response) {
+                $('#modal-BedDetails').modal({
+                    backdrop: 'static',
+                    keyboard: false
+                })
+                $('#modal-BedDetails').modal('show');
+                if (response.length > 0) {
+                    if (response[0].DOB == null) {
+                        response[0].DOB = "";
+                    }
+                    $('#divBeds').prop("hidden", false);
+                    $('#vacantbeds').prop("hidden", true);
+
+                    $('#lblBedId').html(BedId);
+                    $('#lblCategoryName').html(CategoryName);
+                    $('#lblWardName').html(Ward);
+                    $('#lblCategoryRate').html(CategoryRate);
+
+                    $('#lblPatientName').html(response[0].FirstName);
+                    $('#lblPatientId').html(response[0].PatientID);
+                    $('#lblAdmitId').html(response[0].AdmissionID);
+                    $('#lblGender').html(response[0].Gender);
+                    $('#lblDob').html(response[0].DOB);
+                    $('#lblContactNumber').html(response[0].MobileNumber);
+                    $('#lblAddress').html(response[0].PatientAddress1);
+                    $('#lblAdmitDoctor').html(response[0].DoctorName);
+                    $('#lblAdmitDate').html(response[0].HIS_AdmitDtTime);
+
+                    if (BedFID == BedSID) {
+
+                        $('#lblExtraBed').html('<img src="/images/ExtraBed.png" />');
+                    }
+                    else {
+                        $('#lblExtraBed').html("");
+                    }
+                }
+
+                else {
+                    if (Gender == "Female") {
+                        $('#divBeds').prop("hidden", true);
+                        $('#divVacantBeds').prop("hidden", true);
+                        $('#divFVacantBeds').prop("hidden", false);
+                        $('#vacantbeds').prop("hidden", false);
+                        $('#lblFemaleVacantBedId').html(BedId);
+                    }
+                    else {
+                        $('#divBeds').prop("hidden", true);
+                        $('#divFVacantBeds').prop("hidden", true);
+                        $('#divVacantBeds').prop("hidden", false);
+                        $('#vacantbeds').prop("hidden", false);
+                        $('#lblVacantBedId').html(BedId);
+                    }
+
+                    $('#lblVacantCategoryName').html(CategoryName);
+                    $('#lblVacantWardName').html(Ward);
+                    $('#lblVacantCategoryRate').html(CategoryRate);
+                }
+            }
+        });
+    }
+</script>
+
+<div class="content-wrapper">
+    <div class="container-fluid">
+
+        <div class="card">
+            <div class="card-header card-style">
+                <h3 class="card-title">Bed View</h3>
+                <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <div class="row container-flex shadow-lg p-3 mb-4 bg-body rounded ">
+
+                    <div>
+                        <input type="text" id="txtBedSearch" placeholder="Search" class="form-control field" autocomplete="off" onkeyup="GetBedDeatilsBySearch();" />
+                        @* <img onclick="GetBedDeatilsBySearch();" src="~/images/icons8-search-50.png" style="height: 20px;margin-top: 7px;margin-right: 7px;" /> *@
+                    </div>
+
+                    <div>
+                        <input type="text" id="txtBedNumberSearch" placeholder="BedNumber Search" class="form-control field" autocomplete="off" onkeyup="GetBedDeatilsBySearch();" />
+                        @* <img onclick="GetBedDeatilsBySearch();" src="~/images/icons8-search-50.png" style="height: 20px;margin-top: 7px;margin-right: 7px;" /> *@
+                    </div>
+
+                    <div>
+                        <label>Category</label>
+                    </div>
+
+                    <div>
+                        <select class="dropdown form-control field" onchange="GetBedDeatilsBySearch();" id="drpCategory"></select>
+                    </div>
+
+                    <div>
+                        <label>Ward</label>
+                    </div>
+
+                    <div>
+                        <select class="dropdown form-control field" onchange="GetBedDeatilsBySearch();" id="btnWard"></select>
+                    </div>
+
+                    <div>
+                        <label>Type</label>
+                    </div>
+
+                    <div>
+                        <select class="form-control field" id="drpType" onchange="GetBedDeatilsBySearch();">
+                            <option>ALL</option>
+                            <option>ADMIT</option>
+                            <option>VACANT</option>
+                        </select>
+                    </div>
+
+                </div>
+                <br />
+                <div class="row view1 shadow-lg p-3 mb-4 bg-body rounded" id="bedList">
+                </div>
+
+            </div>
+            <div class="modal fade" id="modal-BedDetails">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4 class="modal-title">Patient Details </h4>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                        <div class="modal-body eventOthrsForm ">
+                            <div id="vacantbeds" class="row container-flex shadow-lg p-3 mb-4 bg-body rounded justify-content-between">
+                                <div id="divVacantBeds">
+                                    <label>Bed No:</label>
+                                    <label style=" background-color: green; color: white;" id="lblVacantBedId"></label>
+                                </div>
+                                <div id="divFVacantBeds">
+                                    <label>Bed No:</label>
+                                    <label style=" background-color: deeppink; color: white;" id="lblFemaleVacantBedId"></label>
+                                </div>
+                                <div id="divvacantCN">
+                                    <label>Category:</label>
+                                    <span id="lblVacantCategoryName"></span>
+                                </div>
+                                <div id="divvacantWN">
+                                    <label>Ward:</label>
+                                    <span id="lblVacantWardName"></span>
+                                </div>
+                                <div id="divvacantCR">
+                                    <label>Category Rate:</label>
+                                    <span id="lblVacantCategoryRate"></span>
+                                </div>
+                            </div>
+
+                            <div id="divBeds">
+                                <div class="row container-flex shadow-lg p-3 mb-4 bg-body rounded justify-content-between">
+
+                                    <div>
+                                        <label>Bed No:</label>
+                                        <label style=" background-color: red; color: white;" id="lblBedId"></label>
+                                    </div>
+                                    <div>
+                                        <label>Category:</label>
+                                        <span id="lblCategoryName"></span>
+                                    </div>
+                                    <div>
+                                        <label>Ward:</label>
+                                        <span id="lblWardName"></span>
+                                    </div>
+                                    <div>
+                                        <label>Category Rate:</label>
+                                        <span id="lblCategoryRate"></span>
+                                    </div>
+                                    <div>
+                                        <label id="lblExtraBed" title="ExtraBed"></label>
+                                    </div>
+                                </div>
+                                <div class="row container-flex ">
+                                    <div>
+                                        <label>Patient Name:</label>
+                                        <span class="form-control field" id="lblPatientName"></span>
+                                    </div>
+
+                                    <div>
+                                        <label>Patient ID:</label>
+                                        <span class="form-control field" id="lblPatientId"></span>
+                                    </div>
+
+                                    <div>
+                                        <label>Admit ID:</label>
+                                        <span class="form-control field" id="lblAdmitId"></span>
+                                    </div>
+
+                                    <div>
+                                        <label>Gender:</label>
+                                        <span class="form-control field" id="lblGender"></span>
+                                    </div>
+                                </div>
+                                <br />
+                                <div class="row container-flex">
+                                    <div>
+                                        <label>D.O.B:</label>
+                                        <span class="form-control field" id="lblDob"></span>
+                                    </div>
+                                    <div>
+                                        <label>Admitted Dt:</label>
+                                        <span class="form-control field" id="lblAdmitDate"></span>
+                                    </div>
+
+                                    <div>
+                                        <label>Admitted Doctor:</label>
+                                        <span class="form-control field" id="lblAdmitDoctor"></span>
+                                    </div>
+                                </div>
+                                <br />
+                                <div class="row container-flex">
+                                    <div>
+                                        <label>Contact No:</label>
+                                        <span class="form-control field" id="lblContactNumber"></span>
+                                    </div>
+
+                                    <div>
+                                        <label>Address:</label>
+                                        <span class="form-control field" id="lblAddress"></span>
+                                    </div>
+
+
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,27 @@
+﻿@model Viyal.HIS.MVC.Models.HospitalIPRange
+<script type="text/javascript">
+    function SaveIPRange() {
+
+        $.ajax({
+            url: "/HospitalIPRange/SaveIPRange",
+            type: "GET",
+            data: {
+                HospitalID: parseInt($("#txtHospitalId").val()),
+                StartIP: $("#txtstartIP").val(),
+                EndIP: $("#txtEndIP").val()
+            },
+            dataType: "json",
+            success: function (response) {
+                alert(response);
+            }
+        });
+    }
+</script>
+<div class="text-center">
+
+    <input id="txtHospitalId" required placeholder="Hospital Id" value="1" />
+    <input id="txtRuleName" required placeholder="RuleName" value="New" />
+    <input id="txtstartIP" required placeholder="Start IP" value="192.168.1.1" />
+    <input id="txtEndIP" required placeholder="End IP" value="192.168.1.100" />
+    <button class="btn btn-primary" id="btnsearch" style="margin-top:29px;" onclick="SaveIPRange();">Submit</button>
+</div>

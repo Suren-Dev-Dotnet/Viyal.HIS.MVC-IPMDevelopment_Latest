@@ -1,0 +1,547 @@
+﻿@{
+    ViewData["Title"] = "SurgicalDispense";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style type="text/css">
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+        z-index: 1000;
+    }
+
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+    .detail {
+        margin-left: 35px
+    }
+
+    .sub {
+        margin-left: -250px;
+    }
+
+    .settle {
+        width: 100%;
+        margin-top: 20px;
+        margin-left: 74px;
+        margin-bottom: 20px;
+    }
+
+    .lab {
+        width: 85px;
+    }
+
+    .head {
+        border: 1px solid #dddddd;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        color: black;
+        font-size: 15px;
+        /*background-color: #7e8ae33b;*/
+    }
+
+    .head1 {
+        border: 1px solid #dddddd;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        color: black;
+        font-size: 14px;
+    }
+
+    table {
+        font-family: arial, sans-serif;
+        border-collapse: collapse;
+        width: 100%;
+    }
+
+    th {
+        border: 1px solid #dddddd;
+        text-align: center;
+        padding: 2.5px;
+        font-size: 15px;
+        color: black;
+    }
+
+    td {
+        border: 1px solid #dddddd;
+        text-align: left;
+        padding: 4px;
+        /*display: contents;*/
+        font-family: serif;
+    }
+
+
+    .even:nth-child(even) {
+        background-color: #8080800d;
+    }
+
+    .container-fluid {
+        background-color: white;
+    }
+
+    .Search {
+        margin-top: 23px;
+        margin-left: 20px;
+    }
+
+
+
+    .container-fluid {
+        background-color: white;
+    }
+
+
+    .btn {
+        color: #fff;
+        background-color: #007bff;
+        border-color: #007bff;
+        box-shadow: none;
+        font-size: 14px;
+        font-style: normal;
+        font-weight: 600;
+    }
+
+    .btns {
+        width: 94px;
+        margin-left: -1px;
+        margin-top: 13px;
+        border: none;
+        padding: 8px;
+        font-weight: 600;
+        box-shadow: none;
+        font-size: 14px;
+        font-style: normal;
+        border-radius: 4px;
+    }
+
+
+    .search {
+        margin-top: 23px;
+        margin-left: 20px;
+        width: 100%;
+    }
+
+    .Tex {
+        width: 106px;
+    }
+
+    .pays {
+        margin-left: 120%;
+        margin-top: 20%;
+        border: 1px solid gray;
+        /* border-left: 20px; */
+        width: 100px;
+        margin-right: 0px;
+        padding-left: 375px;
+        padding-top: 20px;
+        box-sizing: border-box;
+    }
+
+    .lab {
+        font-size: 14px;
+        font-family: serif;
+        color: black;
+    }
+
+    .text {
+        width: 120px;
+    }
+
+    .noborders td {
+        border-top: 0px solid #dee2e6 !important;
+        border: 0px solid #dddddd !important;
+    }
+
+    .topics tr {
+        line-height: 1.5;
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+        z-index: 1000;
+    }
+
+
+    .PadingClass {
+        padding: 0px !important;
+    }
+</style>
+<script src="~/js/Areas/SurgicalDispense/SurgicalDispense.js"></script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                @*<p id="loadingspinner">
+                Please Wait...
+                </p>*@
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header" style="margin-top:10px;">
+                        <h3 class="card-title">Dispense</h3>
+                        <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;"
+                            onclick="GotoLogin();" />
+                    </div>
+                    <div class="card-body">
+                        <div class="col-xs-12 col-sm-12 col-md-12">
+                            <div class="row">
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <div>
+                                        <label>Customer Name </label>
+                                        <input type="text" id="txtCustomerName" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <div class="form-group">
+                                        <label>
+                                            Address
+                                        </label>
+                                        <input type="text" id="txtSurDispenseAddress" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <div class="form-group">
+                                        <label>
+                                            City
+                                        </label>
+                                        <input type="text" id="txtSurDispenseCity" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <div class="form-group">
+                                        <label>
+                                            Country
+                                        </label>
+                                        <input type="text" id="txtSurDispenseCountry" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2" style="display:none;">
+                                    <div class="form-group">
+                                        <label>
+                                            Phone Number
+                                        </label>
+                                        <input type="text" id="txtSurDispensePhone" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <div class="form-group">
+                                        <label>
+                                            Wahrehouse
+                                        </label>
+                                        <select class="form-control" id="ddlSurgicalStoreName">
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <input type="text" id="txtSurgicalItemSearch" placeholder="Search Product Name"
+                                        class="form-control" onkeypress="SearchSurgicalInstrument();" />
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-9 col-sm-9 col-md-9">
+                                    <table class="table table-bordered table-striped" id="tblSurgicalItemBind">
+                                        <thead>
+                                            <tr>
+                                                <th>S.NO</th>
+                                                <th>Product Name</th>
+                                                <th>Model Name</th>
+                                                <th>Model No</th>
+                                                <th>Rate</th>
+                                                <th>Qty</th>
+                                                <th>Stock</th>
+                                                <th>Amount</th>
+                                                <th>Tax</th>
+                                                <th>Total</th>
+                                                <th>Delete</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <div class="row">
+                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                            <div class="row">
+                                                <div>
+                                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                                        <table class="noborders topics">
+                                                            <tr class="form-group">
+                                                                <td><label>Total:</label></td>
+                                                                <td>
+                                                                    <input id="txtTotalamt"
+                                                                        onkeypress='return isNumberKey(event)' disabled
+                                                                        style="border-color: #80808030;margin-bottom: 3px;width: 70px;text-align: right;"
+                                                                        type="text" />
+                                                                </td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td><label>Tax:</label></td>
+                                                                <td>
+                                                                    <input id="txtTotalVatmat"
+                                                                        onkeypress='return isNumberKey(event)' disabled
+                                                                        style="border-color: #80808030;margin-bottom: 3px;width: 70px;text-align: right;"
+                                                                        type="text" />
+                                                                </td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td><label>Total amount:</label></td>
+                                                                <td>
+                                                                    <input id="txtGrandTotal"
+                                                                        onkeypress='return isNumberKey(event)' disabled
+                                                                        style="border-color: #80808030;margin-bottom: 3px;width: 70px;text-align: right;"
+                                                                        type="text" />
+                                                                </td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td><label>Discount:</label></td>
+                                                                <td>
+                                                                    <Select id="ddlDiscountType"
+                                                                        class="input form-control-sm d-block"
+                                                                        style='padding:0px'
+                                                                        onchange="TotalDiscountCalculation();">
+                                                                        <option Value='PER'>PER</option>
+                                                                        <option Value='LS'>LS</option>
+                                                                    </Select>
+                                                                </td>
+                                                                <td>
+                                                                    <input class="input form-control-sm d-block"
+                                                                        id="txtRateValue"
+                                                                        style='width:47px;text-align: right;'
+                                                                        type="text"
+                                                                        onkeypress='return isNumberKey(event)'
+                                                                        onchange="TotalDiscountCalculation();">
+                                                                </td>
+                                                                <td>
+                                                                    <input id="txtDiscountAmt" disabled
+                                                                        onkeypress='return isNumberKey(event)'
+                                                                        style="border-color: #80808030;width: 56px;text-align: right;"
+                                                                        type="text" />
+                                                                </td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td><label style="width:130px">Pending To Pay:</label>
+                                                                </td>
+                                                                <td>
+                                                                    <input id="txtCurrentDue" value=""
+                                                                        onkeypress='return isNumberKeyisNumberKey(event)'
+                                                                        disabled onchange="DueChange();"
+                                                                        style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;"
+                                                                        type="text" />
+                                                                </td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td><label style="width:130px">Rounded Off:</label></td>
+                                                                <td>
+                                                                    <input id="txtRoundoff" value=""
+                                                                        onkeypress='return isNumberKeyisNumberKey(event)'
+                                                                        disabled onchange="DueChange();"
+                                                                        style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-top: 0px;"
+                                                                        type="text" />
+                                                                </td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td><label style="width:130px">Net Total
+                                                                        Payable:</label></td>
+                                                                <td>
+                                                                    <input id="txtNetTotal" value="0.00"
+                                                                        onkeypress='return isNumberKey(event)' disabled
+                                                                        style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-top: 0px;"
+                                                                        type="text" />
+                                                                </td>
+                                                            </tr>
+                                                        </table>
+                                                        <br />
+                                                        <table class="noborders topics">
+                                                            <tr>
+                                                                <td><label>Cash:</label></td>
+                                                                <td>
+                                                                    <input id="txtCashAmt"
+                                                                        onchange="TotalCalculationChange(this);"
+                                                                        onkeypress='return isNumberAndDecimal(this,event)'
+                                                                        style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-left:0px"
+                                                                        type="text" />
+                                                                </td>
+                                                            </tr>
+                                                            <tr>
+
+                                                                <td><label>Credit Card:</label></td>
+                                                                <td>
+                                                                    <input id="txtCreditCardAmt"
+                                                                        onchange="TotalCalculationChange(this);"
+                                                                        onkeypress='return isNumberAndDecimal(this,event)'
+                                                                        style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-left:0px"
+                                                                        type="text" />
+                                                                </td>
+                                                                <td>
+                                                                    <input id="txtCreditCardNum" maxlength="4"
+                                                                        onkeypress='return isNumberKey(event)'
+                                                                        style="border-color: #80808030;margin-bottom: 0px;width: 120px;"
+                                                                        placeholder="Last Four Digits" type="text" />
+                                                                </td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td><label>Debit Card:</label></td>
+                                                                <td>
+                                                                    <input id="txtDebitCardAmt"
+                                                                        onchange="TotalCalculationChange(this);"
+                                                                        onkeypress='return isNumberAndDecimal(this,event)'
+                                                                        style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-left:0px"
+                                                                        type="text" />
+                                                                </td>
+                                                                <td>
+                                                                    <input id="txtDebitCardNumber" maxlength="4"
+                                                                        onkeypress='return isNumberKey(event)'
+                                                                        style="border-color: #80808030;margin-bottom: 0px;width: 114px;"
+                                                                        placeholder="Last Four Digits" type="text" />
+                                                                </td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td><label>Bank/UPI:</label></td>
+                                                                <td>
+                                                                    <input id="txtBankAmt"
+                                                                        onchange="TotalCalculationChange(this);"
+                                                                        onkeypress='return isNumberAndDecimal(this,event)'
+                                                                        style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-left:0px"
+                                                                        type="text" />
+                                                                </td>
+                                                                <td>
+                                                                    <input id="txtBankRefNum"
+                                                                        onkeypress='return isNumberKey(event)'
+                                                                        style="border-color: #80808030;margin-bottom: 0px;width: 120px;"
+                                                                        placeholder="Reference No" type="text" />
+                                                                </td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td><label class="lab">Cheque/Other Cards:</label></td>
+                                                                <td>
+                                                                    <input id="txtChequeAmt"
+                                                                        onchange="TotalCalculationChange(this);"
+                                                                        onkeypress='return isNumberAndDecimal(this,event)'
+                                                                        style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-left:0px"
+                                                                        type="text" />
+                                                                </td>
+                                                                <td>
+                                                                    <input id="txtChequeNumber"
+                                                                        onkeypress='return isNumberKey(event)'
+                                                                        style="border-color: #80808030;margin-bottom: 0px;width: 120px;"
+                                                                        placeholder="Cheque No" type="text" />
+                                                                </td>
+                                                            </tr>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <br />
+                                            <div class="row" id="divPayments">
+                                                <div>
+                                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                                        <table class="noborders topics">
+                                                            <tr>
+                                                                <td></td>
+                                                                <td colspan="4">
+                                                                    <button onclick="BillSave();"
+                                                                        class="btns btn-primary">SUBMIT</button>
+                                                                    <button class="btns btn-primary"
+                                                                        onclick="ClearAll();">CANCEL</button>
+
+                                                                </td>
+                                                            </tr>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="ModalSurgicalSelect"
+                            style="display: none; width: 600px;font-family:'Microsoft Sans Serif'; font-size: small;">
+                            <div class="container-fluid">
+                                <div class="row">
+                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                        <div class="panel-body">
+                                            <div class="row">
+                                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                                    <table
+                                                        class="table table-bordered table-striped dataTable table-reflow tableHB"
+                                                        id="tblSelectSurgicalItem"
+                                                        style="color: black;margin-left: 5px;">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>S.NO</th>
+                                                                <th>Product Name</th>
+                                                                <th>Model Name</th>
+                                                                <th>Model No</th>
+                                                                <th>Rate</th>
+                                                                <th>Stock</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

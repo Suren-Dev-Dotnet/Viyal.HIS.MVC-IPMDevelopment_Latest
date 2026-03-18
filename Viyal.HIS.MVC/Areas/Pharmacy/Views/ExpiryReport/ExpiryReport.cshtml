@@ -1,0 +1,272 @@
+﻿<style>
+    
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+
+    * {
+        font-family: "Inter", sans-serif;
+    }
+
+
+    td {
+        color: #787979;
+        text-align: left;
+        vertical-align: middle !important;
+        background-color: white;
+    }
+
+    .table thead th {
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 2px solid #dee2e6;
+        color: black;
+    }
+   
+
+   
+    .modal-lg {
+        width: 1000px;
+        margin: auto;
+    }
+
+    .input-group-text {
+        border: none;
+        background-color: white;
+    }
+
+    #modal-CategoryUOM {
+        z-index: 9997;
+    }
+
+    #modal-Substance {
+        z-index: 9998;
+    }
+
+
+
+    .table-wrap {
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    
+    .space{
+        gap:18px;
+    }
+
+</style>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        GetExpiryClientNameDropDown();
+    });
+    function GetExpiryClientNameDropDown() {
+        $.ajax({
+            url: rootUrl + "/api/ClientMaster/GetClinientByClinic",
+            type: 'Get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#drpExpiryClientName').empty();
+                    $('#drpExpiryClientName').append($("<option></option>").val(0).html('--Select--'));
+                    for (i = 0; i < response.length; i++) {
+                        var ClientName = response[i].ClientName;
+                        var ClientID = response[i].SeqID;
+                        $('#drpExpiryClientName').append($("<option></option>").val(ClientID).html(ClientName));
+                    }
+                }
+            }
+        });
+    }
+    function GetExpiryWarehouseNameDropDown() {
+        var ClientID = $('#drpExpiryClientName').val();
+        if (ClientID != "0") {
+            $.ajax({
+                url: "/api/ExpiryReport/GetWarehouseNameByCilentID",
+                type: "GET",
+                dataType: "json",
+                data: { ClientID: ClientID },
+                success: function (response) {
+                    if (response.length > 0) {
+                        $('#drpExpiryPharmacy').empty();
+                        $('#drpExpiryPharmacy').append($("<option></option>").val("All").html("All"));
+                        for (i = 0; i < response.length; i++) {
+                            var WarehouseID = response[i].WarehouseID
+                            var WarehouseName = response[i].WarehouseName;
+                            $('#drpExpiryPharmacy').append($("<option></option>").val(WarehouseName).html(WarehouseName));
+                        }
+                        $('#txtExpiryMonth').val(response[0].Expirynotification);
+                    }
+                }
+            });
+        }
+        else {
+            $('#drpExpiryPharmacy').empty();
+            $('#txtExpiryMonth').val('');
+        }
+    }
+    function GetExpiryReportBySearch() {
+
+        var ExpiryClientID = $('#drpExpiryClientName').val();
+        var ExpiryMonth = $('#txtExpiryMonth').val();
+        var ExpiryWarehouse = $('#drpExpiryPharmacy').val();
+        if (ExpiryClientID == "0") {
+            alert("Please Select The ClientName")
+        }
+        if (ExpiryClientID != "0" && ExpiryMonth == "" || ExpiryMonth == null) {
+            alert("Please Enter The ExpiredDays")
+        }
+        else {
+            var Expiry = parseFloat(ExpiryMonth);
+
+            $.ajax({
+                url: rootUrl + "/api/ExpiryReport/GetExpiryDateDetailsBySearch?Search=" + Expiry + "&ClientID=" + ExpiryClientID + "&Warehouse=" + ExpiryWarehouse + "",
+                type: "Get",
+                contentType: "application/json; charset=utf-8",
+                dataType: 'json',
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    BindExpirySupplierDetails(response)
+                },
+                complete: function () { $("#loading").css("display", "none") },
+                failure: function (response) {
+                    alert(response);
+                },
+                error: function (response) {
+                    alert(response);
+                }
+            });
+        }
+    }
+    function BindExpirySupplierDetails(response) {
+        var html = "";
+        var TotalStockValue = 0;
+        $("#tblExpiryReport tbody").empty();
+        for (i = 0; i < response.length; i++) {
+            html += "<tr>";
+            html += "<td>" + response[i].PH_CUR_DRUGBRANDNAME + "</td>";
+            html += "<td>" + response[i].PH_CUR_STOCK_BATCHNO + "</td>";
+            html += "<td>" + response[i].PH_CUR_STOCK_EXPIRYDT + "</td>";
+            html += "<td>" + response[i].StockQty + "</td>";
+            html += "<td>" + response[i].PH_CUR_STOCK_PURCHCOST + "</td>";
+            html += "<td>" + response[i].Stockvalue + "</td>";
+            html += "<td>" + response[i].PH_CUR_STOCK_BILLINGPRICE + "</td>";
+            html += "<td>" + response[i].PH_CUR_STOCK_STORENAME + "</td>";
+            html += "<td>" + response[i].Totaldays + "</td>";
+            html += "<tr>";
+            TotalStockValue = response[0].TotalStockvalue;
+        }
+        $("#tblExpiryReport tbody").append(html);
+        $("#txtStockvalue").val(TotalStockValue);
+    }
+
+    function ExpiryReportPrint() {
+        var html = "";
+        var fromDate = $("#txtfromdate").val();
+        var toDate = $("#txttodate").val();
+        html += "<hr>";
+        html += "<div style='text-align: Center;font-size:20px;font-weight:bold;'>Expiry Report</div><br />";
+        html += "<hr>";
+        html += "<br />";
+        html += "<table style='font-size:small;border-collapse: collapse;width: 100%;'>";
+        html += "<tbody> ";
+        var table = document.getElementById('tblExpiryReport');
+        for (var i = 0, row; row = table.rows[i]; i++) {
+            console.dir(row.cells)
+            html += "<tr>"
+            for (var j = 0; j < row.cells.length; j++) {
+                html += "<td>" + row.cells[j].textContent + "</td>";
+            }
+            html += "<tr>";
+        }
+        html += "</tbody> ";
+        html += " </table  > ";
+        var table = document.getElementById('review-products');
+        sessionStorage.setItem("PrintDetails", html);
+        openRequestedPop()
+    }
+    function openRequestedPop() {
+        var url = rootUrl + "/Pharmacy/CollectionReport/Print";
+        window.open(url, '_blank');
+        sessionStorage.setItem("PrintDetails", "");
+    }
+    function isNumber(evt) {
+        evt = (evt) ? evt : window.event;
+        var charCode = (evt.which) ? evt.which : evt.keyCode;
+        if (charCode > 31 && (charCode < 48 || charCode > 57)) {
+            return false;
+        }
+        return true;
+    }
+    function onCancelClickExpiry() {
+        $('#txtExpiryMonth').val('');
+        $('#txtStockvalue').val('');
+        $('#drpExpiryClientName').val('');
+        $('#drpExpiryPharmacy').empty();
+        $("#tblExpiryReport tbody").empty();
+    }
+</script>
+
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div >
+            <div class="shadow-lg p-2 mt-3 bg-white rounded d-flex justify-content-between  flex-wrap align-items-center">
+                <div class="d-flex align-items-center">
+                    <label>Client:</label>                             
+                    <select class="form-control ml-2" id="drpExpiryClientName" onchange="GetExpiryWarehouseNameDropDown();">
+                        <option value="0">Select</option>
+                    </select>
+                </div>
+                <div class="d-flex align-items-center col-xs-4 col-sm-4 col-md-3">
+                    
+                    <label >Pharmacy:</label>                              
+                    <select id="drpExpiryPharmacy" class="form-control ml-2">
+                    </select>
+                </div>
+                <div class="d-flex align-items-center">
+                    <label >Expiry:</label>                            
+                    <input type="text" class="form-control ml-2" id="txtExpiryMonth" placeholder="Enter Expiry Days" onkeypress="return isNumber(event)" />
+                </div>
+            
+                <div class="col-2 mr-3">
+                   <div class="d-flex align-items-center">
+                    <label>Total values:</label>              
+                    <input type="text" style="color:red;" id="txtStockvalue" class="form-control ml-2 col-4" disabled />
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between mt-3 col-xl-2">
+                    <button class="btn btn-outline-primary" onclick="GetExpiryReportBySearch();">Search</button>
+                    <button class="btn btn-outline-primary" onclick="ExpiryReportPrint();">print</button>
+                    <button class="btn btn-outline-primary" onclick="onCancelClickExpiry();">Cancel</button>
+                </div>
+            </div>
+        </div>
+            <br />
+        <div >
+          <div class="shadow-lg p-2  bg-white rounded d-flex justify-content-between  flex-wrap align-items-center table-responsive">
+             <div class="table-wrap">
+                <table class="table  table-striped" id="tblExpiryReport" >
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Batch.No</th>
+                            <th>Expiry Date</th>
+                            <th>Stock Qunatity</th>
+                            <th>Purchase Cost</th>
+                            <th>Stock Value</th>
+                            <th>Billing Price</th>
+                            <th>Store Name</th>
+                            <th>Expiry Days</th>
+                        </tr>
+                    </thead>
+                    <tbody >
+                    </tbody>
+                </table>
+            </div>
+          </div>
+        </div>
+       
+    </div>
+</div>

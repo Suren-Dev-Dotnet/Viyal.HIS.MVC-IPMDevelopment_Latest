@@ -1,0 +1,70 @@
+﻿<script src="~/js/Areas/CompanySavedInvoice/CompanySavedInvoice.js"></script>
+
+<section class="content">
+    <br />
+    <div class="container-fluid">
+        <div class="row shadow-lg p-3 mb-4 bg-white rounded">
+            <div class="col-3">
+                <label>Company</label>
+                <input type="text" id="txtSavedInvoiceSearchCompany" onkeyup="SavedInvoiceSearcReferral();" autocomplete="off" placeholder="Search Company" class="form-control" />
+                <input type="hidden" id="txtSavedInvoiceSearchCompanyId" />
+            </div>
+            <div class="col-2">
+                <div class="row">
+                    <label>Type</label>
+                    <select id="drpSavedInvoiceClaimType" class="form-control" onchange="GetCompanyInvoiceMasterByHospital();">
+                        <option value="OP">OP</option>
+                        <option value="IP">IP</option>
+                        <option value="Pharmacy">Pharmacy</option>
+                        <option value="Corporate">Corporate</option>
+                    </select>
+                </div>
+            </div>         
+            <div class="col-2">
+                <div>
+                    <div>
+                        <label>
+                            From
+                        </label>
+                        <input id="txtSaveInvoiceFromDate" autocomplete="off" type="text" class="form-control" onchange="GetCompanyInvoiceMasterByHospital();" />
+
+                    </div>
+                </div>
+            </div>       
+            <div class="col-2">
+                <div>
+                    <label>
+                        To
+                    </label>
+                    <input type="text" id="txtSaveInvoiceTodate" autocomplete="off" class="form-control" onchange="GetCompanyInvoiceMasterByHospital();" />
+                </div>
+            </div>
+            <div class="col-2">
+                <label>Clinic</label>
+                <select id="drpSavedInvoiceClinic" class="form-control"></select>
+            </div>
+        </div>
+        <div class="table-responsive shadow-lg p-3 mb-4 bg-white rounded">
+                <table id="tblSavedInvoice" class="table">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th >S.No</th>
+                            <th >Corporate Name</th>
+                            <th >Batch</th>
+                            <th >Batch Date</th>
+                            <th>From Date</th>
+                            <th>To Date</th> 
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Clinic</th>
+                            <th>Print</th>
+                            <th>Excel</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+       
+    </div>
+</section>

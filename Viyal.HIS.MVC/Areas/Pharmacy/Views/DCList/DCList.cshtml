@@ -1,0 +1,73 @@
+﻿<script src="~/js/Areas/DCList/DCList.js"></script>
+<div class="content">
+    <div class="container-fluid">
+        <br />
+        <div class="row ">
+            <div class="col-12">
+                <div class="panel panel-default DivBox">
+                    <div class="card-body">
+                        <div class="row shadow-lg p-3 mb-4 bg-white rounded">
+                            <div class="col-4">
+                                <label>Search DcNumber</label>
+                                <input type="text" class="form-control" id="txtdcNumber" placeholder="Search DCNumber"
+                                       onkeyup="GetDcNumberDetailsBySearch();" />
+                            </div>
+                            <div class="col-4">
+                                <label>Suppiler Name </label>
+                                <select class="form-control" id="ddlDCListSuplier" onchange="OnChangeDCListSupplier();">
+                                    <option value="0">--Select--</option>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <label>Filter By </label>
+                                <select class="form-control" id="ddlFilter" onchange="OnChangeFilter();">
+                                    <option value="DC">DC</option>
+                                    <option value="Invoiced">Invoiced</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive shadow-lg p-3 mb-4 bg-white rounded">
+                            <table class="table "
+                                   id="tblDCList">
+                                <thead>
+                                    <tr>
+                                        <th></th>
+                                        <th>S.No</th>
+                                        <th>Supplier Name</th>
+                                        <th>DC Number</th>
+                                        <th>DC Date</th>
+                                        <th>Net Amount</th>
+                                        <th>Status</th>
+                                        <th>
+                                            <input type="checkbox" class="checked" id="SelectAll" name="select-all"
+                                                   onclick="SelectAll(this);" />
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-3">
+                            
+                                <div class="form-group">
+                                    <button  class="btn btn-outline-primary"
+                                            onclick="SaveInvoicepickList();">
+                                        Convert Invoice
+                                    </button>
+                                    <button class="btn btn-outline-primary"
+                                            onclick="DCListCancelClick();">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

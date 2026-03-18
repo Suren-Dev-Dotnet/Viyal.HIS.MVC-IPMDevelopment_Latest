@@ -1,0 +1,162 @@
+﻿<style>
+    label {
+        font-size: 14px;
+        font-weight: 600;
+        font-style: serif;
+    }
+
+    hr {
+        margin: 20px 0;
+        border: 0;
+        border-top: 1px solid #E0DFDF;
+        border-bottom: 1px solid #FEFEFE;
+    }
+
+    th {
+        position: sticky;
+        top: 0;
+        background: white;
+    }
+
+    table {
+        position: relative;
+    }
+
+    .modal-lg {
+        width: 1000px;
+        margin: auto;
+    }
+
+    .input-group-text {
+        border: none;
+        background-color: white;
+    }
+
+    #modal-CategoryUOM {
+        z-index: 9997;
+    }
+
+    #modal-Substance {
+        z-index: 9998;
+    }
+
+    hr {
+        border-bottom: 1px solid;
+    }
+
+    .table-wrap {
+        height: 450px;
+        overflow-y: auto;
+    }
+
+    .btn {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        transition: box-shadow 0.28s;
+    }
+
+    .btn-primary {
+        color: #fff;
+        background-color: #337ab7;
+        border-color: #337ab7;
+        box-shadow: none;
+        border-width: 0 !important;
+        overflow: hidden;
+        position: relative;
+        user-select: none;
+        padding: 9px 14px 8px 14px;
+    }
+</style>
+<script src="~/js/Areas/InvoiceSummary/SalesTax.js"></script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+
+        <div class="card-body">
+            <div class="row">
+                <div class="col-xs-3 col-sm-3 col-md-3">
+                    <div class="form-group">
+                        <label>
+                            From Year
+                        </label>
+                        <select name="fromyearpicker" id="fromyearpicker" onchange="FromyearChange();"></select>
+                    </div>
+                </div>
+                <div class="col-xs-3 col-sm-3 col-md-3">
+                    <div class="form-group">
+                        <label>
+                            From Month
+                        </label>
+                        <select name="frommonthpicker" id="frommonthpicker" onchange="ToyearChange();"></select>
+                    </div>
+                </div>
+                <div class="col-xs-3 col-sm-3 col-md-3">
+                    <div class="form-group">
+                        <label>
+                            To Year
+                        </label>
+                        <select name="toyearpicker" id="toyearpicker"></select>
+                    </div>
+                </div>
+                <div class="col-xs-3 col-sm-3 col-md-3">
+                    <div class="form-group">
+                        <label>
+                            To Month
+                        </label>
+                        <select name="tomonthpicker" id="tomonthpicker"></select>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col">
+                    <button class="btn btn-primary" onclick="BindInvoice();">Search</button>
+                    <button class="btn btn-primary" id="btnExport" onclick="downloadInvoiceReport();">Export
+                        Excel</button>
+                    <button class="btn btn-primary" onclick="ClearInvoice();">Cancel</button>
+                </div>
+            </div>
+            <br />
+            <div class="row table-wrap">
+                <table class="table table-bordered table-striped" id="tblSalesTaxReport" style="height:0px">
+                    <thead>
+                        <tr style="font-size:13px;font-weight:700;font-family:sans-serif;">
+                            <th>Invoice No</th>
+                            <th>Invoice Date</th>
+                            <th>Supplier / Service Provider Name</th>
+                            <th>GSTIN</th>
+                            <th>GST Rate</th>
+                            <th>Taxable Value</th>
+                            <th>IGST Paid</th>
+                            <th>CGST Paid</th>
+                            <th>SGST Paid</th>
+                            <th>Total Bill Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody style=" font-size: 13px;">
+                    </tbody>
+                </table>
+            </div>
+            <br />
+            <div class="row table-wrap">
+                <table class="table table-bordered table-striped" id="tblSalesTaxReport" style="height:0px">
+                    <thead>
+                        <tr style="font-size:13px;font-weight:700;font-family:sans-serif;">
+                            <th>Invoice No</th>
+                            <th>Invoice Date</th>
+                            <th>Supplier / Service Provider Name</th>
+                            <th>GSTIN</th>
+                            <th>GST Rate</th>
+                            <th>Taxable Value</th>
+                            <th>IGST Paid</th>
+                            <th>CGST Paid</th>
+                            <th>SGST Paid</th>
+                            <th>Total Return</th>
+                        </tr>
+                    </thead>
+                    <tbody style=" font-size: 13px;">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

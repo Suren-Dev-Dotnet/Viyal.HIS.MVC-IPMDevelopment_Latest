@@ -1,0 +1,84 @@
+﻿<script src="~/js/Areas/StockMovements/StockMovements.js"></script>
+<div class="content">
+    <div class="container-fluid">
+
+
+        <div class="card shadow-lg p-3 mb-4 bg-body rounded mt-4">
+                    
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                
+                                    <label>
+                                        From Date
+                                    </label>
+                                    <input type="text" id="txtStockMoveFromDate" class="form-control"
+                                        autocomplete="off" />
+                                
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                
+                                    <label>
+                                        To Date
+                                    </label>
+                                    <input type="text" id="txtStockMoveToDate" class="form-control"
+                                        autocomplete="off" />
+                                
+                            </div>
+                            <div class="col-3">
+                                
+                                    <label>
+                                        Warehouse
+                                    </label>
+                                    <select class="form-control" id="ddlStockMoveWherHouse">
+                                        <option value="0">--Select--</option>
+                                    </select>
+                                
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3">
+                                
+                                    <label>
+                                        Brand Name
+                                    </label>
+                                    <input type="text" id="txtStockMoveBrandName" class="form-control"
+                                        onkeypress="SearchStockmoveDrug();" />
+                                    <input type="hidden" id="hidDrugCode" />
+                                
+                            </div>
+
+                            <div class="col-xs-1 col-sm-1 col-md-1 mt-4">
+                                
+                                    <button class="btn btn-outline-primary" 
+                                        onclick="SearchStockMovemnts();">Search</button>
+                               
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <label  hidden id="lblSQty">Stock Quantity:</label>
+                                <label id="lbltotalStock" hidden></label>
+                            </div>
+                        </div>
+                       
+                            <div class="col-xs-12 col-sm-12 col-md-12 table-wrap mt-3">
+                                <table id="tblDrugStockMovementHdr"
+                                    class="table ">
+                                    <thead>
+                                        <tr>
+                                            <th></th>
+                                            <th style="display:none;">Drug Name</th>
+                                            <th>Batch No</th>
+                                            <th>From</th>
+                                            <th>To</th>
+                                            <th>Warehouse</th>
+                                            <th>Stock Quantity</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                       
+                    </div>
+                </div>
+           
+        
+    </div>
+</div>

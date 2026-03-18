@@ -1,0 +1,2413 @@
+﻿@{
+    ViewData["Title"] = "Corporate Order";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<script>
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 32 && (charCode < 48 || charCode > 57))
+            return false;
+
+        return true;
+    }
+    function isNumber(evt) {
+        var theEvent = evt || window.event;
+        var key = theEvent.keyCode || theEvent.which;
+        key = String.fromCharCode(key);
+        if (key.length == 0) return;
+        var regex = /^[0-9/]+$/;
+        if (!regex.test(key)) {
+            theEvent.returnValue = false;
+            if (theEvent.preventDefault) theEvent.preventDefault();
+        }
+    }
+    function isNumeric(n) {
+        return !isNaN(parseFloat(n)) && isFinite(n);
+    }
+
+</script>
+
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        GetFeaturesByRole();
+        DateFunction();
+        GetTime();
+        var today = new Date();
+        var currentyear = today.getFullYear();
+        var onetwentyyearback = currentyear - 120;
+        var daterange = onetwentyyearback + ':' + currentyear;
+        $("#txtServiceFromdate").datepicker({
+            dateFormat: 'dd/mm/yy',
+            changeMonth: true,
+            changeYear: true,
+            yearRange: '1990:' + new Date().getFullYear().toString()
+            
+        });
+        $("#txtServiceTodate").datepicker({
+            dateFormat: 'dd/mm/yy',
+            changeMonth: true,
+            changeYear: true,
+            yearRange: '1990:' + new Date().getFullYear().toString()
+           
+        });
+        $("#txtAgrDate").datepicker({
+            dateFormat: 'dd/mm/yy',
+            changeMonth: true,
+            changeYear: true,
+            yearRange: '1990:' + new Date().getFullYear().toString(),
+        });
+        $("#txtSearchFromdate").datepicker({
+            dateFormat: 'dd/mm/yy',
+            changeMonth: true,
+            changeYear: true,
+            yearRange: '1990:' + new Date().getFullYear().toString()
+            
+        });
+        $("#txtSearchTodate").datepicker({
+            dateFormat: 'dd/mm/yy',
+            changeMonth: true,
+            changeYear: true,
+            yearRange: '1990:' + new Date().getFullYear().toString()
+            
+        });
+         $("#txtFromdate").datepicker({
+            dateFormat: 'dd/mm/yy',
+            changeMonth: true,
+            changeYear: true,
+            yearRange: '1990:' + new Date().getFullYear().toString()
+            
+        });
+        $("#txtTodate").datepicker({
+            dateFormat: 'dd/mm/yy',
+            changeMonth: true,
+            changeYear: true,
+            yearRange: '1990:' + new Date().getFullYear().toString()
+            
+        });
+            $("#txtFromdates").datepicker({
+            dateFormat: 'dd/mm/yy',
+            changeMonth: true,
+            changeYear: true,
+            yearRange: '1990:' + new Date().getFullYear().toString()
+            
+        });
+        $("#txtTodates").datepicker({
+            dateFormat: 'dd/mm/yy',
+            changeMonth: true,
+            changeYear: true,
+            yearRange: '1990:' + new Date().getFullYear().toString()
+            
+        });
+       //$("#txtSearchFromdate").datepicker('setDate', new Date(currentyear, today.getMonth(), today.getDate() - 30));
+        $("#txtServiceFromdate").datepicker('setDate', new Date());
+       $("#txtSearchTodate").datepicker('setDate', new Date());      
+      //  $("#txtServiceFromdate").datepicker('setDate', new Date(currentyear, today.getMonth(), today.getDate() - 30));
+        $("#txtServiceFromdate").datepicker('setDate', new Date());
+        $("#txtServiceTodate").datepicker('setDate', new Date());
+    });
+
+    function DateFunction() {
+        var currentdate = new Date();
+        var day = currentdate.getDate();
+        var month = currentdate.getMonth() + 1;
+        if (day < 10) {
+            day = "0" + day;
+        }
+        if (month < 10) {
+            month = "0" + month;
+        }
+        var datetime = day + "/"
+            + (month) + "/"
+            + currentdate.getFullYear();
+
+        $('#txtAgrDate').val(datetime);
+        $('#txtServiceFromdate').val(datetime);
+        $('#txtServiceTodate').val(datetime);
+        $('#txtSearchFromdate').val(datetime);
+        $('#txtSearchTodate').val(datetime);
+        $('#txtFromdate').val(datetime);
+        $('#txtTodate').val(datetime);
+         $('#txtFromdates').val(datetime);
+        $('#txtTodates').val(datetime);
+    }
+    function GetTime() {
+        var date = new Date();
+        // get the date as a string
+        var n = date.toDateString();
+        // get the time as a string
+        var time = date.toTimeString();
+        var Currentime = time.split(":");
+        var hour = Currentime[0];
+        hour = parseFloat(hour);
+       
+        var minutes = Currentime[1];
+        var second = Currentime[2];
+        var sec = second.split(" ");
+        var ampm = sec[1];
+        var currentTime = hour + ":" + minutes;
+
+        $('#txtAgrTime').val(currentTime);
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+
+    function GetFeaturesByRole() {
+        try {
+            //var ServiceSettingsFeatures = new Array();
+            var newurl = rootUrl + "/api/UserRoleApi/GetAllFeaturesByRoleID";
+            $.ajax({
+                url: newurl,
+                type: 'GET',
+                contentType: "application/json",
+                dataType: "json",
+                success: function (response) {
+                    if (response.length > 0) {
+                        for (var fea = 0; fea < response.length; fea++) {
+                            var FeatureId = response[fea].FeatureId;
+                            var FeatureName = response[fea].FeatureName;
+                            var FeatureGroupName = response[fea].FeatureGroupName;
+                            var IsActive = response[fea].IsActive;
+
+                            switch (FeatureName) {
+                                
+                                case "Corporate Order Cancel":
+                                    $("#btnCorporateBillCancel").prop('hidden', false);
+                                    break;
+                                default:
+                                    break;
+                            }
+                            //ServiceSettingsFeatures[fea] = FeatureName;
+                        }
+                        //sessionStorage.setItem("ServiceSettingFeaturesArray", JSON.stringify(ServiceSettingsFeatures));    
+                    }
+                },
+                failure: function (response) {
+                    alert(response);
+                },
+                error: function (response) {
+                    alert(response);
+                }
+            });
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function SearchGroupMasterForMapping() {
+        try {
+            var SearchText = $("#txtSearchCompany").val();
+            var GroupTypeId = 1;
+
+            if (SearchText != "") {
+                $("#txtSearchCompany").autocomplete({
+                    source: function (request, response) {
+                        $.ajax({
+                            url: rootUrl + "/api/GroupApi/GetAllGroupMasterBySearch",
+                            type: "GET",
+                            data: {
+                                Search: request.term,
+                                GroupTypeId: GroupTypeId
+                            },
+                            dataType: "json",
+                            success: function (data) {
+                                response($.map(data, function (el) {
+                                    return {
+                                        label: el.GroupName,
+                                        value: el.GroupId,
+                                        lable1: el.GroupCreditLimit,
+                                        lable3: el.GroupReversedCreditLimit
+                                    };
+                                }));
+                            }
+                        });
+                    },
+                    focus: function (event, ui) {
+                        event.preventDefault();
+                    },
+                    select: function (event, ui) {
+                        $("#txtSearchCompany").val(ui.item.label);
+                        $("#hidCompanyID").val(ui.item.value);
+                        var CompanyId = parseFloat(ui.item.value);
+                        var CreditLimtAmt = parseFloat(ui.item.lable1);
+                        var RevisedCreditLimtAmt = parseFloat(ui.item.lable3);
+                        if (RevisedCreditLimtAmt >= CreditLimtAmt) {
+                            $("#hidGroupLimit").val(RevisedCreditLimtAmt);
+                            GetCompanyLimitDetails(CompanyId, RevisedCreditLimtAmt);
+                        }
+                        else {
+                            $("#hidGroupLimit").val(CreditLimtAmt);
+                            GetCompanyLimitDetails(CompanyId, CreditLimtAmt);
+                        }
+                        return false;
+                    },
+                    minLength: 0
+                });
+            }
+            else {
+                $("#hidCompanyID").val(0);
+            }
+
+        }
+        catch (e) { console.log(e); }
+    }
+    function GetCompanyLimitDetails(CompanyId, CreditLimtAmt) {
+        try {
+
+            if (CompanyId != "") {
+                CompanyId = parseFloat(CompanyId);
+
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetCompanyBillValueByCompanyId/?CompanyId=" + CompanyId,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: false,
+                    success: function (response) {
+                        if (response.CreaditLimit > 0) {
+                            var data = parseFloat(response.CreaditLimit);
+                            if (CreditLimtAmt != 0) {
+                                var Per = ((data / CreditLimtAmt) * 100).toFixed(2);
+                            }
+                            else {
+                                var Per = 100;
+                            }
+
+                            Per = parseFloat(Per);
+                            var CreditLimit = 'true';
+                            //CreditLimit = "false";
+                            if (Per >= 100 && CreditLimit != "true") {
+                            }
+                            else if (Per >= 100 && CreditLimit == "true") {
+                                if(response.Status==="No"){
+                                     $("#lblCreditLimitAuth").text("You dont have access to send OTP");
+                                     $("#btnOtpYes").hide();
+                                    $("#modal-OTPGroupGeneration").modal();
+                                }
+                                else{
+                                     $("#lblCreditLimitAuth").text("");
+                                     $("#btnOtpYes").show();
+                                    $("#modal-OTPGroupGeneration").modal();
+                                }
+                                //const newOtp = Math.floor(100000 + Math.random() * 900000);
+                                //return false;
+                            }
+                            else if (Per >= 80) {
+                                //alert("AA");
+                            }
+                            $('#partitioned').val('');
+                            $('#txtReversedAmt').val('');
+                            $('#divEnterOTP').prop("hidden", true);
+                            $('#divreverseclaim').prop("hidden", true);
+                             var Availability = CreditLimtAmt - data;
+                            //$('#lblAvailability').text(Availability);
+                            //$('#lblUsed').text(data);
+                            //$('#lblCreditValue').text(CreditLimtAmt);
+                            //$('#divCompany').prop("hidden", false);
+
+                        }
+                        else {
+                            //$('#lblAvailability').text(0);
+                            //$('#lblUsed').text(0);
+                            //$('#lblCreditValue').text(0);
+                            //$('#divCompany').prop("hidden", true);
+                        }
+                    }
+                });
+            }
+            else {
+                //$('#lblAvailability').text(0);
+                //$('#lblUsed').text(0);
+                //$('#lblCreditValue').text(0);
+                $('#divCompany').prop("hidden", true);
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    
+    function OnSubmitOTP() {
+        try {
+            var OTP = $("#partitioned").val();
+            var CompanyId = $('#hidCompanyID').val();
+            if (CompanyId != "") {
+                CompanyId = parseFloat($('#hidCompanyID').val());
+                if (CompanyId > 0) {
+                    $.ajax({
+                        type: "GET",
+                        url: rootUrl + "/api/GroupApi/SubmitCompanyOTP",
+                        contentType: "application/json; charset=utf-8",
+                        data: {
+                            OTP: OTP,
+                            CompanyID: CompanyId
+                        },
+                        dataType: "json",
+                        async: false,
+                        success: function (response) {
+                            if (response) {
+                                $('#divreverseclaim').prop("hidden", false);
+                                alert("Validate Successfull");
+                                $('#partitioned').val("");
+                            }
+                            else {
+                                alert("Invalid otp");
+                                $("#btnResendOTP").prop('hidden', false);
+                                $('#partitioned').val("");
+
+                            }
+                        }
+                    });
+                }
+            }
+        } catch (e) {
+            console.log(e);
+        }
+    }
+
+    function OnSumbitClaimAmt() {
+        var ReversedAmt = $('#txtReversedAmt').val();
+        var CompanyId = $('#hidCompanyID').val();
+
+        if ($('#hidCompanyID').val() != "") {
+            CompanyId = parseFloat($('#hidCompanyID').val());
+        }
+        else {
+            CompanyId = 0;
+        }
+
+        if (ReversedAmt != "") {
+            ReversedAmt = parseFloat($('#txtReversedAmt').val());
+        }
+        else {
+            ReversedAmt = 0;
+        }
+        if (ReversedAmt == "") {
+            alert("Enter The Reversed Claim Amount");
+        }
+        else {
+            var sendJsonData = {
+                GroupId: CompanyId,
+                GroupReversedCreditLimit: ReversedAmt
+            }
+            $.ajax({
+                type: "POST",
+                url: rootUrl + "/api/GroupApi/UpdateReversedClaimGroupMaster",
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    if (response > 0) {
+                        alert("Saved Successfully");
+                        var GroupCreditLimit = $('#lblCreditValue').text();
+                        if (GroupCreditLimit != "") {
+                            GroupCreditLimit = parseFloat($('#lblCreditValue').text());
+                        }
+                        var GroupReversedCreditLimit = parseFloat($('#txtReversedAmt').val());
+                        CompanyId = parseFloat($('#hidCompanyID').val());
+                        /*ClearGroupMaster();*/
+                        //GetAllGroupMasterBySearch();
+                        if (GroupReversedCreditLimit >= GroupCreditLimit) {
+                            GetCompanyLimitDetails(CompanyId, GroupReversedCreditLimit);
+                        }
+                        else {
+                            GetCompanyLimitDetails(CompanyId, GroupCreditLimit);
+                        }
+
+                    }
+                },
+                failure: function (response) {
+                    console.log("failure: " + response);
+                },
+                error: function (response) {
+                    console.log("error: " + response);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+
+
+    }
+
+    function GenarateCorporateOtpforClaim(Type) {
+
+        var EmailId = $('#hideEmailId').val();
+        var CompanyId = parseFloat($('#hidCompanyID').val());
+        const newOtp = Math.floor(1000 + Math.random() * 9000);
+
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/GroupApi/GenerateOtpforCompanyClaim",
+            contentType: "application/json; charset=utf-8",
+            data: {
+                EmailId: EmailId,
+                OTP: newOtp,
+                CompanyId: CompanyId,
+                Type: Type
+            },
+            dataType: "json",
+            async: false,
+            success: function (response) {
+                if (response > 0) {
+                    $("#divEnterOTP").prop('hidden', false);
+                }
+            }
+        });
+    }
+    function CancelOtpforClaim() {
+        window.location = rootUrl + "/CorporateOrder/CorporateOrder";
+        $('#txtSearchCompany').val('');
+        $('#hidCompanyID').val('');
+        $('#partitioned').val('');
+        $('#txtReversedAmt').val('');
+        $('#divCompany').prop("hidden", true);
+        $('#divCompany').prop("hidden", true);
+        $('#divEnterOTP').prop("hidden", true);
+        $('#divreverseclaim').prop("hidden", true);
+      
+
+    }
+    function SearchPreferredName() {
+        $("#txtServiceName").autocomplete({
+            source: function (request, response) {
+                $.ajax({
+                    url: "/api/OrderApi/GetCorporateOrderTestBySearch",
+                    type: "GET",
+                    data: {
+                        Search: request.term,
+                    },
+                    dataType: "json",
+                    success: function (data) {
+                        response($.map(data, function (el) {
+                            return {
+                                label: el.TestName,
+                                value: el.TestId
+                            };
+                        }));
+                    }
+                });
+            },
+            focus: function (event, ui) {
+                event.preventDefault();
+                $("#txtServiceName").val(ui.item.label);
+            },
+            select: function (event, ui) {
+                $("#txtServiceName").val(ui.item.label);
+                $("#txtService").val(ui.item.value);
+                var Testid = ui.item.value;
+                var tblOrder = document.getElementById("tblOrder");
+                var rowtblOrder = tblOrder.rows.length;
+                if (rowtblOrder == 2) {
+                    $('#ddlDiscountType').prop("disabled", false);
+                    $('#txtRateValue').prop("disabled", false);
+                }
+                OnServiceChange(Testid);
+                return false;
+            },
+            minLength: 0
+        });
+    }
+    function OnServiceChange(TestId) {
+        var CompanyID = $("#hidCompanyID").val();
+        if (CompanyID == "") {
+            CompanyID = 0;
+            alert("Please Choose Company");
+        }
+        else {
+            CompanyID = parseInt(CompanyID);
+        }
+
+        if (TestId > 0 && CompanyID > 0) {
+            var arg = TestId;
+            $.ajax({
+                url: rootUrl + "/api/OrderApi/GetCompanyOrderByTestID",
+                type: 'GET',
+                data: {
+                    TestId: arg,
+                    CompanyID: CompanyID
+                },
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: OnsuccessOrderTestChange,
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function OnsuccessOrderTestChange(response) {        
+        if (response.Test.length > 0) {
+            var html = "";
+            var GroupId = $("#hidCompanyID").val();
+            if (GroupId == "") {
+                GroupId = 0;
+            }
+            else {
+                GroupId = parseFloat(GroupId);
+            }
+            for (PCHeader = 0; PCHeader < response.Test.length; PCHeader++) {
+                var TestId = response.Test[PCHeader].TestId;
+                var $tr = $('#tblOrder tr[data-id="' + TestId + '"]');
+                if ($tr.length === 0) {
+                    var TotalDiscountAmt = $("#txtRateValue").val();
+                    var CheckedBill = $("#chkCreditBill").prop('checked');
+                    var TestName = response.Test[PCHeader].TestName;
+                    var TestRateCommon = response.Test[PCHeader].TestRateCommon;
+                    var ServiceName = response.Test[PCHeader].ServiceName;
+                    var TypeImageUrl = response.Test[PCHeader].TypeImageUrl;
+                    var QTY_Enable = response.Test[PCHeader].QTY_Enable;
+                    var RATE_Enable = response.Test[PCHeader].RATE_Enable;
+                    var IsPreDocRate = response.Test[PCHeader].IsPreDocRate;
+                    var IsRefDocRate = response.Test[PCHeader].IsRefDocRate;
+                    var RefDoctorAmt = response.Test[PCHeader].RefDoctorAmt;
+                    var PreDoctorAmt = response.Test[PCHeader].PreDoctorAmt;
+                    var HospitalRate = response.Test[PCHeader].HospitalRate;
+                    var bindhtml = "";
+                    if (response.Doctor.length > 0) {
+                        bindhtml += "<option value='" + 0 + "' >--Select--</option>";
+                        for (i = 0; i < response.Doctor.length; i++) {
+                            var DoctorID = parseInt(response.Doctor[i].DoctorSeqID);
+                            var DoctorName = response.Doctor[i].DoctorName;
+                            bindhtml += "<option value='" + DoctorID + "' >" + DoctorName + "</option>";
+                        }
+                    }
+                    html += "<tr data-id=\"" + TestId + "\"><td>" + TestName + "</td>";//0
+                    html += "<td style='display:none;'>" + TestId + "</td>";//1
+                    html += "<td style='display:none;'><select id='ddlRefDoctor' disabled  style='height:36px;width:100%;'>" + bindhtml + "</select></td>";//2
+                    html += "<td style='display:none;'><select id='ddlPreDoctor' disabled style='height:36px;width:100%;'>" + bindhtml + "</select></td>";//3
+
+                    html += "<td style='text-align:center;'><input type=\"checkbox\" style=\"width:16px;height:16px;\" ></td>";//4
+                    if (QTY_Enable == true)//5
+                        html += "<td><input value='1' style='width:50px;margin-top: 5px;text-align:right' type=\"Text\" onchange='QtyChange(this);' '></td>"; //onkeypress='return isNumberKey(event)
+                    else
+                        html += "<td><input disabled value='1'  style='width:50px;background-color: #d0cccc;margin-top: 5px;text-align:right' type=\"Text\"  onkeypress='return isNumberKey(event)'></td>";
+
+                    if (RATE_Enable == true)//6
+                        html += "<td><input  value='" + TestRateCommon + "'  style='height:28px;width:50px;text-align: right;margin-top:5px;' type=\"Text\" onchange='RateChange(this);' ></td>"; //onkeypress='return isNumberKey(event)'
+                    else
+                        html += "<td><input disabled value='" + TestRateCommon + "'  style='height:24px;width:50px;text-align: right;margin-top:5px;background-color: #d0cccc;border-color: #d0cccc;border:none;' type=\"Text\" readonly></td>";
+
+                    html += "<td  style='text-align:right;padding-top:0px' class='priceCell'>" + TestRateCommon + "</td>";//7
+                    if (TotalDiscountAmt == "0" || TotalDiscountAmt == "") {
+                        /*if (CheckedBill == true || GroupId > 0) {*/
+                        html += "<td style='width:15%;display:none;'><Select disabled style='height:24px;margin-left: 11px;height: 28px;margin-top: 5px;width: 55px;'  onchange='DiscountCalculate(this);'><option Value='PER'>PER</option><option Value='LS'>LS</option></Select>&nbsp;&nbsp;&nbsp";
+                            html += "<input disabled style='height:24px;margin-left: 0px;height: 29px;margin-top: 5px;width: 55px;' type=\"Text\" onkeypress='return isNumberKey(event)' onchange='DiscountCalculate(this);'></td>";
+                    }
+                    else {
+                        html += "<td style='width:15%;display:none;'><Select disabled style='height:24px;margin-left: 11px;height: 28px;margin-top: 5px;width: 55px;'  onchange='DiscountCalculate(this);'><option Value='PER'>PER</option><option Value='LS'>LS</option></Select>&nbsp;&nbsp;&nbsp";
+                        html += "<input disabled   style='height:24px;margin-left: 0px;height: 29px;margin-top: 5px;width: 55px;' type=\"Text\" onkeypress='return isNumberKey(event)' onchange='DiscountCalculate(this);'></td>";
+                    }
+
+                    html += "<td style='display:none;' class='DiscountCelll' style='text-align: right;'>0</td>";
+
+                    html += "<td style='text-align: right;'>" + TestRateCommon + "</td>";
+
+                    html += "<td style='text-align: center;'>";
+                    html += "<img src='../Images/DELETE-32.png'  onclick='return DeleteOrdersRow(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'>";
+                    html += "</td>";
+                    html += "<td style='display:none;'>" + ServiceName + "</td>";
+                    html += "<td style='display:none;'>" + IsPreDocRate + "</td>";
+                    html += "<td style='display:none;'>" + IsRefDocRate + "</td>";
+                    html += "<td style='display:none;'>" + RefDoctorAmt + "</td>";
+                    html += "<td style='display:none;'>" + PreDoctorAmt + "</td>";
+                    html += "<td style='display:none;'>" + HospitalRate + "</td>";
+                    html += "</tr>";
+                    $tr = $('#tblOrder tr[data-id="' + TestId + '"]');
+                    $("#tblOrder tbody").append(html);
+                    html = "";
+                }
+            }
+            var priceCells = document.getElementsByClassName("priceCell"); //returns a list with all the elements that have class 'priceCell'
+            var Subtotal = 0;
+            //loop over the cells array and add to total price
+            for (var i = 0; i < priceCells.length; i++) {
+                var thisPrice = parseFloat(priceCells[i].innerHTML); //get inner text of this cell in number format
+                Subtotal = Subtotal + thisPrice;
+            };
+            Subtotal = Subtotal.toFixed(2); //***/ changed
+            $("#txtSubTotal").val(Subtotal);
+            $("#lbltotalvalue").text(Subtotal);
+
+            if (TotalDiscountAmt != "0" && TotalDiscountAmt != "") {
+                var CalculationType = $("#ddlDiscountType").val();
+                var Amount = $("#txtSubTotal").val();
+                var PrecentageValue = $("#txtRateValue").val();
+                if (CalculationType === "PER") {
+                    var PrecResult = percentage(PrecentageValue, Amount);
+                    $("#txtDiscountAmt").val(PrecResult);
+                    var NetAmount = Amount - PrecResult;
+
+                    var NetValue = 0;
+                    var RoundOff = 0;
+
+                    if (GroupId > 0) {
+                        NetValue = NetAmount;
+                    }
+                    else {
+                        NetValue = Math.round(NetAmount).toFixed(2);
+                        RoundOff = NetAmount - NetValue;
+                        RoundOff = Math.abs(RoundOff);
+                        RoundOff = RoundOff.toFixed(2);
+                    }
+
+                    $('#txtRoundOff').val(RoundOff);
+                    $("#txtNetTotal").val(NetValue);
+                   
+                }
+                else {
+                    var PrecResult = Amount - PrecentageValue;
+                    $("#txtDiscountAmt").val(PrecentageValue);
+
+                    var NetValue = 0;
+                    var RoundOff = 0;
+
+                    if (GroupId > 0) {
+                        NetValue = PrecResult;
+                    }
+                    else {
+                        NetValue = Math.round(PrecResult).toFixed(2);
+                        RoundOff = PrecResult - NetValue;
+                        RoundOff = Math.abs(RoundOff);
+                        RoundOff = RoundOff.toFixed(2);
+                    }
+
+                    $('#txtRoundOff').val(RoundOff);
+                    $("#txtNetTotal").val(NetValue);
+                }
+            }
+            else {
+                var DicountCell = document.getElementsByClassName("DiscountCelll");
+                var discountTotal = 0;
+                var thisPrice = 0;
+                for (var i = 0; i < DicountCell.length; i++) {
+                    thisPrice = parseFloat(DicountCell[i].innerHTML); //get inner text of this cell in number format
+                    discountTotal = discountTotal + thisPrice;
+                };
+                discountTotal = discountTotal.toFixed(2);
+                $("#txtDiscountAmt").val(discountTotal);
+                var NetTotal = Subtotal - discountTotal;
+
+                var NetValue = 0;
+                var RoundOff = 0;
+
+                if (GroupId > 0) {
+                    NetValue = NetTotal;
+                }
+                else {
+                    NetValue = Math.round(NetTotal).toFixed(2);
+                    RoundOff = NetTotal - NetValue;
+                    RoundOff = Math.abs(RoundOff);
+                    RoundOff = RoundOff.toFixed(2);
+                }
+
+                $('#txtRoundOff').val(RoundOff);
+                $("#txtNetTotal").val(NetValue);
+                
+            }
+            document.getElementById('txtServiceName').value = '';
+            document.getElementById('txtServiceName').focus();
+
+        }
+        return false;
+    }
+    function percentage(percent, total) {
+        return ((percent / 100) * total).toFixed(2)
+    }
+    function DiscountCalculate(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var CalculationType = row.cells[8].getElementsByTagName("select")[0].value;
+        var Amount = row.cells[7].innerHTML.replace(/ +/g, "");
+        var PrecentageValue = row.cells[8].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        $("#txtCurrentDue").val(0);
+        Calculation(CalculationType, Amount, PrecentageValue, row);
+        document.getElementById('txtServiceName').text = "";
+        document.getElementById('txtServiceName').value = "";
+        document.getElementById('txtServiceName').focus();
+
+        var Gridtable = document.getElementById("tblOrder");
+        var GridRowCount = Gridtable.rows.length;
+
+        if (GridRowCount > 0) {
+            for (var i = 2; i < GridRowCount; i++) {
+                var DiscountAmt = Gridtable.rows[i].cells[8].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+                if (DiscountAmt == 0 || DiscountAmt == null
+                    
+                    || DiscountAmt == '' || DiscountAmt == "0") {
+                    document.getElementById("txtDiscountAmt").disabled = false;
+                    document.getElementById("txtRateValue").disabled = false;
+                    document.getElementById("ddlDiscountType").disabled = false;
+                }
+                else {
+                    document.getElementById("txtDiscountAmt").disabled = true;
+                    document.getElementById("txtRateValue").disabled = true;
+                    document.getElementById("ddlDiscountType").disabled = true;
+                    return;
+                }
+            }
+        }
+    }
+    function Calculation(DiscountType, Amount, PrecentageValue, row) {
+        var CurrentDue = 0;
+        if (CurrentDue == "" || CurrentDue == '' || CurrentDue == null)
+            CurrentDue = 0;
+        else
+            CurrentDue = parseFloat(CurrentDue);
+        var GroupId = $("#hidCompanyID").val();
+        if (GroupId == "") {
+            GroupId = 0;
+        }
+        else {
+            GroupId = parseInt(GroupId);
+        }
+
+        if (DiscountType === "PER") {
+            if (Amount.length > 0 && PrecentageValue.length > 0) {
+                if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                    if (parseFloat(PrecentageValue) <= 100) {
+                        var PrecResult = percentage(PrecentageValue, Amount);
+                        row.cells[9].innerHTML = PrecResult;
+                        var NetAmount = (Amount - PrecResult);
+                        NetAmount = Math.round((NetAmount + Number.EPSILON) * 100) / 100;
+                        row.cells[10].innerHTML = NetAmount;
+                    }
+                    else {
+                        alert('Discount % shall not be more than 100% Or the total value of the Service');
+                    }
+                }
+            }
+            else {
+                row.cells[9].innerHTML = 0;
+                row.cells[10].innerHTML = Amount;
+            }
+        }
+        else {
+            if (Amount.length > 0 && PrecentageValue.length > 0) {
+                if (isNumeric(Amount) && isNumeric(PrecentageValue)) {
+                    if (parseFloat(PrecentageValue) <= parseFloat(Amount)) {
+                        var PrecResult = Amount - PrecentageValue;
+                        row.cells[9].innerHTML = PrecentageValue;
+                        var NetAmount = (Amount - PrecentageValue);
+                        NetAmount = Math.round((NetAmount + Number.EPSILON) * 100) / 100;
+                        row.cells[10].innerHTML = NetAmount;
+                    }
+                    else {
+                        alert('Discount % shall not be more than 100% Or the total value of the Service');
+                    }
+                }
+            }
+            else {
+                row.cells[9].innerHTML = 0;
+                Amount = Math.round((Amount + Number.EPSILON) * 100) / 100;
+                row.cells[10].innerHTML = Amount;
+            }
+        }
+        var priceCells = document.getElementsByClassName("priceCell"); //returns a list with all the elements that have class 'priceCell'
+        var Subtotal = 0;
+        //loop over the cells array and add to total price
+        for (var i = 0; i < priceCells.length; i++) {
+            var thisPrice = parseFloat(priceCells[i].innerHTML); //get inner text of this cell in number format
+            Subtotal = Subtotal + thisPrice;
+        };
+        Subtotal = Math.round((Subtotal + Number.EPSILON) * 100) / 100;
+        //Subtotal = Subtotal.toFixed(2);
+        $("#txtSubTotal").val(Subtotal);
+        $("#lbltotalvalue").val(Subtotal);
+
+        var TotalDiscountAmt = $("#txtRateValue").val();
+        if (TotalDiscountAmt != "0" && TotalDiscountAmt != "") {
+            var CalculationType = $("#ddlDiscountType").val();
+            var Amount = $("#txtSubTotal").val();
+            var PrecentageValue = $("#txtRateValue").val();
+            if (CalculationType === "PER") {
+                var PrecResult = percentage(PrecentageValue, Amount);
+                $("#txtDiscountAmt").val(PrecResult);
+                var NetAmount = (Amount - PrecResult);
+
+                var NetValue = 0;
+                var RoundOff = 0;
+
+                if (GroupId > 0) {
+                    NetValue = Math.round((NetAmount + Number.EPSILON) * 100) / 100;
+                }
+                else {
+                    NetValue = Math.round(NetAmount + Number.EPSILON);
+                    RoundOff = NetAmount - NetValue;
+                    RoundOff = Math.abs(RoundOff);
+                    RoundOff = Math.round((RoundOff + Number.EPSILON) * 100) / 100;
+                }
+
+                $("#txtRoundOff").val(RoundOff);
+                $("#txtNetTotal").val(NetValue);
+              
+            }
+            else {
+                var PrecResult = (Amount - PrecentageValue);
+                $("#txtDiscountAmt").val(PrecentageValue);
+
+                var NetValue = 0;
+                var RoundOff = 0;
+
+                if (GroupId > 0) {
+                    NetValue = Math.round((PrecResult + Number.EPSILON) * 100) / 100;
+                }
+                else {
+                    NetValue = Math.round(PrecResult + Number.EPSILON);
+                    RoundOff = PrecResult - NetValue;
+                    RoundOff = Math.abs(RoundOff);
+                    RoundOff = Math.round((RoundOff + Number.EPSILON) * 100) / 100;
+                }
+
+                $("#txtRoundOff").val(RoundOff);
+                $("#txtNetTotal").val(NetValue);
+         
+            }
+        }
+        else {
+            var DicountCell = document.getElementsByClassName("DiscountCelll");
+            var discountTotal = 0;
+            for (var i = 0; i < DicountCell.length; i++) {
+                var thisPrice = parseFloat(DicountCell[i].innerHTML); //get inner text of this cell in number format
+                discountTotal = discountTotal + thisPrice;
+            };
+            discountTotal = Math.round((discountTotal + Number.EPSILON) * 100) / 100;
+            $("#txtDiscountAmt").val(discountTotal);
+            var NetTotal = (Subtotal - discountTotal);
+
+            var NetValue = 0;
+            var RoundOff = 0;
+
+            if (GroupId > 0) {
+                NetValue = Math.round((NetTotal + Number.EPSILON) * 100) / 100;
+            }
+            else {
+                NetValue = Math.round(NetTotal + Number.EPSILON);
+                RoundOff = NetTotal - NetValue;
+                RoundOff = Math.abs(RoundOff);
+                RoundOff = Math.round((RoundOff + Number.EPSILON) * 100) / 100;
+            }
+
+            $("#txtRoundOff").val(RoundOff);
+            $("#txtNetTotal").val(NetValue);
+       
+        }
+
+    }
+    function QtyChange(SelectedRow) {
+        var GroupId = $("#hidCompanyID").val();
+        if (GroupId == "") {
+            GroupId = 0;
+        }
+        else {
+            GroupId = parseFloat(GroupId);
+        }
+        var row = SelectedRow.parentNode.parentNode;
+        var Qty = row.cells[5].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        var Rate = row.cells[6].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        if (isNumeric(Qty) && isNumeric(Rate)) {
+            var ToatalAmt = Qty * Rate;
+            ToatalAmt = Math.round((ToatalAmt + Number.EPSILON) * 100) / 100;
+            row.cells[7].innerHTML = ToatalAmt;
+            row.cells[10].innerHTML = ToatalAmt;
+
+        }
+        var CalculationType = row.cells[8].getElementsByTagName("select")[0].value;
+        var Amount = row.cells[7].innerHTML.replace(/ +/g, "");
+        var PrecentageValue = row.cells[8].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        var priceCells = document.getElementsByClassName("priceCell"); //returns a list with all the elements that have class 'priceCell'
+        var Subtotal = 0;
+        //loop over the cells array and add to total price
+        for (var i = 0; i < priceCells.length; i++) {
+            var thisPrice = parseFloat(priceCells[i].innerHTML); //get inner text of this cell in number format
+            Subtotal =parseFloat(Subtotal + thisPrice).toFixed(2); // *** changed
+        };
+        Subtotal = Subtotal; //.toFixed(2);
+        $("#txtSubTotal").val(Subtotal);
+        $("#lbltotalvalue").text(Subtotal);
+       
+        var TotalDiscountAmt = $("#txtRateValue").val();
+        if (TotalDiscountAmt != "0" && TotalDiscountAmt != "") {
+            var CalculationType = $("#ddlDiscountType").val();
+            var Amount = $("#txtSubTotal").val();
+            var PrecentageValue = $("#txtRateValue").val();
+
+
+            if (CalculationType === "PER") {
+                var PrecResult = percentage(PrecentageValue, Amount);
+                $("#txtDiscountAmt").val(PrecResult);
+                var NetAmount = Amount - PrecResult;
+
+                var NetValue = 0;
+                var RoundOff = 0;
+
+                if (GroupId > 0) {
+                    NetValue = NetAmount;
+                }
+                else {
+                    NetValue = Math.round(NetAmount).toFixed(2);
+                    RoundOff = NetAmount - NetValue;
+                    RoundOff = Math.abs(RoundOff);
+                    RoundOff = RoundOff.toFixed(2);
+                }
+
+                $('#txtRoundOff').val(RoundOff);
+                $("#txtNetTotal").val(NetValue);
+           
+            }
+            else {
+                var PrecResult = Amount - PrecentageValue;
+                $("#txtDiscountAmt").val(PrecentageValue);
+
+                var NetValue = 0;
+                var RoundOff = 0;
+
+                if (GroupId > 0) {
+                    NetValue = PrecResult;
+                }
+                else {
+                    NetValue = Math.round(PrecResult).toFixed(2);
+                    RoundOff = PrecResult - NetValue;
+                    RoundOff = Math.abs(RoundOff);
+                    RoundOff = RoundOff.toFixed(2);
+                }
+
+                $('#txtRoundOff').val(RoundOff);
+                $("#txtNetTotal").val(NetValue);
+          
+            }
+        }
+        else {
+            var DicountCell = document.getElementsByClassName("DiscountCelll");
+            var discountTotal = 0;
+            var thisPrice = 0;
+            for (var i = 0; i < DicountCell.length; i++) {
+                thisPrice = parseFloat(DicountCell[i].innerHTML); //get inner text of this cell in number format
+                discountTotal = discountTotal + thisPrice;
+            };
+            discountTotal = discountTotal.toFixed(2);
+            $("#txtDiscountAmt").val(discountTotal);
+            var NetTotal = Subtotal - discountTotal;
+
+            var NetValue = 0;
+            var RoundOff = 0;
+
+            if (GroupId > 0) {
+                NetValue = NetTotal;
+            }
+            else {
+                NetValue = Math.round(NetTotal).toFixed(2);
+                RoundOff = NetTotal - NetValue;
+                RoundOff = Math.abs(RoundOff);
+                RoundOff = RoundOff.toFixed(2);
+            }
+
+            $('#txtRoundOff').val(RoundOff);
+            $("#txtNetTotal").val(NetValue);
+       
+        }
+        document.getElementById('txtServiceName').value = '';
+        document.getElementById('txtServiceName').focus();
+        Calculation(CalculationType, Amount, PrecentageValue, row);
+        TotalCalculation();
+    }
+    function RateChange(SelectedRow) {
+                var GroupId = $("#hidCompanyID").val();
+        if (GroupId == "") {
+            GroupId = 0;
+        }
+        else {
+            GroupId = parseFloat(GroupId);
+        }
+        var row = SelectedRow.parentNode.parentNode;
+        var Qty = row.cells[5].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        var Rate = row.cells[6].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        if (isNumeric(Qty) && isNumeric(Rate)) {
+            var ToatalAmt = Qty * Rate;
+            ToatalAmt = Math.round((ToatalAmt + Number.EPSILON) * 100) / 100;
+            row.cells[7].innerHTML = ToatalAmt;
+            row.cells[10].innerHTML = ToatalAmt;
+        }
+        var CalculationType = row.cells[8].getElementsByTagName("select")[0].value;
+        var Amount = row.cells[7].innerHTML.replace(/ +/g, "");
+       
+        var PrecentageValue = row.cells[8].getElementsByTagName("input")[0].value.replace(/ +/g, "");
+        $("#txtCurrentDue").val(0);
+        var priceCells = document.getElementsByClassName("priceCell"); //returns a list with all the elements that have class 'priceCell'
+        var Subtotal = 0;
+        //loop over the cells array and add to total price
+        for (var i = 0; i < priceCells.length; i++) {
+                
+            var thisPrice = parseFloat(priceCells[i].innerHTML);//.toFixed(2); //get inner text of this cell in number format
+           Subtotal = parseFloat(Subtotal + thisPrice); // *** changed
+        };
+        Subtotal = parseFloat(Subtotal).toFixed(2);
+        $("#txtSubTotal").val(Subtotal);
+        $("#lbltotalvalue").text(Subtotal);
+             
+        var TotalDiscountAmt = $("#txtRateValue").val();
+        if (TotalDiscountAmt != "0" && TotalDiscountAmt != "") {
+            var CalculationType = $("#ddlDiscountType").val();
+            var Amount = $("#txtSubTotal").val();
+            var PrecentageValue = $("#txtRateValue").val();
+            if (CalculationType === "PER") {
+                var PrecResult = percentage(PrecentageValue, Amount);
+                $("#txtDiscountAmt").val(PrecResult);
+                var NetAmount = Amount - PrecResult;
+
+                var NetValue = 0;
+                var RoundOff = 0;
+
+                if (GroupId > 0) {
+                    NetValue = NetAmount;
+                }
+                else {
+                    NetValue = Math.round(NetAmount).toFixed(2);
+                    RoundOff = NetAmount - NetValue;
+                    RoundOff = Math.abs(RoundOff);
+                    RoundOff = RoundOff.toFixed(2);
+                }
+
+                $('#txtRoundOff').val(RoundOff);
+                $("#txtNetTotal").val(NetValue);
+             
+            }
+            else {
+                var PrecResult = Amount - PrecentageValue;
+                $("#txtDiscountAmt").val(PrecentageValue);
+
+                var NetValue = 0;
+                var RoundOff = 0;
+
+                if (GroupId > 0) {
+                    NetValue = PrecResult;
+                }
+                else {
+                    NetValue = Math.round(PrecResult).toFixed(2);
+                    RoundOff = PrecResult - NetValue;
+                    RoundOff = Math.abs(RoundOff);
+                    RoundOff = RoundOff.toFixed(2);
+                }
+
+                $('#txtRoundOff').val(RoundOff);
+                $("#txtNetTotal").val(NetValue);
+              
+            }
+        }
+        else {
+            var DicountCell = document.getElementsByClassName("DiscountCelll");
+            var discountTotal = 0;
+            var thisPrice = 0;
+            for (var i = 0; i < DicountCell.length; i++) {
+                thisPrice = parseFloat(DicountCell[i].innerHTML); //get inner text of this cell in number format
+                discountTotal = discountTotal + thisPrice;
+            };
+            discountTotal = discountTotal.toFixed(2);
+            $("#txtDiscountAmt").val(discountTotal);
+            var NetTotal = Subtotal - discountTotal;
+
+            var NetValue = 0;
+            var RoundOff = 0;
+
+            if (GroupId > 0) {
+                NetValue = NetTotal;
+            }
+            else {
+                NetValue = Math.round(NetTotal).toFixed(2);
+                RoundOff = NetTotal - NetValue;
+                RoundOff = Math.abs(RoundOff);
+                RoundOff = RoundOff.toFixed(2);
+            }
+
+            $('#txtRoundOff').val(RoundOff);
+            $("#txtNetTotal").val(NetValue);
+          
+        }
+        document.getElementById('txtServiceName').value = '';
+        document.getElementById('txtServiceName').focus();
+        Calculation(CalculationType, Amount, PrecentageValue, row);
+        TotalCalculation();
+    }
+    function DeleteOrdersRow(SelectedRow) {
+        var myrow = SelectedRow.parentNode.parentNode;
+        var rowIndex = myrow.rowIndex;
+        var GroupId = $("#hidCompanyID").val();
+        if (GroupId == "") {
+            GroupId = 0;
+        }
+        else {
+            GroupId = parseInt(GroupId);
+        }
+
+        document.getElementById("tblOrder").deleteRow(myrow.rowIndex);
+        var rowCount = document.getElementById("tblOrder").tBodies.length;
+        if (rowCount > 0) {
+            var priceCells = document.getElementsByClassName("priceCell"); //returns a list with all the elements that have class 'priceCell'
+            var Subtotal = 0;
+            //loop over the cells array and add to total price
+            for (var i = 0; i < priceCells.length; i++) {
+                var thisPrice = parseFloat(priceCells[i].innerHTML); //get inner text of this cell in number format
+                Subtotal = Subtotal + thisPrice;
+            };
+            Subtotal = Math.round((Subtotal + Number.EPSILON) * 100) / 100;
+            Subtotal = Subtotal.toFixed(2);
+            $("#txtSubTotal").val(Subtotal);
+            $("#lbltotalvalue").text(Subtotal);
+
+            var DicountCell = document.getElementsByClassName("DiscountCelll");
+            var discountTotal = 0;
+            for (var i = 0; i < DicountCell.length; i++) {
+                var thisPrice = parseFloat(DicountCell[i].innerHTML); //get inner text of this cell in number format
+                discountTotal = discountTotal + thisPrice;
+            };
+            discountTotal = Math.round((discountTotal + Number.EPSILON) * 100) / 100;
+            //discountTotal = discountTotal.toFixed(2);
+            $("#txtDiscountAmt").val(discountTotal);
+            var NetTotal = Subtotal - discountTotal;
+
+            var NetValue = 0;
+            var RoundOff = 0;
+
+            if (GroupId > 0) {
+                NetValue = Math.round((NetTotal + Number.EPSILON) * 100) / 100;
+            }
+            else {
+                NetValue = Math.round(NetTotal + Number.EPSILON);
+                RoundOff = NetTotal - NetValue;
+                RoundOff = Math.abs(RoundOff);
+                RoundOff = Math.round((RoundOff + Number.EPSILON) * 100) / 100;
+            }
+
+            //var NetVal = Math.round(NetTotal);
+            //var RoundOff = NetTotal - NetVal;
+            //RoundOff = Math.abs(RoundOff);
+            //$("#txtRoundOff").val(RoundOff.toFixed(2));
+            $('#txtRoundOff').val(RoundOff);
+            $("#txtNetTotal").val(NetValue);
+         
+        }
+        else {
+            $("#txtSubTotal").val('0.00');
+            $("#lbltotalvalue").val('0.00');
+            $("#txtDiscountAmt").val('0.00');
+            $("#txtNetTotal").val('0.00');
+          
+        }
+        //$("#txtCurrentDue").val(0);
+        //TotalCalculation();
+        //TotalDiscountCalculation();
+        return false;
+    }
+    function TotalCalculationChange(ControlValue) {
+        var RECIEVEDAMT = 0;
+
+        var Currentpendingamount = 0;
+        var RECIEVEDAMT = 0;
+        var OP_Current_Refund = 0;
+        var OP_Old_Refund = parseFloat($("#lblRefundAmount").text());
+        var OP_Old_Due = parseFloat($("#lblCurrentAmount").text());
+
+        var PENDINGTOPAY = 0;
+        var Currentpendingamount = 0;
+
+
+        var OP_Current_Refund = 0;
+
+        var CashReceivedAmt = 0;
+        var DebitCardAmt = 0;
+        var CreditCardAmt = 0;
+        var ThroughBankAmt = 0;
+        var ChequeAmt = 0;
+
+        if ($("#txtCashAmt").val().length > 0)
+            CashReceivedAmt = $("#txtCashAmt").val();
+        if ($("#txtDebitCardAmt").val().length > 0)
+            DebitCardAmt = $("#txtDebitCardAmt").val();
+        if ($("#txtCreditCardAmt").val().length > 0)
+            CreditCardAmt = $("#txtCreditCardAmt").val();
+        if ($("#txtBankAmt").val().length > 0)
+            ThroughBankAmt = $("#txtBankAmt").val();
+        if ($("#txtChequeAmt").val().length > 0)
+            ChequeAmt = $("#txtChequeAmt").val();
+
+        var Ord_nettotal = $("#txtNetTotal").val();
+     
+        var RECIEVEDAMT = parseFloat(CashReceivedAmt) + parseFloat(DebitCardAmt) + parseFloat(ThroughBankAmt) + parseFloat(ChequeAmt) + parseFloat(CreditCardAmt);
+        if (RECIEVEDAMT > Ord_nettotal) {
+            var id = $(ControlValue).attr("id");
+            document.getElementById(id).value = 0.00;
+            alert('Recieved Amount  shall not be more than Net Total Payable');
+        }
+        else {
+            Currentpendingamount = Ord_nettotal - RECIEVEDAMT;
+            Currentpendingamount = parseFloat(Currentpendingamount);
+            Currentpendingamount = Math.round((Currentpendingamount + Number.EPSILON) * 100) / 100;
+            $("#txtCurrentDue").val(Currentpendingamount);
+            $("#lblRefundAmount").text(0);
+            OP_Old_Due = '' + OP_Old_Due;
+        }
+    }
+    function TotalCalculation() {
+        var RECIEVEDAMT = 0;
+
+        var Currentpendingamount = 0;
+        var RECIEVEDAMT = 0;
+        var OP_Current_Refund = 0;
+        var OP_Old_Refund = parseFloat($("#lblRefundAmount").text());
+        var OP_Old_Due = parseFloat($("#lblCurrentAmount").text());
+
+        var PENDINGTOPAY = 0;
+        var Currentpendingamount = 0;
+
+
+        var OP_Current_Refund = 0;
+
+        var CashReceivedAmt = 0;
+        var DebitCardAmt = 0;
+        var CreditCardAmt = 0;
+        var ThroughBankAmt = 0;
+        var ChequeAmt = 0;
+
+        if ($("#txtCashAmt").val().length > 0)
+            CashReceivedAmt = $("#txtCashAmt").val();
+        if ($("#txtDebitCardAmt").val().length > 0)
+            DebitCardAmt = $("#txtDebitCardAmt").val();
+        if ($("#txtCreditCardAmt").val().length > 0)
+            CreditCardAmt = $("#txtCreditCardAmt").val();
+        if ($("#txtBankAmt").val().length > 0)
+            ThroughBankAmt = $("#txtBankAmt").val();
+        if ($("#txtChequeAmt").val().length > 0)
+            ChequeAmt = $("#txtChequeAmt").val();
+
+        var Ord_nettotal = $("#txtNetTotal").val();
+   
+        var RECIEVEDAMT = parseFloat(CashReceivedAmt) + parseFloat(DebitCardAmt) + parseFloat(ThroughBankAmt) + parseFloat(ChequeAmt) + parseFloat(CreditCardAmt);
+        if (RECIEVEDAMT > Ord_nettotal) {
+            alert('Recieved Amount  shall not be more than Net Total Payable');
+        }
+        else {
+            Currentpendingamount = Ord_nettotal - RECIEVEDAMT;
+            Currentpendingamount = parseFloat(Currentpendingamount);
+            Currentpendingamount = Math.round((Currentpendingamount + Number.EPSILON) * 100) / 100;
+
+            $("#txtCurrentDue").val(Currentpendingamount);
+            $("#lblRefundAmount").text(0);
+            OP_Old_Due = '' + OP_Old_Due;
+        }
+    }
+
+    var loading = false;
+    function CorporateOrderSave(){
+        if(loading){
+            return false;
+        }
+        loading = true;
+       try{
+           SaveCorporateOrder();
+       }catch(error){
+           console.error("Error Saving Order:", error);
+       }finally{
+           loading = false;
+       }
+        return false;
+    }
+
+    function SaveCorporateOrder() {
+        try {
+            var txt = "Required to fill the following field(s)";
+            var GroupID = $("#hidCompanyID").val();
+            if (GroupID == "")
+                GroupID = 0;
+            else
+                GroupID = parseInt(GroupID);
+            var GroupName = $("#lblCompanyName").text();
+            var AgreementDate = $("#txtAgrDate").val();
+            var AgreementTime = $("#txtAgrTime").val();
+            var FromDate = $("#txtServiceFromdate").val();
+            var ToDate = $("#txtServiceTodate").val();
+            var tblOrder = document.getElementById("tblOrder");
+            var rowtblOrder = tblOrder.rows.length;
+            var OrderDetails = new Array();
+            var AvailabilityAmt = parseFloat($("#lblAvailability").text());
+            if (AvailabilityAmt <= 0) {
+                    if (OTP == "" || OTP == null) {
+                       return false;
+                    }
+                    if (ReversedAmount == "" || ReversedAmount == null) {
+                       return false;
+                    }
+                    return false;
+                }
+
+            if (GroupID > 0) {
+                if (rowtblOrder > 2) {
+
+                    var Ord_Grandtotal = parseFloat($("#txtSubTotal").val());
+                    var Ord_Granddiscount = parseFloat($("#txtDiscountAmt").val());
+                    var Ord_GranddistypeID = 0;
+                    var CalculationType = $("#ddlDiscountType").val();
+                    if (CalculationType === "PER")
+                        Ord_GranddistypeID = 0;
+                    else
+                        Ord_GranddistypeID = 1;
+
+                    var Ord_nettotal = parseFloat($("#txtNetTotal").val());
+                    var PENDINGTOPAY = 0;
+                    var Currentpendingamount = 0;
+
+                    for (k = 2; k < rowtblOrder; k++) {
+                        var rowOrder = tblOrder.rows[k];
+                        var objDetails = new Object();
+                        if (isNumeric(rowOrder.cells[1].innerHTML)) {
+                            objDetails.TestID = parseFloat(rowOrder.cells[1].innerHTML);
+                            objDetails.SNo = 0;
+                            objDetails.OrderlistID = 0;
+                            objDetails.OrderId = 0;
+                            objDetails.DoctorID = 0;
+                            objDetails.DepartmentID = 0;
+                            objDetails.IsOrderListActive = true;
+                            objDetails.CreatedDt = "";
+                            objDetails.CreatedBy = 0;
+                            objDetails.ModifiedDt = "";
+                            objDetails.ModifiedBy = 0;
+                            objDetails.ISStat = false;
+                            objDetails.HospitalID = 0;
+                            objDetails.PackageID = 0;
+                            objDetails.IsOrderListActive = true;
+                            objDetails.ServiceName = rowOrder.cells[12].innerHTML;
+                            var checkbox = rowOrder.cells[4].getElementsByTagName("input");
+                            if ($(checkbox).is(':checked'))
+                                objDetails.ISStat = true;
+
+                            objDetails.Ordqty = parseFloat(rowOrder.cells[5].getElementsByTagName("input")[0].value);
+                            objDetails.Ordprice = parseFloat(rowOrder.cells[6].getElementsByTagName("input")[0].value);
+                            objDetails.Orddiscount = parseFloat(rowOrder.cells[9].innerHTML);
+                            objDetails.Ordtotal = parseFloat(rowOrder.cells[7].innerHTML);
+                            objDetails.RefferalDoctorAmt = 0;
+                            objDetails.PerformingDoctorAmt = 0;
+                            objDetails.PerformingDoctorID = 0;
+                            objDetails.RefferalDoctorID = 0;
+                            OrderDetails.push(objDetails);
+                        }
+                    }
+
+                    if (OrderDetails.length > 0) {
+
+                        var GroupOrder = {
+                            OrderPatID: "",
+                            OrderType: 0,
+                            OrderDocCode: 0,
+                            IsOrderActive: true,
+                            Ord_Grandtotal: Ord_Grandtotal,
+                            Ord_Granddiscount: 0,
+                            Ord_GranddistypeID: Ord_GranddistypeID,
+                            Ord_nettotal: Ord_nettotal,
+                            Finyear: "",
+                            PENDINGTOPAY: PENDINGTOPAY,
+                            Currentpendingamount: Currentpendingamount,
+                            OrderDetails: OrderDetails,
+                            GroupId: GroupID,
+                            AgreementDate: AgreementDate,
+                            AgreementTime: AgreementTime,
+                            ServiceFromDate: FromDate,
+                            ServiceToDate: ToDate
+                        };
+
+                        $.ajax({
+                            url: "/api/OrderApi/CreateNewCorporateBill",
+                            type: 'post',
+                            contentType: "application/json",
+                            data: JSON.stringify(GroupOrder),
+                            dataType: "json",
+                            beforeSend: function () { $("#loading").css("display", "block"); },
+                            success: function (data) {
+                                if (data.validation === true) {
+                                    alert("Please make a order for this company after 30 Sec");
+                                }
+                                if (data.OrderPrintHtml != null && data.OrderPrintHtml != '') {
+                                    sessionStorage.setItem("PrintDetails", data.OrderPrintHtml);
+                                    openRequestedPopup();
+                                    window.location.href = "/CorporateOrder/CorporateOrder";
+                                }
+                            },
+                            complete: function () { $("#loading").css("display", "none"); }
+                            ,error: function(){
+                                loading = false;
+                            }
+                        });
+                    }
+                }
+                else {
+                    alert('Please Create One Service To Save');
+                }
+            }
+            else {
+                alert("Please Select Company");
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function openRequestedPopup() {
+        var url = '@Url.Action("Print", "Home")';
+        window.open(url, '_blank');
+        sessionStorage.setItem("PrintDetails", "");
+    }
+    function ShowPayment() {
+        var Gridtable = document.getElementById("tblOrder");
+        var GridRowCount = Gridtable.rows.length;
+        var GroupID = $("#hidCompanyID").val();
+        if (GroupID == "")
+            GroupID = 0;
+        else
+            GroupID = parseInt(GroupID);
+
+        if (GridRowCount > 2) {
+             if (GroupID > 0) {
+                $("#divGroupPayment").prop('hidden', false);
+            }
+        }
+        else
+            alert('Please Create One service to save');
+    }
+    function OpenCorporateReprint() {
+        try {
+            //$('#txtDisReprintBillSearch').val('');
+            //$('#txtBillNo').val('');
+            var OTP = $("#partitioned").val();
+            var ReversedAmount = $("#txtReversedAmt").val();
+            GetCorporateOrderList();
+            $('#modal-CorpOrderReprint').modal({
+                backdrop: 'static',
+                keyboard: false
+            });
+            
+        }
+        catch (e) { console.log(e); }
+    }
+      function CorporateOrderDetailsSearch() {
+        var input = document.getElementById("txtSearch");
+        var filter = input.value.toUpperCase();
+        var rows = document.querySelector("#tblCorpOrderlist tbody").rows;
+
+        for (var i = 0; i < rows.length; i++) {
+            var firstCol = rows[i].cells[2].textContent.toUpperCase();
+            var secondCol = rows[i].cells[3].textContent.toUpperCase();
+            var thirdCol = rows[i].cells[4].textContent.toUpperCase();
+            if (firstCol.indexOf(filter) > -1 || secondCol.indexOf(filter) > -1 || thirdCol.indexOf(filter) > -1 ) {
+                rows[i].style.display = "";
+            } else {
+                rows[i].style.display = "none";
+            }
+        }
+    }
+
+        function CorporateOrderTestDetailsSearch() {
+        var input = document.getElementById("txtSearchs");
+        var filter = input.value.toUpperCase();
+        var rows = document.querySelector("#tblCorpOrdertestlist tbody").rows;
+
+        for (var i = 0; i < rows.length; i++) {
+           
+            var firstCol = rows[i].cells[4].textContent.toUpperCase();
+            if (firstCol.indexOf(filter) > -1 ) {
+                rows[i].style.display = "";
+            } else {
+                rows[i].style.display = "none";
+            }
+        }
+    }
+
+    function OpenCorporateOrderPopup() {
+        try {
+            GetCorporateOrderListForCancel();
+            $('#modal-CorpOrderList').modal({
+                backdrop: 'static',
+                keyboard: false
+            });       
+        }
+        catch (e) { console.log(e); }
+    }
+
+     function OpenCorporatetestPopup(selectedrow) {
+        try {
+           var row = selectedrow.parentNode.parentNode;
+            var OrderID = parseFloat(row.cells[0].innerHTML);
+        var HIS_Active = row.cells[8].innerHTML.trim();
+        if (HIS_Active =="true") {
+            alert("User will not be able to cancel the order.");
+            return false; // Prevent further execution
+        }
+            GetCorporateOrdertestListPopup(OrderID);
+            $('#modal-CorpOrdertestList').modal({ 
+                backdrop: 'static',
+                keyboard: false
+            });
+            
+        }
+        catch (e) { console.log(e); }
+    }
+
+function CorporateOrderCancelDetails(selectedrow) {
+    try {
+        var row = selectedrow.parentNode.parentNode;
+        var OrderID = parseFloat(row.cells[0].innerHTML);
+        var TestID = parseFloat(row.cells[1].innerHTML);
+        var HIS_Active = row.cells[8].innerHTML.trim();
+             
+        if (HIS_Active =="true") {
+            alert("User will not be able to cancel the order.");
+            return false; // Prevent further execution
+        }
+
+        if (confirm('Are you sure you want to Cancel this Bill ?')) {
+            $.ajax({
+                url: "/api/OrderApi/CorporateOrderCancelDetails?OrderID=" + OrderID,
+                type: "POST",
+                dataType: "json",
+                beforeSend: function () { 
+                    $("#loading").css("display", "block");
+                },
+                success: function (response) {
+                    console.log("response received:", response);
+                    if (response != null && response != '') {
+                        alert("Cancelled Successfully.");
+                        location.reload();
+                    }
+                },
+                complete: function () { 
+                    $("#loading").css("display", "none"); 
+                }
+            });
+        }
+
+        return false;
+    } catch (e) {
+        console.log(e);
+    }
+}
+
+
+    function CorporateOrderTestCancelDetails(selectedrow) {
+        try {
+            var row = selectedrow.parentNode.parentNode;
+            var OrderID = parseFloat(row.cells[0].innerHTML);
+            var TestID = parseFloat(row.cells[1].innerHTML);
+            var HIS_Active = parseFloat(row.cells[8].innerHTML);
+
+            if (HIS_Active == true) {
+            alert("User will not be able to cancel the order.");
+            return false; // Prevent further execution
+        }
+
+            if (confirm('Are you sure you want to Cancel this Bill ?')) {
+                $.ajax({
+                    url: "/api/OrderApi/CorporateOrderTestCancelDetails?OrderID=" + OrderID + "&TestID=" + TestID,
+                    type: "POST",
+                    dataType: "json",
+                    beforeSend: function () {
+                        $("#loading").css("display", "block");
+
+                    },
+                    success: function (response) {
+                        console.log("response received :", response)
+                        if (response != null && response != '') {
+                            alert("Cancelled Successfully.");
+                            location.reload();
+                        }
+                    },
+                    complete: function () { $("#loading").css("display", "none"); }
+                });
+            }
+
+            return false;
+
+        }
+        catch (e) { console.log(e); }
+    }
+
+    
+   function GetCorporateOrderListForCancel() {
+    var Search = $("#txtSearch").val();
+    var FromDate = $("#txtFromdate").val();
+    var ToDate = $("#txtTodate").val();
+    $.ajax({
+        url: "/api/OrderApi/GetCorporateOrderListDetails",
+        type: "GET",
+        dataType: "json",
+        data: { Fromdate: FromDate, Todate: ToDate, Search: Search },
+        beforeSend: function () { 
+            $("#loading").css("display", "block"); 
+        },
+        success: function (response) {
+            $("#tblCorpOrderlist tbody").empty();
+            if (response.length > 0) {
+                var NetTotal = 0;
+                var html = "";
+                var Sno = 0;
+                for (i = 0; i < response.length; i++) {
+                    Sno = i + 1;
+                    var OrderID = response[i].OrderID;
+                    var PatOrderID = response[i].PatOrderID;
+                    var GroupName = response[i].GroupName;
+                    var CreateDt = response[i].CreateDt;
+                    var ServiceFromDate = response[i].ServiceFromDate;
+                    var ServiceToDate = response[i].ServiceToDate;
+                    var Ord_nettotal = response[i].Ord_nettotal;
+                    var HIS_Active = response[i].HIS_Active;
+                    html += "<tr>";
+                    html += "<td style='display:none;'>" + OrderID + "</td>";
+                    html += "<td>" + Sno + "</td>";
+                    html += "<td>" + PatOrderID + "</td>";
+                    html += "<td>" + GroupName + "</td>";
+                    html += "<td>" + CreateDt + "</td>";
+                    html += "<td>" + ServiceFromDate + "</td>";
+                    html += "<td>" + ServiceToDate + "</td>";
+                    html += "<td>" + Ord_nettotal + "</td>";  
+                    html += "<td style='display:none;'>" + HIS_Active + "</td>";
+                    html += "<td><button title='Corporate Order Cancel' onclick='CorporateOrderCancelDetails(this);' style='height:30px;cursor:pointer;'>Cancel</button></td>";
+                    html += "<td><button title='Corporate test Cancel' onclick='OpenCorporatetestPopup(this);' style='height:30px;cursor:pointer;'>Cancel</button></td>";
+
+                    html += "</tr>";
+                }
+                $("#tblCorpOrderlist tbody").append(html);
+            }
+        },
+        complete: function () { 
+            $("#loading").css("display", "none"); 
+        }
+    });
+    return false;
+}
+
+
+function GetCorporateOrdertestListPopup(OrderID) {
+    var Search = $("#txtSearchs").val();
+    var FromDate = $("#txtFromdate").val();
+    var ToDate = $("#txtTodate").val();
+
+    $.ajax({
+        url: "/api/OrderApi/GetCorporateOrderTestList?OrderID=" + OrderID,
+        type: "GET",
+        dataType: "json",
+        data: { Fromdate: FromDate, Todate: ToDate },
+        beforeSend: function () { $("#loading").css("display", "block"); },
+        success: function (response) {
+            var lstOrder = response.lstorder;
+            var lstCorporateOrder = response.lstCorporateOrder;
+            $("#tblCorpOrdertestlist tbody").empty();
+            var Orderid = OrderID;
+
+            if (lstOrder.length > 0 || lstCorporateOrder.length > 0) {
+                var NetTotal = 0;
+                var html = "";
+                var Sno = 0;
+
+                var maxLength = Math.max(lstOrder.length, lstCorporateOrder.length);
+
+                for (var i = 0; i < maxLength; i++) {
+                    Sno = i + 1;
+
+                    var corporateOrder = lstCorporateOrder[0] || {}; 
+                    var order = lstOrder[i] || {}; 
+                    var Orderid = Orderid;
+                    var PatOrderID = corporateOrder.PatOrderID || "";
+                    var ServiceName = order.TestName || "";
+                    var OrderQty = order.Ordqty || 0;
+                    var rate = order.Ordprice || 0;
+                    var Ord_nettotal = order.Ordtotal || 0;
+                    var Testid = order.TestID || "";
+                    var IsCancelled = order.IsCancelled || 0;
+
+                    // Only append rows if important fields are not empty
+                    if (ServiceName !== "" && PatOrderID !== "") {
+                        html += "<tr>";
+                        html += "<td style='display:none;'>" + Orderid + "</td>";
+                        html += "<td style='display:none;'>" + Testid + "</td>";
+                        html += "<td>" + Sno + "</td>";
+                        html += "<td style='display:none;'>" + PatOrderID + "</td>";
+                        html += "<td>" + ServiceName + "</td>";
+                        html += "<td>" + OrderQty + "</td>";
+                        html += "<td>" + rate + "</td>";
+                        html += "<td>" + Ord_nettotal + "</td>";
+                        html += "<td>" + Ord_nettotal + "</td>";
+                        if (IsCancelled != 1) {
+                            html += "<td><button title='Corporate Cancel' onclick='CorporateOrderTestCancelDetails(this);' style='cursor:pointer;'>Cancel</button></td>";
+                        } else if (IsCancelled == 1) {
+                            html += "<td style='text-align:center;color:red;'>CANCELLED BILL</td>"; //12
+                        }
+                        html += "</tr>";
+                    }
+                }
+
+                $("#tblCorpOrdertestlist tbody").append(html);
+            }
+        },
+        complete: function () { $("#loading").css("display", "none"); }
+    });
+    return false;
+}
+
+
+
+
+  
+
+    function GetCorporateOrderList() {
+
+        var Search = $("#txtReprintSearch").val();
+        var FromDate = $("#txtSearchFromdate").val();
+        var ToDate = $("#txtSearchTodate").val();
+        $.ajax({
+            url: "/api/OrderApi/GetCorporateOrderList",
+            type: "GET",
+            dataType: "json",
+            data: { Fromdate: FromDate, Todate: ToDate, Search: Search },
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                $("#tblCorpOrderReprint tbody").empty();
+                if (response.length > 0) {
+                    var NetTotal = 0;
+                    var html = "";
+                    var Sno = 0;
+                    for (i = 0; i < response.length; i++) {
+                        Sno = i + 1;
+                        var OrderID = response[i].OrderID;
+                        var PatOrderID = response[i].PatOrderID;
+                        var GroupName = response[i].GroupName;
+                        var CreateDt = response[i].CreateDt;
+                        var ServiceFromDate = response[i].ServiceFromDate;
+                        var ServiceToDate = response[i].ServiceToDate;
+                        var Ord_nettotal = response[i].Ord_nettotal;
+
+                        html += "<tr>";
+                        html += "<td style='display:none;'>" + OrderID + "</td>";
+                        html += "<td>" + Sno + "</td>";
+                        html += "<td>" + PatOrderID + "</td>";
+                        html += "<td>" + GroupName + "</td>";
+                        html += "<td>" + CreateDt + "</td>";
+                        html += "<td>" + ServiceFromDate + "</td>";
+                        html += "<td>" + ServiceToDate + "</td>";
+                        html += "<td>" + Ord_nettotal + "</td>";
+                        html += "<td><img src='../images/Print.png' title='Print' onclick='CorpOrderReprint(this);' style='height:30px;cursor:pointer;'></td>";
+                        html += "</tr>";
+                    }
+                    $("#tblCorpOrderReprint tbody").append(html);
+                }
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return false;
+    }
+    function CorpOrderReprint(Selectedrow) {
+        try {
+            var row = Selectedrow.parentNode.parentNode;
+            var OrderID = parseFloat(row.cells[0].innerHTML);
+
+            $.ajax({
+                url: "/api/OrderApi/GetCorpOrderPrint?OrderID=" + OrderID,
+                type: 'GET',
+                contentType: "application/json",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (data) {
+                    if (data != null && data != '') {
+                        sessionStorage.setItem("PrintDetails", data);
+                        openRequestedPopup();
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+</script>
+<style>
+    .main-page {
+        background: linear-gradient(-141deg, #FBFAFF 14%, #FBFAFF 100%);
+        margin: 0;
+    }
+
+    body,
+    text {
+        font-family: "Helvetica Neue", "Helvetica", "Arial", sans-serif, "-apple-system", "BlinkMacSystemFont";
+    }
+
+    .form-group.required .control-label:after {
+        content: "*";
+        color: red;
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+    table {
+        font-family: arial, sans-serif;
+        border-collapse: collapse;
+        width: 100%;
+    }
+
+    .head {
+        border: 1px solid #dddddd;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        color: gray;
+        font-size: 14px;
+        background-color: #7e8ae33b;
+    }
+
+    .head1 {
+        border: 1px solid #00bcd4;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        /*color: black;*/
+        font-size: 14px;
+        cursor: pointer;
+        /*color:#00ff21;*/
+    }
+
+    .head2 {
+        border: 1px solid #8bc34a;
+        text-align: left;
+        padding: 8px;
+        font-family: serif;
+        /*color: black;*/
+        font-size: 14px;
+        cursor: pointer;
+        /*border-color: #0d638f !important;*/
+        /*color:#0d638f;*/
+    }
+
+    th {
+        border: 1px solid #dddd;
+        text-align: center;
+        padding: 8px;
+        font-size: 15px;
+        color: black;
+    }
+
+    td {
+        /*border: 1px solid;*/
+        text-align: left;
+        padding: 8px;
+    }
+
+    tr:nth-child(even) {
+        background-color: #8080800d;
+    }
+
+    .table-wraps {
+        max-height: 250px;
+        overflow-y: auto;
+    }
+    #partitioned {
+        padding-left: 15px;
+        letter-spacing: 42px;
+        border: 0;
+        background-image: linear-gradient(to left, black 70%, rgba(255, 255, 255, 0) 0%);
+        background-position: bottom;
+        background-size: 50px 1px;
+        background-repeat: repeat-x;
+        background-position-x: 35px;
+        /*width: 220px;*/
+        outline: none;
+    }
+</style>
+
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" style="width:100px;height:100px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="content-wrapper">
+    <div class="content">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-xs-12 col-sm-12 col-md-12">
+                    <div class="panel panel-default DivBox">
+                        <div class="panel-heading" style="background-color: #4d90fe;color: white;margin-top: 5px;">
+                            <div class="row">
+                                <div class="col-xs-10 col-sm-10 col-md-10">
+                                    <h3 class="card-title" style="padding-top: 7px;padding-left: 5px;">Corporate Order</h3>
+                                </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <img src="~/images/ShutdownWhite.png" style="float: right; cursor: pointer; margin-top:8px;margin-right:10px;" onclick="GotoLogin();" />
+                                </div>
+                            </div>
+                        </div>
+                        <br />
+                        <div class="panel-body">
+                            <div class="row">
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label>Company Name</label>
+                                    <input id="txtSearchCompany" type="text" class="form-control" style="height:35px;"
+                                           placeholder="Choose Company" onkeyup="return SearchGroupMasterForMapping();"
+                                           autocomplete="off" />
+                                    <input type="hidden" id="hidCompanyID" />
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3" style="display:none;">
+                                    <label>Agreement Date</label>
+                                    <div class="row">
+                                        <div class="col-xs-7 col-sm-7 col-md-7">
+                                            <div class="datepicker">
+                                                <input id="txtAgrDate" type="text" class="form-control" />
+                                            </div>
+                                        </div>
+                                        <div class="col-xs-5 col-sm-5 col-md-5">
+                                            <input type="time" id="txtAgrTime" style="width: 115px;" class="form-control" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label>Service From Date</label>
+                                    <div class="datepicker">
+                                        <input id="txtServiceFromdate" type="text" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label>Service To Date</label>
+                                    <div class="datepicker">
+                                        <input id="txtServiceTodate" type="text" class="form-control" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row" id="divSearchService">
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label>Search Service</label>
+                                    <div class="form-group">
+                                        <input type="text" class="form-control inputEmr" id="txtServiceName" placeholder="Search Service Name" autocomplete="off" onkeypress="SearchPreferredName();" />
+                                        <input type="hidden" class="form-control inputEmr" id="txtService" placeholder="Search Service Name" autocomplete="off" />
+                                    </div>
+                                </div>
+                                <div class="col-xs-1 col-sm-1 col-md-1" style="margin-top:31px;">
+                                    <button class="btn btn-primary" onclick="OpenCorporateReprint()">Reprint</button>
+                                </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2" style="margin-top:31px;">
+                                    <button class="btn btn-primary" id ="btnCorporateBillCancel"onclick="OpenCorporateOrderPopup()" hidden>Corporate Order Cancel</button>
+                                </div>
+                            </div>
+                            <div class="row" id="divEnterOTP" hidden>
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <label>Enter OTP</label><br />
+                                    <input id="partitioned" type="text" maxlength="6" onkeypress="return onlyNumberKey(event);" /><br />
+                                    <button class="btn btn-primary" value="SUBMIT" onclick="OnSubmitOTP();">SUBMIT</button>
+                                    <button id="btnResendOTP" class="btn btn-primary" value="RESEND" onclick="GenarateCorporateOtpforClaim('Resend');">RESEND</button>
+                                </div>
+                            </div>
+                            <div class="row" hidden id="divreverseclaim">
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <label>Reversed Claim Amount </label>
+                                    <input class="form-control" id="txtReversedAmt" type="text" onkeypress="return onlyNumberKey(event);" />
+                                    <button class="btn btn-primary" onclick="OnSumbitClaimAmt();">SUBMIT</button>
+                                </div>
+
+                            </div>
+                            <div class="row" id="divPlaceOrder">
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <table id="tblOrder" style="width: 100%; font-family:serif; margin-top: 10px; font-size:0.8em;" border="1">
+                                        <thead>
+                                            <tr class="head even" align="center">
+                                                <th style="padding:2.5px; width: 15%;" rowspan="2">SERVICE NAME</th>
+                                                <th style="padding:2.5px; width: 10%;display:none;" rowspan="2">REF-DOC</th>
+                                                <th style="padding:2.5px;width: 10%;display:none;" rowspan="2">PRE-DOC</th>
+                                                <th style="padding:2.5px;width: 5%;" rowspan="2">STAT</th>
+                                                <th style="padding:2.5px;width: 5%;" rowspan="2">QTY</th>
+                                                <th style="padding:2.5px;width: 5%;" rowspan="2">RATE</th>
+                                                <th style="padding:2.5px;width: 5%;" rowspan="2">AMOUNT</th>
+                                                <th style="padding:2.5px;width: 20%;display:none;" colspan="2">DISCOUNT</th>
+                                                <th style="padding:2.5px;width: 5%;" rowspan="2">NET AMOUNT</th>
+                                                <th id="DeleteButton" style="padding:2.5px;width: 5%;" rowspan="2">DEL</th>
+                                            </tr>
+                                            <tr class="head even" hidden>
+                                                <th>RATE</th>
+                                                <th>AMOUNT</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="tbltbodyOrder"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="row" id="divPayment" hidden>
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <div class="row">
+                                        <div class="col-xs-4 col-sm-4 col-md-4">
+                                            <table class="noborders topics">
+                                                <tr class="form-group">
+                                                    <td><label>Total:</label></td>
+                                                    <td><input id="txtSubTotal" onkeypress='return isNumberKey(event)' disabled class="input form-control-sm" style="border-color: #80808030;margin-bottom: 3px;width: 70px;text-align: right;margin-left: 60px;" type="text" /></td>
+                                                </tr>
+                                                <tr class="form-group" id="trDiscount">
+                                                    <td><label>Discount:</label></td>
+                                                    <td>
+                                                        <Select style='height:24px;width:56px;margin-left:-60px;margin-top:9px;padding:0px' class="input form-control-sm d-block" id="ddlDiscountType" onchange="TotalDiscountCalculation();">
+                                                            <option Value='PER'>PER</option>
+                                                            <option Value='LS'>LS</option>
+                                                        </Select>
+                                                    </td>
+                                                    <td> <input class="input form-control-sm d-block" id="txtRateValue" style='height:25px;width:56px;text-align: right;margin-left:-140px;margin-top:-12px;position:absolute' type="text" onkeypress='return isNumberKey(event)' onchange="TotalDiscountCalculation();"></td>
+                                                    <td><input id="txtDiscountAmt" disabled onkeypress='return isNumberKey(event)' class="input form-control-sm" style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-left: -86px;position:absolute;margin-top: -16px;" type="text" /></td>
+                                                </tr>
+                                                <tr class="form-group" id="trRoundoff">
+                                                    <td><label style="width:130px">Round Off:</label></td>
+                                                    <td><input id="txtRoundOff" onkeypress='return isNumberKey(event)' disabled class="input form-control-sm" style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-top: 0px;margin-left:60px" type="text" /></td>
+                                                </tr>
+                                                <tr id="DueRow">
+                                                    <td><label style="width:130px">Pending To Pay:</label></td>
+                                                    <td>
+                                                        <input id="txtCurrentDue" value="" class="input form-control-sm"
+                                                               onkeypress='return isNumberKey(event)' disabled onchange="DueChange();"
+                                                               style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-top: 0px;margin-left:60px" type="text" />
+                                                    </td>
+                                                </tr>
+
+                                                <tr class="form-group" hidden>
+                                                    <td><label style="width:130px">Net Total Payable:</label></td>
+                                                    <td><input id="txtNetTotal" onkeypress='return isNumberKey(event)' disabled class="input form-control-sm" style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-top: 0px;margin-left:60px" type="text" /></td>
+                                                </tr>
+                                                <tr id="RefundRow">
+
+                                                    <td>Refund Collected:</td>
+                                                    <td>
+                                                        <input id="txtCurrentRefund" value="0.00" class="input form-control-sm"
+                                                               onkeypress='return isNumberKey(event)' onchange="RefundChange();"
+                                                               style="border-color: #80808030;margin-bottom: 0px;width: 70px;text-align: right;margin-left: 106px;margin-top: 3px;" type="text" />
+                                                    </td>
+                                                </tr>
+
+                                            </table>
+                                            <div style="margin-top:14px; position:absolute">
+                                                <button class="btn btn-primary" id="btnSaveCollect" onclick="ShowPayment();">
+                                                    SAVE & VERIFY
+                                                    COLLECT
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="col-xs-3 col-sm-3 col-md-3">
+                                            <div class="row" id="divGroupPayment" hidden>
+                                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                                    <div class="row">
+                                                        <p>Will Be Credited To The <span id="spanGroupName"></span></p>
+                                                    </div>
+                                                    <div class="row">
+                                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                                            <button onclick="SavePatientOrder(true);" class="btns btn-primary">SUBMIT</button>
+                                                            <button class="btns btn-primary" onclick="ClearAll();">CANCEL</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <br />
+                            <div class="row" id="divSaveAll">
+                                <div class="col-xs-4 col-sm-4 col-md-4">
+                                    <button type="button" class="btn btn-primary" onclick="CorporateOrderSave();" style="margin-bottom:20px;">Save</button>
+                                </div>
+                                <div class="col-xs-8 col-sm-8 col-md-8" style="margin-top:12px;">
+                                    <label>Total: </label>
+                                    <label id="lbltotalvalue"></label>
+                                </div>
+                            </div>
+                            <div id="ModelCorporateBillCancel" style="display: none; width: 600px;font-family:'Microsoft Sans Serif'; font-size: small;">
+                    <div class="container-fluid">
+                        <div class="row">
+                            <div class="col-xs-12 col-sm-12 col-md-12">
+                                <div class="panel-body">
+                                    <div class="row">
+                                        <div class="col-xs-2 col-sm-2 col-md-2">
+                                            <div class="form-group">
+                                                <input type="text" id="txtBillNoCancel" placeholder="Bill No" class="form-control" style="margin-left: 5px;" onkeyup="GetBillCancelByBillNo();" />
+                                            </div>
+                                        </div>
+                                        <div class="col-xs-6 col-sm-6 col-md-6">
+                                            <div class="form-group">
+                                                <input type="text" id="txtDisCancelBillSearch" placeholder="Search" class="form-control" style="margin-left: 5px;" onkeyup="GetDispenseBillBySearchAllBillCancel();" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                            <table class="table table-bordered table-striped dataTable table-reflow tableHB" id="tblBillCancel" style="color: black;margin-left: 5px;">
+                                                <thead>
+                                                    <tr>
+                                                        <th>S.No</th>
+                                                        <th>Bill No</th>
+                                                        <th>Patient Name</th>
+                                                        <th>Bill Dt</th>
+                                                        <th>Gender</th>
+                                                        <th>Amt</th>
+                                                        <th>Tax</th>
+                                                        <th>Round Off</th>
+                                                        <th>Net Amt</th>
+                                                        <th></th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                        </div>
+                    </div>
+
+                     <div class="modal fade" id="modal-CorpOrderList">
+                        <div class="modal-dialog modal-xl">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title">Corporate order Cancel</h4>
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="row">
+                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                            <div class="panel-body">
+                                                <div class="row">
+                                                    <div class="col-xs-3 col-sm-3 col-md-3">
+                                                        <div class="form-group">
+                                                            <input type="text" id="txtSearch" placeholder="Search" class="form-control" style="margin-left: 5px;" onkeyup="CorporateOrderDetailsSearch();" />
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-xs-0-5 col-sm-0-5 col-md-0-5">
+                                                        <label style=" margin-top: 7px; font-size: 16px">From:</label>
+                                                    </div>
+                                                    <div class="col-xs-2 col-sm-2 col-md-2">
+                                                        <div>
+                                                            <input type="text" id="txtFromdate" class="form-control" autocomplete="off" />
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-xs-0-5 col-sm-0-5 col-md-0-5">
+                                                        <label style="margin-top: 7px; font-size: 16px;">To:</label>
+                                                    </div>
+                                                    <div class="col-xs-2 col-sm-2 col-md-2">
+                                                        <div>
+                                                            <input type="text" class="form-control" id="txtTodate" autocomplete="off" />
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-xs-1 col-sm-1 col-md-1">
+                                                        <div>
+                                                            <button class="btn btn-primary" style="margin-top: 3px;" onclick="GetCorporateOrderListForCancel();">Search</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                                        <div class="table-Scroll">
+                                                            <table class="table table-bordered table-striped dataTable @*table-reflow tableHB*@" id="tblCorpOrderlist" @*style="color: black;margin-left: 5px;"*@>
+                                                                <thead>
+                                                                    <tr>
+                                                                        <th>S.No</th>
+                                                                        <th>Order No</th>
+                                                                        <th>Company Name</th>
+                                                                        <th>Order Date</th>
+                                                                        <th>From Date</th>
+                                                                        <th>To Date</th>
+                                                                        <th>Bill Value</th>
+                                                                        <th>Over All Bill Cancel</th>
+                                                                        <th>Individual Bill Cancel </th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                               
+                                               
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal fade" id="modal-CorpOrdertestList">
+                        <div class="modal-dialog modal-xl">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title">Corporate order Cancel</h4>
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="row">
+                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                            <div class="panel-body">
+                                                <div class="row">
+                                                    <div class="col-xs-3 col-sm-3 col-md-3">
+                                                        <div class="form-group">
+                                                            <input type="text" id="txtSearchs" placeholder="Search" class="form-control" style="margin-left: 5px;" onkeyup="CorporateOrderTestDetailsSearch();" />
+                                                        </div>
+                                                    </div>
+                                               
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                                        <div class="table-Scroll">
+                                                            <table class="table table-bordered table-striped dataTable @*table-reflow tableHB*@" id="tblCorpOrdertestlist" @*style="color: black;margin-left: 5px;"*@>
+                                                                <thead>
+                                                                    <tr>
+                                                                        <th>S.No</th>
+                                                                        <th style="display:none;">Order No</th>
+                                                                        <th>Service Name</th>
+                                                                        <th>Qty</th>
+                                                                        <th>Rate</th>
+                                                                        <th>Amount</th>
+                                                                        <th>Net Amount</th>
+                                                                        <th>Individual Bill Cancel </th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal fade" id="modal-CorpOrderReprint">
+                        <div class="modal-dialog modal-xl">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h4 class="modal-title">Re-Print</h4>
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="row">
+                                        <div class="col-xs-12 col-sm-12 col-md-12">
+                                            <div class="panel-body">
+                                                <div class="row">
+                                                    <div class="col-xs-3 col-sm-3 col-md-3">
+                                                        <div class="form-group">
+                                                            <input type="text" id="txtReprintSearch" placeholder="Search" class="form-control" style="margin-left: 5px;" onkeyup="GetCorporateOrderList();" />
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-xs-0-5 col-sm-0-5 col-md-0-5">
+                                                        <label style=" margin-top: 7px; font-size: 16px">From:</label>
+                                                    </div>
+                                                    <div class="col-xs-2 col-sm-2 col-md-2">
+                                                        <div>
+                                                            <input type="text" id="txtSearchFromdate" class="form-control" autocomplete="off" />
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-xs-0-5 col-sm-0-5 col-md-0-5">
+                                                        <label style="margin-top: 7px; font-size: 16px;">To:</label>
+                                                    </div>
+                                                    <div class="col-xs-2 col-sm-2 col-md-2">
+                                                        <div>
+                                                            <input type="text" class="form-control" id="txtSearchTodate" autocomplete="off" />
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-xs-1 col-sm-1 col-md-1">
+                                                        <div>
+                                                            <button class="btn btn-primary" style="margin-top: 3px;" onclick="GetCorporateOrderList();">Search</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-xs-12 col-sm-12 col-md-12">
+                                                        <div class="table-Scroll">
+                                                            <table class="table table-bordered table-striped dataTable @*table-reflow tableHB*@" id="tblCorpOrderReprint" @*style="color: black;margin-left: 5px;"*@>
+                                                                <thead>
+                                                                    <tr>
+                                                                        <th>S.No</th>
+                                                                        <th>Order No</th>
+                                                                        <th>Company Name</th>
+                                                                        <th>Order Date</th>
+                                                                        <th>From Date</th>
+                                                                        <th>To Date</th>
+                                                                        <th>Bill Value</th>
+                                                                        <th>Print</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                               
+                                               
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal fade" id="modal-OTPGroupGeneration" data-backdrop="static" data-keyboard="false">
+            <div class="modal-dialog ">
+                <div class="modal-content">
+                    <div class="modal-header" style="height: 50px;">
+                        <h4 class="modal-title">Info</h4>
+                    </div>
+                    <div class="modal-body">
+                        <h6>The Credit limit for the company is exceeded. Request for OTP </h6>
+                        <label id="lblCreditLimitAuth"></label>
+                    </div>
+                    <div class="modal-footer justify-content-between">
+                        <button type="button" id="btnOtpYes" style="margin-left:365px;" class="btn btn-primary" data-dismiss="modal" onclick="GenarateCorporateOtpforClaim();">Yes</button>
+                        <button type="button" class="btn btn-primary" data-dismiss="modal" onclick="CancelOtpforClaim();">No</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

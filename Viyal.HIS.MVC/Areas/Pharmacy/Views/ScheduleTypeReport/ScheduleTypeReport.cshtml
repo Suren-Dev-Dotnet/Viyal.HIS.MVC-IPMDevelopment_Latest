@@ -1,0 +1,109 @@
+﻿<style>
+
+  
+
+    select, label, textarea, input[type="text"], input[type="password"], input[type="datetime"], input[type="datetime-local"], input[type="date"], input[type="month"], input[type="time"], input[type="week"], input[type="number"], input[type="email"], input[type="url"], input[type="search"], input[type="tel"], input[type="color"], .uneditable-input {
+        margin-bottom: 0px !important;
+    }
+
+    * {
+        font-family: "Inter", sans-serif;
+    }
+
+    
+
+
+    td {
+        color: #787979;
+        text-align: left;
+        vertical-align:top;      
+        background-color: white;
+    }
+
+     th {
+        text-align: left;
+        border-bottom: 2px solid #dee2e6;
+        color: black;
+    }
+   
+
+   
+</style>
+<script src="~/js/Areas/ScheduleTypeReport/ScheduleTypeReport.js"></script>
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div class="card-body p-2">
+            <div class="shadow-lg p-2 mt-3 bg-white rounded d-flex justify-content-between  flex-wrap align-items-center ">
+               
+                <div class="d-flex align-items-center">
+                    <label>Schedule Type:</label>
+                    <select id="ddlScheduleType" class="form-control ml-2"></select>
+                </div>
+                <div class="d-flex align-items-center">
+                    <label>From:</label>
+                    <input id="dtScheduleFromDt" type="date" class="form-control ml-2" />
+                </div>
+                <div class="d-flex align-items-center">
+                    <label>To:</label>
+                    <input id="dtScheduleToDt" type="date" class="form-control ml-2" />
+                </div>
+                <div class="d-flex align-items-center">
+                    <label>Pharmacy:</label>
+                    <select id="drpSdlStoreName" class="form-control ml-2">
+                        <option value="">--Select--</option>
+                    </select>
+                </div>
+                <div class="mr-4">
+                    <button class="btn btn-outline-primary mr-2" onclick="GetScheduleTypeData();">Search</button>
+                    <button class="btn btn-outline-primary" onclick="GetScheduleTypePrint();">Print</button>
+                </div>
+            </div>
+            <br>
+
+            <div>
+                <div class="shadow-lg p-2  bg-white rounded d-flex justify-content-between  flex-wrap align-items-center table-responsive">
+                    <div class="table-wrap">
+                        <table id="tblScheduleTypeReport" class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>S.No</th>
+                                    <th>Bill.No</th>
+                                    <th>Bill Date</th>
+                                    <th>Patient Name</th>
+                                    <th>Doctor</th>
+                                    <th>Drug</th>
+                                    <th>Manufacturer</th>
+                                    <th>Quantity</th>
+                                    <th>Batch</th>
+                                    <th>Expiry Date</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+
+                        <table id="tblScheduleTypeReportPrint" class="table  table-striped" hidden>
+                            <thead>
+                                <tr>
+                                    <th>S.No</th>
+                                    <th>Bill No</th>
+                                    <th>Bill Date</th>
+                                    <th>Patient Name</th>
+                                    <th>Doctor</th>
+                                    <th>Drug</th>
+                                    <th>Manufacture</th>
+                                    <th>Qty</th>
+                                    <th>Batch</th>
+                                    <th>Expiry Date</th>
+                                    <th>Signature</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+
+        </div>
+    </div>
+</div>

@@ -1,0 +1,9 @@
+diff a/Emr_web/wwwroot/Invoice/Invoice.js b/Emr_web/wwwroot/Invoice/Invoice.js	(rejected hunks)
+@@ -880,7 +880,6 @@
+             complete: function () { $("#loading").css("display", "none"); }
+         });
+     }
+-
+ }
+ function InvoiceSaveValidation() {
+     try {

@@ -1,0 +1,1034 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit http://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@using Syncfusion.EJ2
+@using Newtonsoft.Json
+@using Syncfusion.EJ2.Navigations;
+<style>
+    body,
+    text {
+        font-family: "Inter", sans-serif;
+    }
+    .checked {
+        height: 20px;
+        width: 20px;
+        vertical-align: middle;
+    }
+    .container-flex {
+        display: flex;
+        gap: 30px 30px;
+        padding: 0.5rem;
+    }
+    .DivBox {
+        padding: 10px;
+        border-color: #969a9a !important;
+        border: 1px solid;
+        border-radius: 4px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        font-family: "Inter", sans-serif;
+    }
+    .img_open {
+        width: 32px;
+    }
+    .img_close {
+        width: 32px;
+    }
+
+    .pain{
+        width:50px;
+    }
+    .inputwidth {
+        width: 90px;
+        margin-right: 1em;
+    }
+    .custom-dialog-top {
+        top: 10px !important;
+        z-index: 9999; /* Ensure it appears above other content */
+    }
+
+    .form-control {
+        border-radius: 8px;
+        font-family: ""Inter"", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .form-control:hover {
+            transform: scale(1); /* Enlarge the image slightly on hover */
+            filter: brightness(1.1); /* Brighten the image on hover */
+            /* Apply a blue border when clicked */
+            box-shadow: 0 0 10px #007bff;
+        }
+
+    .field {
+        border-radius: 8px;
+        font-family: ""Inter"", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .field:hover {
+            transform: scale(1); /* Enlarge the image slightly on hover */
+            filter: brightness(1.1); /* Brighten the image on hover */
+            /* Apply a blue border when clicked */
+            box-shadow: 0 0 10px #007bff;
+        }
+</style>
+<script>
+    var PainScale = "";
+    $(document).ready(function () {
+        var Patientid = $("#lblpatid").text();
+        var visitid = $("#lblvisitid").text();
+        if (sessionStorage.getItem('Status') == 'Checked-In')
+            GetComplaintsLastData(Patientid, visitid);
+    });
+    function GetComplaintsLastData(Patientid, visitid) {
+        var html = "";
+        var i = 0;
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/EmrApi/GetComplaintsLastData/?Patientid=" + Patientid + "&Visitid=" + visitid + "",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    $("#tblComplaints tbody").empty();
+                    $(response).find("LastCompliantsDetails").each(function () {
+                        var painScale = ($(this).find("PainScale").text());
+                        var HistoryNotes = ($(this).find("HistoryNotes").text());
+                        var SymptomName = ($(this).find("SymptomName").text());
+                        var SymptomId = ($(this).find("SymptomId").text());
+                        var duration = ($(this).find("duration").text());
+                        var Remarks = ($(this).find("Remarks").text());
+                        $("#txtNotes").val(HistoryNotes);
+                        html += "<tr data-id=\"" + SymptomId + "\"><td><input class=\"checked\" type=\"checkbox\" onclick='return FocusRow(this)' checked></td>";
+                        html += "<td style='color:blue;'>" + SymptomName + "</td>";
+                        html += "<td style='display:none;'>" + SymptomId + "</td>";
+                        html += "<td class='d-flex'><input class='form-control inputwidth' value='" + duration + "' type=\"Text\" onfocusout=txtCompOnfoucsOut(this);>";
+                        html += "<Select class='form-control inputwidth'><option Value='Days'>Days</option><option Value='Months'>Months</option><option Value='Years'>Years</option></Select></td>";
+                        html += "<td><input   type=\"Text\" class='form-control' value='" + Remarks + "'></td>";
+                        html += "<td>";
+                        html += "<img src='/Images/DELETE-32.png'  onclick='return DeleteComplaints(this)' style='cursor:pointer;'>";
+                        html += "</td></tr>";
+                    });
+                    $("#tblComplaints tbody").append(html);
+                },
+                failure: function (response) {
+                },
+                error: function s(response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function onfiltering(e) {
+        var Symptom = document.getElementById('cmbSymptom').ej2_instances[0];
+        var query = new ej.data.Query();
+        query = (e.text !== '') ? query.where('Symptoms', 'Contains', e.text, true) : query;
+        e.updateData(Symptom.dataSource, query);
+        if (document.getElementById('nodata')) {
+            document.getElementById('btnAddSymptom').onclick = function () {
+                var customValue = (document.getElementById('cmbSymptom')).value;
+                var tData = getValues("/Emr/CreateNewSymptom/?mq=" + customValue + "");
+                var newItem = { 'Symptoms': tData.Symptoms, 'SymSeqID': tData.SymSeqID };
+                (Symptom.dataSource).push(newItem);
+                Symptom.hidePopup();
+                Symptom.addItem(newItem);
+                Symptom.value = "";
+            };
+        }
+    }
+    function OnSymptomFocus(args) {
+        this.showPopup();
+    }
+    function GetDefaultComplaints(PicklistName) {
+        var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+        var arg = PicklistName;
+        $.ajax({
+            url: rootUrl + "/api/EmrApi/GetDefaultPick/?DefaultValue=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                for (Count = 0; Count < response.length; Count++) {
+                    var SymSeqID = response[Count].SymSeqID;
+                    var Symptoms = response[Count].Symptoms;
+                    var $tr = $('#tblComplaints tr[data-id="' + SymSeqID + '"]');
+                    if ($tr.length === 0)
+                        CreateNewRow(SymSeqID, Symptoms);
+                }
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function OnSymptomChange(args) {
+        var Symptom = document.getElementById('cmbSymptom').ej2_instances[0];
+        var SymId = Symptom.value;
+        var SymName = Symptom.text;
+        Symptom.autofill = args.checked;
+        if (SymName !== "") {
+            var table = $('#tblComplaints');
+            var $tr = $('#tblComplaints tr[data-id="' + SymId + '"]');
+            if ($tr.length === 0)
+                CreateNewRow(SymId, SymName);
+            document.getElementById('cmbSymptom').ej2_instances[0].text = "";
+            document.getElementById('cmbSymptom').ej2_instances[0].value = "";
+        }
+    }
+    function CreateNewRow(SymID, symText) {
+        var html = "";
+        if (SymID > 0) {
+            html += "<tr data-id=\"" + SymID + "\"><td><input class=\"checked\" type=\"checkbox\" onclick='return FocusRow(this)'></td>";
+            html += "<td style='color:blue;'>" + symText + "</td>";
+            html += "<td style='display:none;'>" + SymID + "</td>";
+            html += "<td class='d-flex'><input  class='form-control inputwidth' type=\"Text\" onfocusout=txtCompOnfoucsOut(this); onchange='ComplaintChekedRow(this);'>";
+            html += "<Select class='form-control inputwidth'><option Value='Days'>Days</option><option Value='Months'>Months</option><option Value='Years'>Years</option></Select></td>";
+            html += "<td><input   type=\"Text\" class='form-control'></td>";
+            html += "<td>";
+            html += "<img src='/Images/DELETE-32.png'  onclick='return DeleteComplaints(this)' style='cursor:pointer;'>";
+            html += "</td></tr>";
+            $("#tblComplaints tbody").append(html);
+        }
+        return html;
+    }
+    function DeleteComplaints(SelectedRow) {
+        var myrow = SelectedRow.parentNode.parentNode;
+        var rowIndex = myrow.rowIndex;
+        document.getElementById("tblComplaints").deleteRow(myrow.rowIndex);
+        var table = document.getElementById("tblComplaints");
+        var rowCount = table.rows.length;
+        var i = myrow.rowIndex;
+        document.getElementById('cmbSymptom').ej2_instances[0].text = "";
+        document.getElementById('cmbSymptom').ej2_instances[0].value = "";
+        return false;
+    }
+    function DeletePreviewTable(SelectedRow) {
+        var myrow = SelectedRow.parentNode.parentNode;
+        var rowIndex = myrow.rowIndex;
+        document.getElementById("tblComplaintsPreview").deleteRow(myrow.rowIndex);
+        var table = document.getElementById("tblComplaintsPreview");
+        var rowCount = table.rows.length;
+        var i = myrow.rowIndex;
+    }
+    function FocusRow(SelectedRow) {
+        var myrow = SelectedRow.parentNode.parentNode;
+        var rowIndex = myrow.rowIndex;
+        var table = document.getElementById("tblComplaints");
+        var rowCount = table.rows.length;
+        var i = myrow.rowIndex;
+        var sval12 = table.rows[i];
+        var checkbox = sval12.cells[0].getElementsByTagName("input");
+        var SymptomID = sval12.cells[2].innerHTML;
+        if ($(checkbox).is(':checked'))
+            sval12.cells[3].getElementsByTagName("input")[0].focus();
+    }
+    function SavepickList() {
+        var tbl12 = document.getElementById("tblComplaints");
+        var PickListName = document.getElementById('txtPickHeader').ej2_instances[0].value;
+        var PicklstClick = "Old";
+        if (PickListName.length > 0) {
+            var PickArray = new Array();
+            var row12 = tbl12.rows.length;
+            for (k = 1; k < row12; k++) {
+                var sval12 = tbl12.rows[k];
+                var checkbox = sval12.cells[0].getElementsByTagName("input");
+                if ($(checkbox).is(':checked')) {
+                    var objDetails = new Object();
+                    objDetails.SymPSeqID = 0;
+                    objDetails.PickListName = PickListName;
+                    objDetails.SymptomId = parseFloat(sval12.cells[2].innerHTML);
+                    objDetails.Symptom = sval12.cells[1].innerHTML;
+                    objDetails.PicklstClick = PicklstClick;
+                    PickArray.push(objDetails);
+                }
+            }
+            $.ajax({
+                url: "/Emr/CreateNewPickList",
+                type: 'post',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(PickArray),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (data) {
+                    alert(data);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        else {
+            document.getElementById('txtPickHeader').ej2_instances[0].focus();
+        }
+        return false;
+    }
+    function txtCompOnfoucsOut(SelectedRow) {
+        var myrow = SelectedRow.parentNode.parentNode;
+        var Complaints = myrow.cells[1].innerHTML;
+        var Duration = myrow.cells[3].getElementsByTagName("input")[0].value;
+    }
+    function PainImgClik(imgObj) {
+        var tittle = $(imgObj).attr('title');
+        PainScale = tittle;
+        var id = (".ImageSelection");
+        $(id).removeClass("ImageSelection");
+        $(imgObj).addClass("ImageSelection");
+    }
+    function OnPickListChange() {
+        var PickListName = document.getElementById('txtPickHeader').ej2_instances[0].value;
+        if (PickListName.length > 0) {
+            GetDefaultComplaints(PickListName);
+        }
+    }
+    function ChangeSymptomPickList() {
+        var PickListName = document.getElementById('txtPickHeader').ej2_instances[0].value;
+        if (PickListName !== null) {
+            GetDefaultComplaints(PickListName);
+        }
+    }
+    function SavePatSymptom(IsVerified) {
+        var Detail = new Array();
+        var tbl12 = document.getElementById("tblComplaints");
+        var row12 = tbl12.rows.length;
+        for (k = 1; k < row12; k++) {
+            var sval12 = tbl12.rows[k];
+            var checkbox = sval12.cells[0].getElementsByTagName("input");
+            if ($(checkbox).is(':checked')) {
+                var objDetail = new Object();
+                objDetail.PsdSeqId = 0;
+                objDetail.SymHeaderSeqId = 0;
+                objDetail.SymptomName = sval12.cells[1].innerHTML;
+                var Duration = sval12.cells[3].getElementsByTagName("input")[0].value;
+                if (Duration !== "")
+                    objDetail.duration = sval12.cells[3].getElementsByTagName("input")[0].value + " " + sval12.cells[3].getElementsByTagName("select")[0].value;
+                else
+                    objDetail.duration = "";
+                objDetail.Remarks = sval12.cells[4].getElementsByTagName("input")[0].value;
+                objDetail.SymptomId = parseFloat(sval12.cells[2].innerHTML);
+                Detail.push(objDetail);
+            }
+        }
+        var HistoryNotes = $("#txtNotes").val();
+        var sendJsonData = {
+            PshSeqID: 0,
+            PatientId: $("#lblpatid").text(),
+            VisitId: $("#lblvisitid").text(),
+            HistoryNotes: HistoryNotes,
+            PainScale: PainScale,
+            IsVerified: IsVerified,
+            SymDetails: Detail
+        };
+        $.ajax({
+            url: "/Emr/CreateNewPatSym",
+            type: 'post',
+            contentType: "application/json",
+            data: JSON.stringify(sendJsonData),
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                alert("Save Success");
+                if (IsVerified === true) {
+                    ClearPickList();
+                }
+                CloseComplaintStatus();
+                OnSuccessComplaintHeader(response);
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function ClearPickList() {
+        $("#tblComplaints tbody").empty();
+        $("#txtNotes").val('');
+        document.getElementById('cmbSymptom').ej2_instances[0].value = "";
+        document.getElementById('txtPickHeader').ej2_instances[0].value = "";
+        $("#imgNopain").removeClass("ImageSelection");
+        $("#imgMild").removeClass("ImageSelection");
+        $("#imgModerate").removeClass("ImageSelection");
+        $("#imgSevere").removeClass("ImageSelection");
+        $("#imgVerySevere").removeClass("ImageSelection");
+        $("#imgWorstPain").removeClass("ImageSelection");
+        PainScale = "";
+        $("#chksymPrevious").prop("checked", false);
+    }
+    function OpenAsPickList() {
+        var tbl12 = document.getElementById("tblComplaints");
+        var html = "";
+        var row12 = tbl12.rows.length;
+        $("#tblSaveAsNewPickLsit tbody").empty();
+        for (k = 1; k < row12; k++) {
+            var sval12 = tbl12.rows[k];
+            var checkbox = sval12.cells[0].getElementsByTagName("input");
+            if ($(checkbox).is(':checked')) {
+                var SymptomName = sval12.cells[1].innerHTML;
+                var SymptomID = parseFloat(sval12.cells[2].innerHTML);
+                var Duration = sval12.cells[3].getElementsByTagName("input")[0].value;
+                html += "<tr><td>" + SymptomName + "</td></tr>";
+            }
+        }
+        $("#tblSaveAsNewPickLsit tbody").append(html);
+        document.getElementById('dialog').ej2_instances[0].show();
+    }
+    function SaveAsNewPickList() {
+        var tbl12 = document.getElementById("tblComplaints");
+        var PickListName = document.getElementById("txtNewPickListName").value;
+        var PicklstClick = "New";
+        var PickArray = new Array();
+        if (PickListName.length > 0) {
+            var row12 = tbl12.rows.length;
+            for (k = 1; k < row12; k++) {
+                var sval12 = tbl12.rows[k];
+                var checkbox = sval12.cells[0].getElementsByTagName("input");
+                if ($(checkbox).is(':checked')) {
+                    var objDetails = new Object();
+                    objDetails.SymPSeqID = 0;
+                    objDetails.PickListName = PickListName;
+                    objDetails.SymptomId = parseFloat(sval12.cells[2].innerHTML);
+                    objDetails.Symptom = sval12.cells[1].innerHTML;
+                    objDetails.PicklstClick = PicklstClick;
+                    PickArray.push(objDetails);
+                }
+            }
+            $.ajax({
+                url: "/Emr/CreateNewPickList",
+                type: 'post',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(PickArray),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (data) {
+                    alert(data);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+            document.getElementById('dialog').ej2_instances[0].hide();
+        }
+        else {
+            alert("Please Enter Pick List Name");
+        }
+        return false;
+    }
+    function GetAllPatientComplaintsByVist() {
+        var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+        var arg = $("#lblpatid").text();
+        $.ajax({
+            url: rootUrl + "/Emr/GetSymptomByVist/?PatientID=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: OnSuccessComplaint,
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function OnSuccessComplaint(response) {
+        if (response.Header.length > 0) {
+            var html = "";
+            for (PCHeader = 0; PCHeader < response.Header.length; PCHeader++) {
+                var VisitDate = response.Header[PCHeader].VisitDate;
+                var PsHedSeqID = response.Header[PCHeader].PshSeqID;
+                html += "<div class='row'><div class='table-responsive'><table class='table'>";
+                html += "<thead><tr><th style='color: Blue;'>Presenting Illness-" + VisitDate + " </th></thead><tbody>";
+                for (PCDetails = 0; PCDetails < response.Details.length; PCDetails++) {
+                    var SymHeader = response.Details[PCDetails].SymHeaderSeqId;
+                    var SymptomID = response.Details[PCDetails].SymptomId;
+                    var SymptomName = response.Details[PCDetails].SymptomName;
+                    var Duration = response.Details[PCDetails].duration;
+                    var Remarks = response.Details[PCDetails].Remarks;
+                    if (PsHedSeqID === SymHeader) {
+                        html += "<tr data-id=\"" + SymptomID + "\"><td>" + SymptomName + " " + Duration + " " + Remarks + "</td></tr>";
+                    }
+                }
+                html += "</tbody></table></div></div>";
+                html += "<div class='row'><span style='color: Blue;'>Pain intensity :</span><br/>";
+                html += "<span>" + response.Header[PCHeader].PainScale + "</span></div>";
+                html += "<div class='row'><span>Remarks :</span><br/>"; //<span style='color: Blue;'>Other Notes</span>
+                html += "<span>" + response.Header[PCHeader].HistoryNotes + "</span></div>";
+                if (response.Header[PCHeader].IsVerified === true) {
+                    html += "<div class='row'><span style='color: Blue;'>Status</span><br/>";
+                    html += "<span>Verified</span></div>";
+                }
+                else {
+                    html += "<div class='row'><span style='color: Blue;'>Status</span><br/>";
+                    html += "<span style='color:red;'>As Reported by patient</span></div><br/>";
+                }
+            }
+            $("#OldComplaints").show();
+            $("#OldComplaints").html('');
+            $("#OldComplaints").html(html);
+        }
+    }
+    function CompliantPrint() {
+        try {
+            var arg = $("#lblvisitid").text();
+            $.ajax({
+                url: rootUrl + "/Emr/GetCompliantByVisit/?Visitid=" + arg + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: OnSuccessCompliantPrint,
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function OnSuccessCompliantPrint(response) {
+        var Hospitaldtl = "";
+        var Patdtl = "";
+        var html = "";
+        if (response.HospitalDtl.length > 0) {
+            Hospitaldtl += "<table style='width:95%;'><tr>";
+            Hospitaldtl += "<td><img src='data:image/jpeg;base64," + response.HospitalDtl[0].HospitalLogo + "' style='width:100%; max-width:200px;height:100px;'></td>";
+            Hospitaldtl += "<td><table>";
+            Hospitaldtl += "<tr><td>" + response.HospitalDtl[0].HospitalName + "</td></tr>";
+            Hospitaldtl += "<tr><td>" + response.HospitalDtl[0].HospitalAddress + " " + response.HospitalDtl[0].HospitalAddress1 + " " + response.HospitalDtl[0].HospitalAddress2 + "</td></tr>";
+            Hospitaldtl += "<tr><td>Mobile : " + response.HospitalDtl[0].HospitalMobileNo + "</td></tr>";
+            Hospitaldtl += "<tr><td>Phone : " + response.HospitalDtl[0].HospitalLandlineNo + "</td></tr>";
+            Hospitaldtl += "<tr><td>" + response.HospitalDtl[0].City + "";
+            if (response.HospitalDtl[0].Pin != "" && response.HospitalDtl[0].Pin != null)
+                Hospitaldtl += "-" + response.HospitalDtl[0].Pin + "</td></tr>";
+            else
+                Hospitaldtl += "</td></tr>";
+            Hospitaldtl += "<tr><td>" + response.HospitalDtl[0].Country + "</td></tr>";
+            Hospitaldtl += "</table></td>";
+            Hospitaldtl += "</tr></table>";
+            Hospitaldtl += "<table style='width:100%;'><tr><td style='font-weight: bold;border-top: solid 1px black;'></td></tr></table>";
+        }
+        html += Hospitaldtl;
+        if (response.PatientDtl.length > 0) {
+            Patdtl += "<table style='float:left;width:50%;'>";
+            Patdtl += "<tr>";
+            Patdtl += "<td>UHID No </td><td>:</td><td>" + response.PatientDtl[0].PatientID + "</td>";
+            Patdtl += "</tr>";
+            Patdtl += "<tr>";
+            Patdtl += "<td>Age </td><td>:</td><td>" + response.PatientDtl[0].Age + "</td>";
+            Patdtl += "</tr>";
+            Patdtl += "<tr>";
+            Patdtl += "<td>Doctor Name </td><td>:</td><td>" + response.PatientDtl[0].RefDoctor + "</td>";
+            Patdtl += "</tr>";
+            Patdtl += "</table>";
+            Patdtl += "<table style='float: right;width:50%;'>";
+            Patdtl += "<tr>";
+            Patdtl += "<td>Patient Name</td><td>:</td><td>" + response.PatientDtl[0].FirstName + "</td>";
+            Patdtl += "</tr>";
+            Patdtl += "<tr>";
+            Patdtl += "<td>Gender</td><td>:</td><td>" + response.PatientDtl[0].Gender + "</td>";
+            Patdtl += "</tr>";
+            Patdtl += "</table>";
+            Patdtl += "<table style='width:100%;'><tr><td style='font-weight: bold;border-top: solid 1px black;'></td></tr></table>";
+        }
+        html += Patdtl;
+        if (response.Header.length > 0) {
+            for (PCHeader = 0; PCHeader < response.Header.length; PCHeader++) {
+                var DtlSeqid = 0;
+                if (PCHeader != 0) {
+                    html += "<div style='page-break-before: always;'></div>";
+                    html += Hospitaldtl;
+                    html += Patdtl;
+                }
+                var VisitDate = response.Header[PCHeader].VisitDate;
+                var PsHedSeqID = response.Header[PCHeader].PshSeqID;
+                html += "<table border='0' style='width:100%;' class='table table-bordered table-striped dataTable table-reflow'>";
+                html += "<thead><tr><td colspan='2' style='font-weight: 700;'>Treatment Plan -" + VisitDate + " </td>";
+                html += "<td style='font-weight: 700;'>Verified</td></thead><tbody>";
+                html += "<tr><td style='font-weight:bold;'>SNO</td><td style='font-weight:bold;'>Symptom Name</td>";
+                html += "<td style='font-weight:bold;'>Duration</td>";
+                html += "</tr>";
+                for (PCDetails = 0; PCDetails < response.Details.length; PCDetails++) {
+                    var SymptomHeader = response.Details[PCDetails].SymHeaderSeqId;
+                    var SymptomID = response.Details[PCDetails].SymptomId;
+                    var SymptomName = response.Details[PCDetails].SymptomName;
+                    var Duration = response.Details[PCDetails].duration;
+                    if (PsHedSeqID === SymptomHeader) {
+                        DtlSeqid = parseInt(DtlSeqid + 1);
+                        html += "<br/>";
+                        html += "<tr data-id=\"" + SymptomID + "\"><td>" + DtlSeqid + "</td><td>" + SymptomName + "</td>";
+                        html += "<td>" + Duration + "</td>";
+                        html += "</tr>";
+                    }
+                }
+                html += "</tbody></table><br/>";
+                html += "<div class='row'><div class='col-xs-12'><div class='form-group'><span><b>History Notes : </b></span>"
+                html += "<span>" + response.Header[PCHeader].HistoryNotes + "</span></div></div></div><br/>";
+                html += "<div class='row'><div class='col-xs-12'><div class='form-group'><span><b>Pain Scale : </b></span>";
+                html += "<span>" + response.Header[PCHeader].PainScale + "</span></div></div></div>";
+            }
+        }
+        sessionStorage.setItem("PrintDetails", html);
+        openRequestedPopup();
+    }
+    var windowObjectReference;
+    function openRequestedPopup() {
+        var url = '@Url.Action("Print", "Home")';
+        window.open(url, '_blank');
+    }
+    function OpenAddSymptomPopup() {
+        $("#txtNewSymptomName").val("");
+        document.getElementById('AddSymptom').ej2_instances[0].show();
+    }
+    function AddNewSymptom() {
+        var SymptomName = $("#txtNewSymptomName").val();
+        if (SymptomName.length > 0) {
+            var tData = getValues("/Emr/CreateNewSymptom/?SymptomName=" + SymptomName + "");
+            var newItem = { 'Symptoms': tData.Symptoms, 'SymSeqID': tData.SymSeqID };
+            if (tData.Symptoms === "Already Exists") {
+                alert("Already Exists");
+            }
+            else {
+                alert("Save Success");
+                var Symptom = document.getElementById('cmbSymptom').ej2_instances[0];
+                Symptom.addItem(newItem);
+                document.getElementById('AddSymptom').ej2_instances[0].hide();
+            }
+        }
+        else {
+            alert("please Enter Symptom");
+        }
+    }
+    function GetAllSymptomHeader() {
+        var sendJsonData = {};
+        var response = postValues("/Emr/GetPatDetails", sendJsonData);
+        if (response.Pat.length > 0) {
+            var DoctorCompare = response.Pat[0].DoctorCompare;
+            if (DoctorCompare == false) {
+                document.getElementById('btnVerifiyComplaints').disabled = true;
+            }
+            else {
+                var verifyresponse = getValues("/Emr/GetVerifyDetails");
+                if (verifyresponse == false) {
+                    $("#btnVerifiyComplaints").prop('disabled', true);
+                }
+                else {
+                    $("#btnVerifiyComplaints").prop('disabled', false);
+                }
+            }
+        }
+        var arg = $("#lblpatid").text();
+        $.ajax({
+            url: rootUrl + "/Emr/GetSymptomHeader/?PatientID=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: OnSuccessComplaintHeader,
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+    }
+    function OnSuccessComplaintHeader(response) {
+        if (response.Header.length > 0) {
+            var rows = "";
+            var Sno = 0;
+
+            for (PCHeader = 0; PCHeader < response.Header.length; PCHeader++) {
+                Sno = PCHeader + 1;
+                var VisitDate = response.Header[PCHeader].VisitDate;
+                var PsHedSeqID = response.Header[PCHeader].PshSeqID;
+                var status = response.Header[PCHeader].IsVerified;
+                var painScale = response.Header[PCHeader].PainScale;
+                var HistoryNotes = response.Header[PCHeader].HistoryNotes;
+                rows += "<tr>";
+                rows += "<td><input type='image' class='img_open' src='../Images/Details_Open.png' onclick='javascript:return CheckSelectComplaint(this)'></td>";
+                rows += "<td style='display:none;'>" + PsHedSeqID + "</td>";
+                rows += "<td>" + Sno + "</td>";
+                rows += "<td>" + VisitDate + "</td>";
+                if (status === true) {
+                    rows += "<td>Verified</td>";
+                }
+                else {
+                    rows += "<td style='color:red;'>As Reported by patient</td>";
+                }
+                rows += "<td style='display:none;'>" + painScale + "</td>";
+                rows += "<td style='display:none;'>" + HistoryNotes + "</td>";
+                rows += "</tr>";
+            }
+
+            $("#OldComplaintsBody").html(rows);
+        }
+    }
+    function PreviousDetails() {
+        $("#symptompage").hide();
+        $("#OldComplaints").show();
+    }
+    function SymptomsPage() {
+        $("#symptompage").show();
+        $("#OldComplaints").hide();
+    }
+    function CheckSelectComplaint(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var myrow = SelectedRow.parentNode.parentNode;
+        var rowIndex = row.rowIndex - 1;
+        var PSeqID = row.cells[1].innerHTML;
+        var painScale = row.cells[5].innerHTML;
+        var HistoryNotes = row.cells[6].innerHTML;
+        var className = myrow.cells[0].getElementsByTagName("input")[0].className;
+        if (className === "img_close") {
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('src', '../Images/Details_Open.png');
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('class', 'img_open');
+            $('#tblComplaintHeader > tbody > tr').eq(rowIndex).next().remove();
+        }
+        else {
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('src', '../Images/Details_Close.png');
+            myrow.cells[0].getElementsByTagName("input")[0].setAttribute('class', 'img_close');
+            var arg = parseFloat(PSeqID);
+            $.ajax({
+                url: "/Emr/GetSymptomDeatils/?HeaderSeqID=" + arg + "",
+                type: 'Get',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    var html = "<table id='myTable1' class='table'>";
+                    for (SymCount = 0; SymCount < response.length; SymCount++) {
+                        if (SymCount == 0) {
+                            html += "<label>Presenting Illness</label>";
+                            html += "<tr>";
+                            html += "<thead><th>Symptom Name</th>";
+                            html += "<th>Duration </th>";
+                            html += "<th>Remarks </th></thead > ";
+                            html += "</tr>";
+                        }
+                        html += "<tr data-id=\"" + response[SymCount].SymptomId + "\">";
+                        html += "<td> " + response[SymCount].SymptomName + " </td>";
+                        html += "<td>" + response[SymCount].duration + "</td>";
+                        html += "<td>" + response[SymCount].Remarks + "</td>";
+                        html += "</tr>";
+                    }
+                    html += "</table>";
+                    html += "<table class='table'>";
+                    html += "<label>Details</label>";
+                    if (painScale != "" && painScale != null)
+                        html += " <tr><th>Pain Intensity</th><td>" + painScale + "</td> </tr>";
+                    if (HistoryNotes != "" && HistoryNotes != null)
+                        html += " <tr><th>Remarks</th><td>" + HistoryNotes + "</td> </tr>";
+                    html += "</table>";
+                    var newRow = $('<tr><td></td><td colspan="7">' + html + '</td></tr>');
+                    $('#tblComplaintHeader > tbody > tr').eq(rowIndex).after(newRow);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        return false;
+    }
+    function OnFocus(args) {
+        this.showPopup();
+    }
+    function sympopenPopup() {
+        var multiselectObj = document.getElementById("txtPickHeader");
+        multiselectObj.ej2_instances[0].showPopup();
+    }
+    function symponCreate() {
+        document.getElementById("txtPickHeader").addEventListener("click", sympopenPopup);
+    }
+    function sympactionComplete(e) {
+        if (this.suggestionCount) {
+            e.result = e.result.slice(0, this.suggestionCount)
+        }
+    }
+    function sympfiltering(args) {
+        var dataSource;
+        new ej.data.DataManager({ url: "/api/EmrApi/GetPickListHeader/", adaptor: new ej.data.WebApiAdaptor }).executeQuery(new ej.data.Query().where('PickListName', 'Contains', args.text, true)).then((e) => {
+            dataSource = e.result;
+            var dropdown_query = new ej.data.Query();
+            if (args.text !== '') {
+                dropdown_query = dropdown_query.where('PickListName', 'Contains', args.text, true);
+                args.updateData(dataSource, dropdown_query);
+            } else {
+                args.updateData(dataSource);
+            }
+        });
+    }
+    function onSympSelect(e) {
+        //this.onBlur(e);
+        if (e.e.action === 'down' || e.e.action === 'up') {
+            setTimeout(() => {
+                document.getElementById('bug').ej2_instances[0].inputElement.value = '';
+            });
+        }
+    }
+    function IsAlreadyComplatintsCheck(IsVerified) {
+        var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+        var PatID = $("#lblpatid").text();
+        var VisitId = $("#lblvisitid").text();
+        var tblcompliants = document.getElementById("tblComplaints");
+        var notes = $("#txtNotes").val();
+        var painscale = PainScale;
+        if (tblcompliants.rows.length == 1 && notes == "" && painscale == "") {
+            alert('Please Enter atleast one Data to save');
+        }
+        else {
+            $.ajax({
+                url: rootUrl + "/Emr/IsAlreadyComplaintsExists/?PatientID=" + PatID + "&VisitID=" + VisitId + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (data) {
+                    const verify = data.verified;
+                    const notverify = data.notverified;
+                    if (notverify == 1) {
+                        if (IsVerified === true)
+                            SavePatSymptom(true);
+                        else
+                            SavePatSymptom(false);
+                    }
+                    else if (verify == 1)
+                        OpenComplaintStatus();
+                    else {
+                        if (IsVerified === true)
+                            SavePatSymptom(true);
+                        else
+                            SavePatSymptom(false);
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function OpenComplaintStatus() {
+        document.getElementById('ComplatintInfo').ej2_instances[0].show();
+    }
+    function CloseComplaintStatus() {
+        document.getElementById('ComplatintInfo').ej2_instances[0].hide();
+    }
+    function GetCurrentComplaint() {
+        if ($("#chksymPrevious").is(":checked")) {
+            var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+            var arg = $("#lblpatid").text();
+            $.ajax({
+                url: rootUrl + "/Emr/GetCurrentComplaint/?PatientID=" + arg + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: OnsuccessCurrentComplaint,
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        else {
+            ClearPickList();
+        }
+    }
+    function OnsuccessCurrentComplaint(response) {
+        if (response.Symptom.length > 0) {
+            var html = "";
+            $("#tblComplaints tbody").empty();
+            for (PCHeader = 0; PCHeader < response.Symptom.length; PCHeader++) {
+                var painScale = response.Symptom[PCHeader].PainScale;
+                var HistoryNotes = response.Symptom[PCHeader].HistoryNotes;
+                var SymptomName = response.Symptom[PCHeader].SymptomName;
+                var SymptomId = response.Symptom[PCHeader].SymptomId;
+                var duration = response.Symptom[PCHeader].duration;
+                var Remarks = response.Symptom[PCHeader].Remarks;
+                $("#txtNotes").val(HistoryNotes);
+                html += "<tr data-id=\"" + SymptomId + "\"><td><input class=\"checked\" type=\"checkbox\" onclick='return FocusRow(this)' checked></td>";
+                html += "<td style='color:blue;'>" + SymptomName + "</td>";
+                html += "<td style='display:none;'>" + SymptomId + "</td>";
+                html += "<td class='d-flex'><input class='form-control inputwidth' value='" + duration + "'  type=\"Text\" onfocusout=txtCompOnfoucsOut(this);>";
+                html += "<Select class='form-control inputwidth' ><option Value='Days'>Days</option><option Value='Months'>Months</option><option Value='Years'>Years</option></Select></td>";
+                html += "<td><input   type=\"Text\" class='form-control' value='" + Remarks + "'></td>";
+                html += "<td>";
+                html += "<img src='/Images/DELETE-32.png'  onclick='return DeleteComplaints(this)' style='cursor:pointer;'>";
+                html += "</td></tr>";
+            }
+            $("#tblComplaints tbody").append(html);
+        }
+    }
+    function ComplaintChekedRow(SelectedRow) {
+        var myrow = SelectedRow.parentNode.parentNode;
+        var cellValue = SelectedRow.parentNode.cellIndex;
+        var table = document.getElementById("tblComplaints");
+        var i = myrow.rowIndex;
+        var sval12 = table.rows[i];
+        var Duration = sval12.cells[cellValue].getElementsByTagName("input")[0].value;
+        if (Duration !== "")
+            sval12.cells[0].getElementsByTagName("input")[0].checked = true;
+        else
+            sval12.cells[0].getElementsByTagName("input")[0].checked = false;
+    }
+</script>
+<div>
+    <div class="row container-flex" style="margin-left:60%; margin-bottom:1%; margin-top:1%;cursor:pointer;">
+        <img id="moreid" src="~/images/More.png" class="image" id="btnSavePickList" onclick="PreviousDetails();" title="More" />
+    </div>
+    <div class="panel panel-default DivBox col-xs-8 col-sm-8 col-md-8" id="symptompage">
+        <div class="row container-flex">
+            <div>
+                <input type="checkbox" onclick="GetCurrentComplaint();" class="checked" id="chksymPrevious" title="Load Previous Data">
+                <label for="chkPrevious"></label>
+            </div>
+            <div class="form-group">
+                <ejs-combobox id="cmbSymptom" allowFiltering="true" cssClass="field"
+                              placeholder="Search Symptom" popupHeight="230px"
+                              change="OnSymptomChange" filtering="onfiltering" focus="OnFocus" select="onSympSelect">
+                    <e-data-manager url="/api/EmrApi/GetAllSymptombyHospitalID/" adaptor="WebApiAdaptor"></e-data-manager>
+                    <e-combobox-fields text="Symptoms" value="SymSeqID"></e-combobox-fields>
+                </ejs-combobox>
+            </div>
+            <div class="form-group">
+                <span>
+                    <img src="~/images/Add.png" style="cursor:pointer;"
+                         title="Add New Symptom" onclick="OpenAddSymptomPopup();" />
+                </span>
+            </div>
+            <div class="form-group">
+                <ejs-autocomplete id="txtPickHeader" filterType="Contains" highlight="true" cssClass="field"
+                                  placeholder="Symptoms Pick list" suggestionCount="10"
+                                  change="ChangeSymptomPickList" filtering="sympfiltering" actionComplete="sympactionComplete" created="symponCreate">
+                    <e-data-manager url="/api/EmrApi/GetPickListHeader/" adaptor="WebApiAdaptor" crossDomain="true"></e-data-manager>
+                    <e-autocomplete-fields value="PickListName"></e-autocomplete-fields>
+                </ejs-autocomplete>
+            </div>
+            <div class="form-group">
+                <img src="~/images/saveas.png" style="cursor:pointer;" title="Save As PickList" onclick="OpenAsPickList();" />
+            </div>
+            <div class="form-group">
+                <img src="~/images/saveto.png" style="cursor:pointer;" title="Save To PickList" onclick="SavepickList();" />
+            </div>
+        </div>
+        <div class="row" style="padding:10px;">
+            <div class="table-responsive">
+                <table id="tblComplaints" class="table">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>Symptoms</th>
+                            <th>Duration</th>
+                            <th>Remarks</th>
+                            <th>Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="d-flex justify-content-between" style="padding:10px;">
+            <div class="p-4 field" style="cursor:pointer;" id="imgNopain" title="No Pain" onclick="PainImgClik(this);">
+                <img class="pain" src="~/images/Nopain.png" /><br/>
+                <label>No Pain</label>
+            </div>
+            <div class="p-4 field" id="imgMild" style="cursor:pointer;" title="Mild" onclick="PainImgClik(this);">
+                <img class="pain" src="~/images/Mild.png" /><br />
+                <label>Mild</label>
+            </div>
+            <div class="p-4 field" id="imgModerate" style="cursor:pointer;" title="Moderate" onclick="PainImgClik(this);">
+                <img class="pain" src="~/images/Moderate.png" /><br />
+                <label>Moderate</label>
+            </div>
+            <div class="p-4 field" id="imgSevere" style="cursor:pointer;" title="Severe" onclick="PainImgClik(this);">
+                <img class="pain" src="~/images/severe.png" /><br />
+                <label>Severe</label>
+            </div>
+            <div class="p-4 field" id="imgVerySevere" style="cursor:pointer;" title="Very Severe" onclick="PainImgClik(this);">
+                <img class="pain" src="~/images/VerySevere.png" /><br />
+                <label>Very Severe</label>
+            </div>
+            <div class="p-4 field" id="imgWorstPain" style="cursor:pointer;" title="Worst Pain Possible" onclick="PainImgClik(this);">
+                <img class="pain" src="~/images/worst pain.png" /><br />
+                <label>Worst Pain</label>
+            </div>
+        </div>
+        <br />
+        <div class="col-xs-11 col-sm-11 col-md-11">
+            <div class="form-group">
+                <textarea class="form-control" wrap="soft" rows="3" id="txtNotes" style="border-radius:8px;" placeholder="Enter Notes"></textarea>
+            </div>
+        </div>
+        <div class="container-flex form-group row" id="ComplaitnsbtnDiv">
+            <button type="button" id="btnSaveComplaints" class="btn btn-outline-primary" onclick="IsAlreadyComplatintsCheck(false);" title="Save">
+                Save
+            </button>
+            <button type="button" id="btnVerifiyComplaints" class="btn btn-outline-primary" onclick="IsAlreadyComplatintsCheck(true);" title="Save and Verify">
+                Save & Verify
+            </button>
+            <button type="button" id="btncancel" onclick="CancelViewclick();" class="btn btn-outline-primary" title="Cancel">
+                Cancel
+            </button>
+        </div>
+    </div>
+    <div class="panel panel-default DivBox col-xs-8 col-sm-8 col-md-8" id="OldComplaints" style="display:none;">
+        <div class="table-reponsive">
+            <table id='tblComplaintHeader' class='table'>
+          
+            <thead>
+                <tr>
+                    <th></th>
+                    <th>S.No</th>
+                    <th>Visit Date</th>
+                    <th>Status</th>
+                </tr>
+             </thead>
+                <tbody id="OldComplaintsBody"></tbody>
+            </table>
+            <button type="button" onclick="SymptomsPage();" class="btn btn-outline-primary" title="Cancel">
+                Back
+            </button>
+        </div>
+  
+
+    </div>
+    <div>
+        <ejs-dialog id="dialog" showCloseIcon="true" cssClass="ejs-help custom-dialog-top" header="Symptom Pick List Name" style="max-height:400px" visible="false" width="634px">
+            <e-content-template>
+                <div class="form-group">
+                    <input type="text" id="txtNewPickListName" class="form-control" placeholder="Enter Pick List Name" />
+                </div>
+                <div class="form-group">
+                    <div class="table-responsive">
+                        <table id="tblSaveAsNewPickLsit" class="table">
+                            <thead>
+                                <tr>
+                                    <th>Symptom</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="container-flex form-group row">
+                    <button type="button" id="btnSavePickList" class="btn btn-outline-primary" onclick="SaveAsNewPickList();" title="Save">
+                        Save
+                    </button>
+                </div>
+            </e-content-template>
+        </ejs-dialog>
+    </div>
+    <div>
+        <ejs-dialog id="AddSymptom" showCloseIcon="true" cssClass="ejs-help custom-dialog-top" header="Add Symptom" visible="false" width="634px">
+            <e-content-template>
+                <div class="form-group">
+                    <input type="text" id="txtNewSymptomName" class="form-control" placeholder="Enter Symptom" />
+                </div>
+                <div class="container-flex form-group row">
+                    <button type="button" id="btnAddNewSymptom" class="btn btn-outline-primary" onclick="AddNewSymptom();" title="Save">
+                        Save
+                    </button>
+                </div>
+            </e-content-template>
+        </ejs-dialog>
+    </div>
+    <div>
+        <ejs-dialog id="ComplatintInfo" cssClass="ejs-help custom-dialog-top" header="Inforamtion" style="max-height:400px" visible="false" width="634px">
+            <e-content-template>
+                <div class="form-group">
+                    <span>
+                        There are data in the current visit Do you want to add new data?
+                    </span>
+                </div>
+                <div class="form-group row container-flex">
+                    <button type="button" id="btnComplaitStatus" class="btn btn-outline-primary" onclick="SavePatSymptom(false);" title="Yes">
+                        Save
+                    </button>
+                    <button type="button" id="btnComplaitStatusYes" class="btn btn-outline-primary" onclick="SavePatSymptom(true);" title="Yes">
+                        Save & Verify
+                    </button>
+                    <button type="button" id="btnComplaitStatusNo" class="btn btn-outline-primary" onclick="CloseComplaintStatus();" title="No">
+                        Cancel
+                    </button>
+                </div>
+            </e-content-template>
+        </ejs-dialog>
+    </div>
+</div>

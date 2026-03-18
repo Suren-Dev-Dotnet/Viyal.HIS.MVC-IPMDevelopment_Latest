@@ -1,0 +1,779 @@
+﻿
+@*
+    For more information on enabling MVC for empty projects, visit http://go.microsoft.com/fwlink/?LinkID=397860
+*@
+<style>
+    .table-Scroll {
+        height: 400px;
+        overflow-y: auto;
+    }
+</style>
+<script>
+    $(document).ready(function () {
+        $("#btnBedMasterUpdate").hide();
+        $("#divBedRate").hide();
+        
+       
+        GetWardMaster();
+        ClinicBind();
+        GetBedCategory();
+        GetBedMasterByHospitalID();
+        GetHospitalName();
+    });
+    function AddWardMaster() {
+        $('#modal-AddWards').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+    }
+    function ClinicBind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/OrderApi/GetClinicByHospitalID",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpwardClinic").empty();
+                    $("#drpCatClinic").empty();
+                    $("#drpBedClinic").empty();
+                    $.each(data, function (key, value) {
+                        $("#drpwardClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+                        $("#drpCatClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+                        $("#drpBedClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+                    });
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+    function SaveWardMaster() {
+        var WardName = $("#txtWardName").val();
+        var Gender = $("#ddlWardGender").val();
+        if (WardName.length > 0 && Gender !== "0") {
+            var sendJsonData = {
+                HIS_M_BEDWardName: $("#txtWardName").val(),
+                HIS_M_BEDWardid: 0,
+                HIS_M_ISWARDactive: true,
+                HospitalID: 0,
+                Gender: $("#ddlWardGender :selected").text(),
+                ClinicID: parseFloat($("#drpwardClinic").val())
+            };
+            $.ajax({
+                url: "/api/LabSetupApi/CreateNewWardMaster",
+                type: 'POST',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    if (response === 'Ward Name Already Exists')
+                        $('#modal-AddWards').modal('show');
+                    else {
+                        $('#modal-AddWards').modal('hide');
+                        $("#txtWardName").val('');
+                        GetWardMaster();
+                    }
+                    alert(response);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        else {
+            alert('Please Enter Ward Name or Select Gender');
+        }
+    }
+    function GetWardMaster() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetAllWardNamneByHospital",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#ddlBedWards').empty();
+                    $('#ddlBedWards')
+                        .append($("<option></option>").val("0").text("--Select--"));
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var HIS_M_BEDWardid = response[PCHeader].HIS_M_BEDWardid;
+                        var HIS_M_BEDWardName = response[PCHeader].HIS_M_BEDWardName;
+                        $('#ddlBedWards')
+                            .append($("<option></option>").val(HIS_M_BEDWardid).text(HIS_M_BEDWardName));
+                    }
+                }
+            }
+        });
+    }
+    function AddBedCategory() {
+        $("#btnCategorySave").show();
+        $("#btnCategoryUpdate").hide();
+        $("#txtBedCategoruName").val('');
+        $("#txtBedCatRate").val('');
+        $("#hidBedCatID").val(0);
+        GetBedCategoryMasterBindTable();
+        $('#modal-AddBedCategory').modal({
+            backdrop: 'static',
+            keyboard: false
+        })
+    }
+    function SaveBedCategory() {
+        var BedCat = $("#txtBedCategoruName").val();
+        var CatRate = $("#txtBedCatRate").val();
+        if (BedCat.length > 0 && CatRate.length > 0) {
+            var sendJsonData = {
+                HIS_M_BedCategoryName: $("#txtBedCategoruName").val(),
+                HIS_M_Category_Rate: parseFloat($("#txtBedCatRate").val()),
+                HIS_M_isCategoryActive: true,
+                HospitalID: 0,
+                ClinicID: parseFloat($("#drpCatClinic").val())
+            };
+            $.ajax({
+                url: "/api/LabSetupApi/CreateNewBedCategory",
+                type: 'POST',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    if (response === 'Bed Category Name Already Exists')
+                        $('#modal-AddBedCategory').modal('show');
+                    else {
+                        $('#modal-AddBedCategory').modal('hide');
+                        $("#txtBedCategoruName").val('');
+                        $("#txtBedCatRate").val('');
+                        GetBedCategory();
+                    }
+                    alert(response);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        else {
+            alert("Please Enter Category Name Or Rate");
+        }
+    }
+    function GetBedCategory() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetAllBedCategoryByHospital",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+
+                    $('#ddlBedCategory').empty();
+                    $('#ddlBedCategory')
+                        .append($("<option></option>").val("0").text("--Select--"));
+
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var HIS_M_BedCategoryID = response[PCHeader].HIS_M_BedCategoryID;
+                        var HIS_M_BedCategoryName = response[PCHeader].HIS_M_BedCategoryName;
+                        $('#ddlBedCategory')
+                            .append($("<option></option>").val(HIS_M_BedCategoryID).text(HIS_M_BedCategoryName));
+                    }
+                }
+            }
+        });
+    }
+    function GetBedCategoryRateByID() {
+        var CategoryID = parseInt($("#ddlBedCategory").val());
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetBedCategoryRateByID",
+            type: "GET",
+            data: {
+                CategoryID: CategoryID
+            },
+            dataType: "json",
+            success: function (response) {
+                $("#txtBedRate").val(response);
+            }
+        });
+    }
+    function OnBedChangeIsActive() {
+        if ($("#chkBedActive").is(':checked')) {
+            $("#divBedRate").show();
+        }
+        else {
+            $("#divBedRate").hide();
+        }
+    }
+    function SaveBedMaster() {
+        if (ValidationBedMaster()) {
+            var IsBedActive = false;
+            if ($("#chkBedActive").is(':checked')) {
+                IsBedActive = true;
+            }
+            else {
+                IsBedActive = false;
+            }
+            var sendJsonData = {
+                HIS_M_BEDID: 0,
+                HIS_M_BEDCONCATALL: $("#txtBedName").val(),
+                HIS_M_BEDDESC: $("#txtBedName").val(),
+                HIS_M_BEDWARDID: parseInt($("#ddlBedWards").val()),
+                HIS_M_BED_CATEGORYID: parseInt($("#ddlBedCategory").val()),
+                HIS_ISACTIVE: IsBedActive,
+                HospitalID: 0,
+                NoOfBed: parseInt($("#txtNoBeds").val()),
+                ClinicID: parseFloat($("#drpBedClinic").val())
+            };
+            $.ajax({
+                url: "/api/LabSetupApi/CreateNewBedMaster",
+                type: 'POST',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    ClearAll();
+                    GetBedMasterByHospitalID();
+                    alert(response);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function ValidationBedMaster() {
+        var txt = "Required to fill the following field(s)";
+        var opt = 0;
+
+        var BedName = $("#txtBedName").val();
+        if (BedName === '') {
+            txt += "\n - Please Enter Bed Name";
+            var opt = 1;
+        }
+        var Ward = $("#ddlBedWards").val();
+        if (Ward == "0") {
+            txt += "\n - Please Select Ward";
+            var opt = 1;
+        }
+        var Category = $("#ddlBedCategory").val();
+        if (Category == "0") {
+            txt += "\n - Please Select Category";
+            var opt = 1;
+        }
+        if (opt == "1") {
+            alert(txt);
+            $("#txtBedName").focus();
+            return false;
+        }
+        return true;
+    }
+    function GetBedMasterByHospitalID() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetBedMasterByHospitalID",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                if (response.length > 0) {
+                    $("#tblBedMasterInfo tbody").empty();
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var BedID = response[PCHeader].BedID;
+                        var BedName = response[PCHeader].BedName;
+                        var WardName = response[PCHeader].WardName;
+                        var CategoryName = response[PCHeader].CategoryName;
+                        var IsActive = response[PCHeader].IsActive;
+                        var BedRate = response[PCHeader].BedRate;
+                        var HIS_STATUSDesc = response[PCHeader].HIS_STATUSDesc;
+                        if (IsActive == true)
+                            IsActive = "Active";
+                        else
+                            IsActive = "InActive";
+                        html += "<tr><td>" + Sno + "</td>";
+                        html += "<td style='display:none;'>" + BedID + "</td>";
+                        html += "<td>" + BedName + "</td>";
+                        html += "<td>" + WardName + "</td>";
+                        html += "<td>" + CategoryName + "</td>";
+                        html += "<td>" + IsActive + "</td>";
+                        html += "<td >" + BedRate + "</td>";
+                        html += "<td style='text-align: center;'>";
+                        html += "<img src='" + rootImgUrl + "/Images/Edit.jpg'  onclick='return SelectedBedMasterRow(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+                        html += "<td style='display:none;' >" + HIS_STATUSDesc + "</td>";
+                        html += "</tr>";
+                    }
+                    $("#tblBedMasterInfo tbody").append(html);
+                }
+            }
+        });
+    }
+    function SearchBedName() {
+        $("#txtBedName").autocomplete({
+            source: function (request, response) {
+                $.ajax({
+                    url: "/api/LabSetupApi/BedNameFreeSearch",
+                    type: "GET",
+                    data: {
+                        SearchTearm: request.term
+                    },
+                    dataType: "json",
+                    success: function (data) {
+                        response($.map(data, function (el) {
+                            return {
+                                label: el,
+                                value: el
+                            };
+                        }));
+                    }
+                });
+            },
+            focus: function (event, ui) {
+                event.preventDefault();
+                $("#txtBedName").val(ui.item.label);
+            },
+            select: function (event, ui) {
+                // $("#txtDrugSearch").prop('disabled', true);
+                $("#txtBedName").val(ui.item.label);
+                return false;
+            },
+            minLength: 0
+        });
+    }
+    function SelectedBedMasterRow(selectedrow) {
+        var row = selectedrow.parentNode.parentNode;
+        var BedID = parseFloat(row.cells[1].innerHTML);
+        var BedStatus = row.cells[8].innerHTML;
+        if (BedStatus == "ADMITTED") {
+            alert("Cannot Edit the Admitted Patient Bed Details");
+            $("#btnBedMasterSave").show();
+            $("#btnBedMasterUpdate").hide();
+            $("#hidBedMasterID").val(0);
+            $("#txtBedName").val('');
+            $("#ddlBedWards").val('0');
+            $("#ddlBedCategory").val('');
+            $("#chkBedActive").prop("checked", false);
+            $("#divBedRate").hide();
+            $("#txtBedRate").val('');
+            return
+        }
+        else {
+            $("#btnBedMasterSave").hide();
+            $("#btnBedMasterUpdate").show();
+            $("#hidBedMasterID").val(BedID);
+            $("#txtBedName").val(row.cells[2].innerHTML);
+            var ddlBedWard = $("#ddlBedWards" + " option").filter(function () {
+                return this.text == row.cells[3].innerHTML
+            }).val();
+            $("#ddlBedWards").val(ddlBedWard);
+
+            var ddlBedCategory = $("#ddlBedCategory" + " option").filter(function () {
+                return this.text == row.cells[4].innerHTML
+            }).val();
+            $("#ddlBedCategory").val(ddlBedCategory);
+            var Status = row.cells[5].innerHTML;
+            if (Status === "Active") {
+                $("#chkBedActive").prop("checked", true);
+                $("#divBedRate").show();
+            }
+            else {
+                $("#chkBedActive").prop("checked", false);
+                $("#divBedRate").hide();
+            }
+            $("#txtBedRate").val(row.cells[6].innerHTML);
+        }
+       
+
+    }
+    function UpdateBedMasterByID() {
+        if (ValidationBedMaster()) {
+            var IsBedActive = false;
+            if ($("#chkBedActive").is(':checked')) {
+                IsBedActive = true;
+            }
+            else {
+                IsBedActive = false;
+            }
+            var BedID = parseInt($("#hidBedMasterID").val());
+            var sendJsonData = {
+                HIS_M_BEDID: BedID,
+                HIS_M_BEDDESC: $("#txtBedName").val(),
+                HIS_M_BEDWARDID: parseInt($("#ddlBedWards").val()),
+                HIS_M_BED_CATEGORYID: parseInt($("#ddlBedCategory").val()),
+                HIS_ISACTIVE: IsBedActive,
+                HospitalID: 0
+            };
+            $.ajax({
+                url: "/api/LabSetupApi/UpdateBedMasterByID",
+                type: 'POST',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    GetBedMasterByHospitalID();
+                    alert(response);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function GetBedMasterBySearch() {
+        var SearchTearm = $("#txtBedNameSearch").val();
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetBedMasterBySearch",
+            type: "GET",
+            data: {
+                SearchTearm: SearchTearm
+            },
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                if (response.length > 0) {
+                    $("#tblBedMasterInfo tbody").empty();
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var BedID = response[PCHeader].BedID;
+                        var BedName = response[PCHeader].BedName;
+                        var WardName = response[PCHeader].WardName;
+                        var CategoryName = response[PCHeader].CategoryName;
+                        var IsActive = response[PCHeader].IsActive;
+                        var BedRate = response[PCHeader].BedRate;
+                        var HIS_STATUSDesc = response[PCHeader].HIS_STATUSDesc;
+                        if (IsActive == true)
+                            IsActive = "Active";
+                        else
+                            IsActive = "InActive";
+                        html += "<tr><td>" + Sno + "</td>";
+                        html += "<td style='display:none;'>" + BedID + "</td>";
+                        html += "<td>" + BedName + "</td>";
+                        html += "<td>" + WardName + "</td>";
+                        html += "<td>" + CategoryName + "</td>";
+                        html += "<td>" + IsActive + "</td>";
+                        html += "<td >" + BedRate + "</td>";
+                        html += "<td style='text-align: center;'>";
+                        html += "<img src='" + rootImgUrl + "/Images/Edit.jpg'  onclick='return SelectedBedMasterRow(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+                        html += "<td style='display:none;' >" + HIS_STATUSDesc + "</td>";
+                        html += "</tr>";
+                    }
+                    $("#tblBedMasterInfo tbody").append(html);
+                }
+            }
+        });
+    }
+    function GetHospitalName() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/BedmanagementApi/GetBedCountByClinicID",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (response) {
+                    var data = response;
+                    if (data != "" && data != null) {
+                        $("#txtNoBeds").val(data[0].NoOfBeds);
+                        $("#txtGraceTime").val(data[0].GraceTime);
+                    }
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) {
+        }
+    }
+    function ClearAll() {
+        $("#btnBedMasterSave").show();
+        $("#btnBedMasterUpdate").hide();
+        $("#hidBedMasterID").val(0);
+        $("#txtBedName").val('');
+        $("#ddlBedWards").val('0');
+        $("#ddlBedCategory").val('');
+        $("#chkBedActive").prop("checked", false);
+        $("#divBedRate").hide();
+        $("#txtBedRate").val('');
+    }
+    function GetBedCategoryMasterBindTable() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetAllBedCategoryByHospital",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                var html = "";
+                var Sno = 0;
+                if (response.length > 0) {
+                    $("#tblBedCategoryList tbody").empty();
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        Sno = PCHeader + 1;
+                        var HIS_M_BedCategoryID = response[PCHeader].HIS_M_BedCategoryID;
+                        var HIS_M_BedCategoryName = response[PCHeader].HIS_M_BedCategoryName;
+                        var HIS_M_Category_Rate = response[PCHeader].HIS_M_Category_Rate;
+                        
+                        html += "<tr><td>" + Sno + "</td>";
+                        html += "<td style='display:none;'>" + HIS_M_BedCategoryID + "</td>";
+                        html += "<td>" + HIS_M_BedCategoryName + "</td>";
+                        html += "<td>" + HIS_M_Category_Rate + "</td>";
+                        html += "<td style='text-align: center;'>";
+                        html += "<img src='" + rootImgUrl + "/Images/Edit.jpg'  onclick='return SelectedBedCategory(this)' style='cursor:pointer;width: 30px !important;height:30px !important;'></td>";
+                        html += "</tr>";
+                    }
+                    $("#tblBedCategoryList tbody").append(html);
+                }
+            }
+        });
+    }
+    function SelectedBedCategory(selectedrow) {
+        var row = selectedrow.parentNode.parentNode;
+        var CategoryID = parseFloat(row.cells[1].innerHTML);
+        $("#btnCategorySave").hide();
+        $("#btnCategoryUpdate").show();
+        $("#hidBedCatID").val(CategoryID);
+        $("#txtBedCategoruName").val(row.cells[2].innerHTML);
+        $("#txtBedCatRate").val(row.cells[3].innerHTML);
+    }
+    function UpdateBedCategory() {
+        var BedCat = $("#txtBedCategoruName").val();
+        var CatRate = $("#txtBedCatRate").val();
+        if (BedCat.length > 0 && CatRate.length > 0) {
+            var sendJsonData = {
+                HIS_M_BedCategoryID: parseInt($("#hidBedCatID").val()),
+                HIS_M_BedCategoryName: $("#txtBedCategoruName").val(),
+                HIS_M_Category_Rate: parseFloat($("#txtBedCatRate").val()),
+                HIS_M_isCategoryActive: true,
+                HospitalID: 0
+            };
+            $.ajax({
+                url: "/api/LabSetupApi/UpdateBedCategory",
+                type: 'POST',
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    $("#txtBedCategoruName").val('');
+                    $("#txtBedCatRate").val('');
+                    GetBedCategoryMasterBindTable();
+                    alert(response);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        else {
+            alert("Please Enter Category Name Or Rate");
+        }
+    }
+</script>
+ <div class="content">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-xs-12 col-sm-12 col-md-12">
+                    <div class="panel panel-default DivBox" style="background-color: white;">
+                        <div class="card-body">
+                            <div class="row" style="border: 1px solid; height: 35px; border-radius: 3px; color: white; background-color: #e5f7f5;width: 500px;">
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <img id="imgs" style="height: 35px;" src="~/images/icons8-expand-arrow-80.png" onclick="onclickGeneral();" />
+                                    @*<img src="~/images/DiagnosisMaster.png" id="imgClickAndChange"  style="height: 35px;" hidden  />*@
+                                    @*<input type="image" id="img" />*@
+                                    @*<img id="img"  style="height: 35px;" src="~/images/Delete-16.png" onclick="onclickGeneral();" />*@
+                                    @*<img src="~/images/arrow-down-sign-to-navigate.png" />*@
+                                    <label style="font-size: 17px; font-weight: 400; margin-top: 3px; color: black; margin-left: 33px;">GENERAL CONFIGURATION</label>
+                                </div>
+                            </div>
+                            <br />
+                            <div class="row">
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <label style="font-size: 15px; font-weight: 400;margin-top: 6px;">No Of Beds</label><span style="color:red;">*</span>
+                                    <div>
+                                        <input type="text" class="form-control" id="txtNoBeds" readonly="readonly" autocomplete="off" onkeypress="SearchPreferredName();" />
+                                    </div>
+                                </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Grace Time in Minutes</label><span style="color:red;">*</span>
+                                    <div>
+                                        <input type="text" class="form-control" id="txtGraceTime" readonly="readonly" autocomplete="off" maxlength="3" onkeypress="SearchPreferredName();" />
+                                    </div>
+                                </div>
+                            </div>
+                            <br />
+                            <div class="row" style="border: 1px solid; height: 35px; border-radius: 3px; color: white; background-color: #b1d4f7;width: 500px;">
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <img id="imgs" style="height: 35px;" src="~/images/icons8-expand-arrow-80.png" onclick="onclickGeneral();" />
+                                    @*<img src="~/images/DiagnosisMaster.png" id="imgClickAndChange"  style="height: 35px;" hidden  />*@
+                                    @*<input type="image" id="img" />*@
+                                    @*<img id="img"  style="height: 35px;" src="~/images/Delete-16.png" onclick="onclickGeneral();" />*@
+                                    @*<img src="~/images/arrow-down-sign-to-navigate.png" />*@
+                                    <label style="font-size: 17px; font-weight: 400; margin-top: 3px; color: black; margin-left: 33px;">BED</label>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-xs-3 col-sm-3 col-md-3">
+                                    <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Bed Name</label><span style="color:red;">*</span>
+                                    <div>
+                                        <input type="text" class="form-control" id="txtBedName" maxlength="20" autocomplete="off" onkeypress="SearchBedName();" />
+                                        <input type="hidden" id="hidBedMasterID" />
+                                    </div>
+                                </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Wards</label>
+                                    <div>
+                                        <select class="form-control" id="ddlBedWards" onchange="GetContainerMappingColor();">
+                                            <option>--Select--</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-xs-0-5 col-sm-0-5  col-md-0-5 ">
+                                    <img style="height:40px; margin-top: 34px;" src="~/images/Add.png" onclick="AddWardMaster();" />
+                                </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Category</label>
+                                    <div>
+                                        <select class="form-control" id="ddlBedCategory" onchange="GetBedCategoryRateByID();">
+                                            <option value="0">--Select--</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-xs-0-5 col-sm-0-5  col-md-0-5 ">
+                                    <img style="height:40px; margin-top: 34px;" src="~/images/Add.png" onclick="AddBedCategory();" />
+                                </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2"  style="margin-left: 28px;margin-top:32px;">
+                                    <label style=" font-size: 15px; font-weight: 400; margin-top: 8px;">Active</label>
+                                    <label class="switch" style=" margin-left: 4px; margin-top: 7px;">
+                                        <input type="checkbox" id="chkBedActive" onchange="OnBedChangeIsActive();">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            <div class="col-xs-4 col-sm-4 col-md-4" style="display:none;">
+                                <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Clinic</label>
+                                <div>
+                                    <select id="drpBedClinic"
+                                            style="" class="form-control"></select>
+                                </div>
+                            </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2" id="divBedRate">
+                                    <label style=" font-size: 15px; font-weight: 400; margin-top: 6px;">Bed Rate</label>
+                                    <div>
+                                        <input type="text" autocomplete="off" readonly="readonly" class="form-control" id="txtBedRate" maxlength="6" onkeypress="return isNumberKey(event)" />
+                                    </div>
+                                </div>
+                                <div class="col-xs-3 col-sm-3 col-md-3" style="margin-top:32px;">
+                                    <button class="btn btn-primary" id="btnBedMasterSave" onclick="SaveBedMaster();">Save</button>
+                                    <button class="btn btn-primary" id="btnBedMasterUpdate" onclick="UpdateBedMasterByID();">Update</button>
+                                    <button class="btn btn-primary" id="btnBedMasterCancel" onclick="ClearAll();">Cancel</button>
+                                </div>
+                            </div>
+                            <br />
+                            <div class="row">
+                                <div class="col-xs-6 col-sm-6 col-md-6">
+                                    <input type="text" class="form-control" autocomplete="off" placeholder="Search" id="txtBedNameSearch" onkeyup="GetBedMasterBySearch();" />
+                                </div>
+                            </div>
+                            <div class="row table-wrap">
+                                <div class="col-xs-12 col-sm-12 col-md-12">
+                                    <table class="table table-bordered table-striped" id="tblBedMasterInfo">
+                                        <thead>
+                                            <tr>
+                                                <th>SNO</th>
+                                                <th>Bed Name</th>
+                                                <th>Ward</th>
+                                                <th>Category</th>
+                                                <th>Active</th>
+                                                <th>Rate</th>
+                                                <th style="text-align:center;">View</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal fade" id="modal-AddWards">
+                        <div class="modal-dialog modal-xl">
+                                <div class="modal-content">
+                                    <div class="modal-header" style="height: 50px;">
+                                        <h4 class="modal-title">Add Bed Wards</h4>
+                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                            <span aria-hidden="true">&times;</span>
+                                        </button>
+                                    </div>
+                                    <div class="modal-body ">
+                                        <div class="row">
+                                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                                <input type="text" class="form-control" placeholder="Ward Name" autocomplete="off" id="txtWardName" />
+                                            </div>
+                                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                                <select class="form-control" id="ddlWardGender">
+                                                    <option>--Select--</option>
+                                                </select>
+                                            </div>
+                                        <div class="col-xs-4 col-sm-4 col-md-4" style="display:none;">
+                                            <select id="drpwardClinic"
+                                                    style="" class="form-control"></select>
+                                        </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="modal-footer justify-content-between">
+                                        <button class="btn btn-primary" onclick="SaveWardMaster();">Save</button>
+                                    </div>
+
+                                </div>
+                                <!-- /.modal-content -->
+                            </div>
+                            <!-- /.modal-dialog -->
+                        </div>
+                        <div class="modal fade" id="modal-AddBedCategory">
+                            <div class="modal-dialog modal-xl">
+                                <div class="modal-content">
+                                    <div class="modal-header" style="height: 50px;">
+                                        <h4 class="modal-title">Add Bed Category</h4>
+                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                            <span aria-hidden="true">&times;</span>
+                                        </button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="row">
+                                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                                <input type="text" class="form-control" placeholder="Bed Category Name" autocomplete="off" id="txtBedCategoruName" />
+                                                <input type="hidden" id="hidBedCatID" />
+                                            </div>
+                                            <div class="col-xs-4 col-sm-4 col-md-4">
+                                                <input type="text" class="form-control" placeholder="Rate" autocomplete="off" id="txtBedCatRate" maxlength="6" onkeypress="return isNumberKey(event)" />
+                                            </div>
+                                        <div class="col-xs-4 col-sm-4 col-md-4" style="display:none;">
+                                            <select id="drpCatClinic" 
+                                                    style="" class="form-control"></select>
+                                        </div>
+                                        </div>
+                                        <br />
+                                        <div class="row">
+                                            <div class="col-xs-12 col-sm-12 col-md-12">
+                                                <div class="table-Scroll">
+                                                    <table class="table table-bordered table-striped dataTable" id="tblBedCategoryList" @*style="color: black;margin-left: 5px;"*@>
+                                                        <thead>
+                                                            <tr>
+                                                                <th>S.No</th>
+                                                                <th>Bed Category Name</th>
+                                                                <th>Rate</th>
+                                                                <th style="text-align:center;">View</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer justify-content-between">
+                                        <button class="btn btn-primary" id="btnCategorySave" onclick="SaveBedCategory();">Save</button>
+                                        <button class="btn btn-primary" id="btnCategoryUpdate" onclick="UpdateBedCategory();">Update</button>
+                                    </div>
+
+                                </div>
+                                <!-- /.modal-content -->
+                            </div>
+                            <!-- /.modal-dialog -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>

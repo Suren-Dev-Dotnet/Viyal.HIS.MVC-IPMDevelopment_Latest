@@ -1,0 +1,87 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Jeenah Emr</title>
+    <script src="~/Syncfusion/jquery-1.9.1.min.js"></script>
+    <script src="~/Chart/Chart.js"></script>
+    <script src="~/Chart/Common.js"></script>
+    <script src="~/Syncfusion/JavaScript.js"></script>
+    <link href="~/Syncfusion/bootstrap4.css" rel="stylesheet" />
+
+    <script src="~/Theme/plugins/summernote/summernote-bs4.min.js"></script>
+    <link href="~/Theme/plugins/summernote/summernote-bs4.css" rel="stylesheet" />
+    <!-- Font Awesome -->
+    <link href="~/Theme/plugins/fontawesome-free/css/all.min.css" rel="stylesheet" />
+
+    <!-- Searchable dropdown -->
+    <script src="~/Searchable/jquery.searchabledropdown-1.0.8.min.js"></script>
+
+    <!-- overlayScrollbars -->
+    <link rel="stylesheet" href="~/Theme/dist/css/adminlte.min.css">
+
+    <!-- Selectize for searchable dropdown-->
+    <script src="~/Selectize/Selectize.min.js"></script>
+    <link href="~/Selectize/Selectize-Boostrap.css" rel="stylesheet" />
+
+    <!-- Select2 for searchable dropdown-->
+    <link href="~/Selecttwo/select2.min.css" rel="stylesheet" />
+    <script src="~/Selecttwo/select2.min.js"></script>
+
+</head>
+<body class="sidebar-mini layout-fixed sidebar-collapse" style="height:auto;" >
+    <div class="wrapper">
+        <nav class="main-header navbar navbar-expand navbar-white navbar-light" style="display:none;">
+            <!-- Left navbar links -->
+            <ul class="navbar-nav">
+                <li class="nav-item">
+                    <a class="nav-link" data-widget="pushmenu" href="#"><i class="fas fa-bars"></i></a>
+                </li>
+            </ul>
+        </nav>
+        @RenderBody()
+    </div>
+
+    <!-- Bootstrap 4 -->
+    <script src="~/Theme/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <!-- AdminLTE App -->
+    <script src="~/Theme/dist/js/adminlte.min.js"></script>
+    <!-- AdminLTE for demo purposes -->
+    <script src="~/Theme/dist/js/demo.js"></script>
+    <!-- DataTables -->
+    <script src="~/Theme/plugins/datatables/jquery.dataTables.js"></script>
+    <script src="~/Theme/plugins/datatables-bs4/js/dataTables.bootstrap4.js"></script>
+    <!-- ChartJS -->
+    <script src="~/Theme/plugins/chart.js/Chart.min.js"></script>
+
+    <script src="~/editor/editor.js"></script>
+    <link href="~/editor/editor.css" rel="stylesheet" />
+    <link href="~/editor/font-awesome.min.css" rel="stylesheet" />
+
+    <link rel="stylesheet" href="~/FullCalendar/Style/jquery.qtip.min.css" />
+
+    <!-- Full Calendar -->
+    <link rel="stylesheet" href="~/FullCalendar/Style/fullcalendar.min.css" />
+    <link rel="stylesheet" href="~/FullCalendar/Style/fullcalendar.print.css" media="print" />
+
+    
+    <ejs-scripts></ejs-scripts>
+    <link href="~/MultiselectPlugin/bootstrap-multiselect.css" rel="stylesheet" />
+    <script src="~/MultiselectPlugin/bootstrap-multiselect.js"></script>
+    <link href="~/DatePicker/jquery-ui.css" rel="stylesheet" />
+    <script src="~/DatePicker/jquery-ui.js"></script>
+    <!-- Include moment-->
+    @*<script type="text/javascript" src="//cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>*@
+    <script type="text/javascript" src="~/FullCalendar/moment.min.js"></script>
+
+    <!-- qTip -->
+    @*<script type="text/javascript" src="//cdnjs.cloudflare.com/ajax/libs/qtip2/3.0.3/jquery.qtip.min.js"></script>*@
+    <script type="text/javascript" src="~/FullCalendar/jquery.qtip.min.js"></script>
+
+    <!-- Full Calendar -->
+    @*<script type="text/javascript" src="//cdnjs.cloudflare.com/ajax/libs/fullcalendar/2.9.1/fullcalendar.min.js"></script>*@
+    <script type="text/javascript" src="~/FullCalendar/fullcalendar.min.js"></script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

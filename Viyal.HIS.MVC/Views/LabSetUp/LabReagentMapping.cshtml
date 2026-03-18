@@ -1,0 +1,1983 @@
+﻿@{
+
+}
+
+
+@*<style>
+    .custom-gap {
+        margin: 0.1em; /* Adjust this value for the desired small gap */
+    }
+</style>*@
+
+<style>
+    #modal-LabReagentMapping {
+        width: 119%; /* Adjust this value as needed */
+        margin: 0 auto;
+        /* text-align: center;*/
+    }
+    /*.disabled-option
+
+        {
+            color: red;   /// suren code code .....changes ..
+        }*/
+
+
+</style>
+
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : evt.keyCode;
+        if (charCode != 46 && charCode > 31
+            && (charCode < 48 || charCode > 57))
+            return false;
+
+        return true;
+    }
+</script>
+
+
+
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        // GetLabDepartment();
+        // BindLabReagentMappingList();
+        GetLabReagentmappingdrp();
+        LabReagentClinicBind();
+        ////GetBindLabReagentClinicNameandStorename(); added by suren and removed by suren 6 18 24
+        //GetReagentNameDrp();
+        GetReagentNamedropdown();
+        GetReagentNamedropdown2();
+        GetReagentNamedropdown3();
+
+        //var TestId = sessionStorage.getItem("TestId");
+        //$("#lbltestidreagent").text(TestId);
+
+        //var Warehouse = sessionStorage.getItem("HIS_PH_STOREMASTER");
+        //$("#lblwarehoulsereagent").text(TestId);
+
+
+    });
+
+    function GetLabDepartment() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetAllLabDepartment",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#drpLabDepartment').empty();
+                    $('#drpLabDepartment')
+                        .append($("<option></option>").val("0").text("All"));
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var DeptSeqID = response[PCHeader].DeptSeqID;
+                        var DepartmentName = response[PCHeader].DepartmentName;
+                        $('#drpLabDepartment')
+                            .append($("<option></option>").val(DeptSeqID).text(DepartmentName));
+                    }
+                }
+                BindTestOrdertable();
+            }
+        });
+    }
+    function BindTestOrdertable() {
+        try {
+            var s = document.getElementById("drpLabDepartment");
+            var DepartmentID = s.options[s.selectedIndex].value;
+            var tData = getValues(rootUrl + "/api/LabSetupApi/GetTestOrderDetails?DepartmentID=" + DepartmentID);
+            BindTestOrderList(tData);
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function BindTestOrderList(tData) {
+        try {
+            var html = "";
+            var SNO = 0;
+            if (tData != null && tData != '') {
+                $('#tblAllTestMaster tbody').empty();
+                for (var i = 0; i < tData.length; i++) {
+                    SNO = SNO + 1;
+                    var TestId = tData[i].TestId;
+                    var TestName = tData[i].TestName;
+                    var TestShortCode = tData[i].TestShortCode;
+                    var TestAliasNames = tData[i].TestAliasNames;
+                    var DepartmentName = tData[i].DepartmentName;
+                    var TestOrderId = tData[i].TestOrderId;
+                    var TypeName = tData[i].TypeName;
+                    if (TestOrderId == null || TestOrderId == "" || TestOrderId == 0)
+                        TestOrderId = "";
+
+
+                    html += "<tr class='head1'>";
+                    html += "<td>" + SNO + "</td>";
+                    html += " <td>" + TestId + "</td>";
+                    html += "<td><input type='text' class='form-control'onkeypress='return isNumberKey(event)'  onchange='UpdateTestOrder(this);' value=" + TestOrderId + " ></td>";
+                    html += "<td>" + TestName + "</td>";
+                    html += "<td>" + TypeName + "</td>";
+                    html += "<td>" + DepartmentName + "</td>";
+                    html += "</tr>";
+                }
+            }
+            else if (tData == '' || tData == null) {
+                $('#tblAllTestMaster tbody').empty();
+                html += "<tr class='head1'>";
+                html += "<td style='text-align:center;' colspan='12'>No Records Found</td>";
+                html += "</tr>";
+            }
+            $('#tblAllTestMaster tbody').html(html);
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+
+
+    //Ticket no 425 labreagent mapping popup screen
+
+    //function LabReagentMappingPopup() {
+    //    $('#modal-LabReagentMapping').modal({
+    //        backdrop: 'static',
+    //        keyboard: false
+    //    })
+    //    $('#modal-LabReagentMapping).modal('show');
+
+
+
+    //}
+
+
+
+
+
+
+    //Ticket no 425 bind table
+
+    //function GetLabReagentmappingdrp() {
+    //    $.ajax({
+    //        url: rootUrl + "/api/LabSetupApi/GetAllLabReagentWarehouse",
+    //        type: "GET",
+    //        dataType: "json",
+    //        success: function (response) {
+    //            if (response.length > 0) {
+    //                $('#drpServiceCategory1').empty();
+    //                $('#drpServiceCategory1')
+    //                    .append($("<option></option>").val("0").text("All"));
+    //                for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+    //                    var DeptSeqID = response[PCHeader].DeptSeqID;
+    //                    var DepartmentName = response[PCHeader].DepartmentName;
+    //                    $('#drpServiceCategory1')
+    //                        .append($("<option></option>").val(DeptSeqID).text(DepartmentName));
+    //                }
+    //            }
+    //            BindLabReagentMapping();
+    //        }
+    //    });
+    //}
+
+
+
+
+    function GetLabReagentmappingdrp() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetAllLabReagentWarehouse",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#drpReagentmapping').empty();
+                    //$('#drpReagentmapping').append($("<option></option>").text("--Select--"));
+                    $("#drpReagentmapping").append($("<option></option>").val(0).html("--Select--"));
+                    //.append($("<option></option>").val("0").text("All"));
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var WarehoulseId = response[PCHeader].HIS_PH_STOREMASTER;
+                        var WarehoulseName = response[PCHeader].HIS_PH_STORENAME;
+                        $('#drpReagentmapping')
+                            .append($("<option></option>").val(WarehoulseId).text(WarehoulseName));
+                    }
+                }
+                BindLabReagentMapping();  //changes made by suren 6/15/24
+                //BindLabReagentMappingList();
+            }
+        });
+    }
+
+
+    //function BindLabReagentMapping() {
+    //    try {
+    //        var s = document.getElementById("drpServiceCategory1");
+    //        var DepartmentID = s.options[s.selectedIndex].value;
+    //        var tData = getValues(rootUrl + "/api/LabSetupApi/GetTestOrderDetails?DepartmentID=" + DepartmentID);
+    //        BindLabReagentMappingList(tData);
+    //    }
+    //    catch (e) {
+    //        console.log(e);
+    //    }
+    //}
+
+    //function GetLabReagentClinicByStorename(){   // comment by suren 6/19/24
+    //    try {
+    //        var s = document.getElementById("drpReagentmapping");
+    //        var WarehouseID = s.options[s.selectedIndex].value;
+    //        var ClinicID = $("#drpReagentClinic").val();
+
+    //        ClinicID = parseInt(ClinicID);
+
+    //        $.ajax({
+    //            url: rootUrl + "/api/LabSetupApi/GetLabReagentClinicByStorename?IsReagentWarehouseid=" + WarehouseID + "&ClinicID=" + ClinicID,
+    //            type: "POST",
+    //            contentType: "application/json; charset=utf-8",
+
+    //            dataType: 'json',
+    //            beforeSend: function () { $("#loading").css("display", "block"); },
+    //            success: function (data) {
+    //                //try {
+    //                //        //alert("Update Successfully");
+    //                //        //BindLabReagentMapping();
+    //                //        //LabReagentmappingClear();
+    //                //} catch (error) {
+    //                //    alert("Error parsing response: " + error);
+    //                //}
+    //                console.log("Update Successfully", data);
+
+    //            },
+    //            complete: function () { $("#loading").css("display", "none"); }
+
+    //        });
+
+
+    //    }
+    //}
+
+
+    function GetLabReagentClinicByStorename() {
+        try {
+            // Get the DOM element with the ID "drpReagentmapping"
+            var s = document.getElementById("drpReagentmapping");
+
+            // Get the selected value from the dropdown
+            var WarehouseID = s.options[s.selectedIndex].value;
+
+            // Get the value of the element with the ID "drpReagentClinic"
+            var ClinicID = $("#drpReagentClinic").val();
+
+            // Convert ClinicID to an integer
+            ClinicID = parseInt(ClinicID);
+
+            // Make an AJAX request to the specified API endpoint
+            $.ajax({
+                url: rootUrl + "/api/LabSetupApi/GetLabReagentClinicByStorename?IsReagentWarehouseid=" + WarehouseID + "&ClinicID=" + ClinicID,
+                type: "POST",
+                contentType: "application/json; charset=utf-8",
+                dataType: 'json',
+                beforeSend: function () {
+                    // Show a loading indicator before the request is sent
+                    $("#loading").css("display", "block");
+                },
+                success: function (data) {
+                    // Handle the successful response from the server
+                    // You can add further actions here based on the data received
+                    //if(data)
+                    //alert("Update Successfully",data);
+                },
+                complete: function () {
+                    // Hide the loading indicator after the request is complete
+                    $("#loading").css("display", "none");
+                }
+            });
+        } catch (error) {
+            // Handle any exceptions (e.g., syntax errors, network errors)
+            console.error("Error:", error);
+        }
+    }
+
+
+
+    //function GetBindLabReagentClinicNameandStorename() { // add suren for bind the warehouse and clinicname in lab reagent mapping screeen.
+
+
+    //            var ClinicID = $("#drpReagentClinic").val();
+    //        if (ClinicID != "")
+    //            ClinicID = parseInt(ClinicID);
+    //        $.ajax({
+    //            url: rootUrl + "/api/LabSetupApi/GetBindLabReagentClinicNameandStorename?ClinicID=" + ClinicID,
+    //            type: 'Get',
+    //            contentType: "application/json; charset=utf-8",
+    //            dataType: "json",
+    //            success: function (response) {
+
+    //                  //$("#drpReagentClinic").empty();
+    //                  //  $.each(response, function (key, value) {
+    //                  //      $("#drpReagentClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+    //                  //  });
+    //                                                    // var Warehousename = response[0].HIS_PH_STORENAME;
+    //                  //$("#drpReagentmapping").empty();
+    //                   // $.each(response, function (key, value) {
+    //                        //if(response.Clinicstatus=='MappedStorename')
+    //                       // $("#drpReagentmapping").append($("<option ></option>").val(value.ClinicID).html(value.HIS_PH_STORENAME));
+    //                      //  $('#drpReagentmapping').append($("<option></option>").val(value.StoreID).text(value.HIS_PH_STORENAME));
+
+    //                    //  var Modality = $("#drpReagentmapping" + " option").filter(function () {
+    //                    //    return this.text == Warehousename
+    //                    //}).val();
+    //                    //  $("#drpRadiologyModality").val(Modality);
+
+    //                     var Warehousename = response[0].HIS_PH_STORENAME;
+    //                            //var clinicid = response[0].ClinicID;
+    //                            var Fontvalue = $("#drpReagentmapping" + " option").filter(function () {
+    //                                return this.text == Warehousename
+    //                    }).val();
+    //                    $("#drpReagentmapping").val(Fontvalue);
+
+    //                    });
+    //            }
+    //        });
+    //    }
+
+
+
+
+    function GetBindLabReagentClinicNameandStorename() { // add suren for bind the warehouse and clinicname in lab reagent mapping screeen.
+        var ClinicID = $("#drpReagentClinic").val();
+        if (ClinicID != "")
+            ClinicID = parseInt(ClinicID);
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetBindLabReagentClinicNameandStorename?ClinicID=" + ClinicID,
+            type: 'Get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                var Warehousename = response[0].HIS_PH_STORENAME;
+                var WarehouseValue = $("#drpReagentmapping" + " option").filter(function () {
+                    return this.text == Warehousename;
+                }).val();
+                if (WarehouseValue > 0) {
+                    $("#drpReagentmapping").val(WarehouseValue);
+                } else {
+                    $("#drpReagentmapping").val(0); // Setting dropdown value to 0
+                }
+            }
+        });
+    }
+
+
+
+    function BindLabReagentMapping() {
+
+        var s = document.getElementById("drpReagentmapping");
+        var WarehouseID = s.options[s.selectedIndex].value;
+        var ClinicID = $("#drpReagentClinic").val();
+        if (ClinicID != "")
+            ClinicID = parseInt(ClinicID);
+        $.ajax({
+            // url: rootUrl + "/api/DrugMastersApi/GetLabReagentByHospitalId",  ?DepartmentID=" + DepartmentID);
+            // url: rootUrl + "/api/LabSetupApi/GetTestLabReagentMapping", //OLD correct code
+            url: rootUrl + "/api/LabSetupApi/GetTestLabReagentMapping?WarehouseID=" + WarehouseID + "&ClinicID=" + ClinicID,
+
+
+            // url: rootUrl + "/api/LabSetupApi/GetTestOrderDetails",
+            type: 'Get',
+            //data: {
+            //        ClinicID: ClinicID
+            //    },
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (tData) {
+                GetBindLabReagentClinicNameandStorename();
+                BindLabReagentMappingList(tData);
+            }
+        });
+    }
+
+
+
+
+    //function GetlabReagentMappingData() {
+    //    $.ajax({
+    //        url: rootUrl + "/api/DrugMastersApi/GetLabReagentByHospitalId",
+    //        //url: rootUrl + "/api/DrugMastersApi/GetSurgicalOthersByHospitalId",
+    //        type: 'Get',
+    //        contentType: "application/json; charset=utf-8",
+    //        dataType: "json",
+    //        success: function (response) {
+    //            BindLabReagentMappingList(tData);
+    //        }
+    //    });
+    //}
+
+
+    function BindLabReagentMappingList(tData) {
+        try {
+            var html = "";
+            var SeqId = 0;
+            if (tData != null && tData != '') {
+                $('#tblReagentmapping tbody').empty();
+                for (var i = 0; i < tData.length; i++) {
+                    SeqId = SeqId + 1;
+                    var TestId = tData[i].TestId;
+                    var PH_ITEM_DrugCode = tData[i].PH_ITEM_DrugCode;//add new
+                    var TestName = tData[i].TestName;
+                    var Reagent1 = tData[i].ReagentName1;
+                    var Reagent2 = tData[i].ReagentName2;
+                    var Reagent3 = tData[i].ReagentName3;
+                    var IsStatus = tData[i].IsStatus;
+                    var ClinicId = tData[i].ClinicID;
+
+                    //var Status = tData[i].IsStatus;
+
+                    // var ClinicID = $("#drpReagentClinic").val();
+                    //if (ClinicID != "")
+                    //    ClinicID = parseInt(ClinicID);
+
+
+                    html += "<tr class='head1'>";
+                    html += "<td>" + SeqId + "</td>";
+                    html += "<td style='display:none'>" + PH_ITEM_DrugCode + "</td>";
+                    html += "<td style='display: none;'>" + TestId + "</td>";
+                    html += " <td>" + TestName + "</td>";
+                    html += "<td>" + Reagent1 + "</td>";
+                    html += "<td>" + Reagent2 + "</td>";
+                    html += "<td>" + Reagent3 + "</td>";
+
+
+
+                    //if(ClinicID==ClinicId)
+                    //{
+                    // html += "<td>" + Reagent1 + "</td>";
+                    //html += "<td>" + Reagent2 + "</td>";
+                    //html += "<td>" + Reagent3 + "</td>";
+
+                    //}
+                    //else if(ClinicID!=ClinicId)
+                    //{
+                    //html += "<td> </td>";
+                    //html += "<td> </td>";
+                    //html += "<td> </td>";
+                    //}
+
+                    html += "<td> <input type='image' src='/images/Edit1.png' style='height:20px' onclick = 'GetLabReagentmappingSelect(this);' /> </td>";
+
+                    //html += "<td> <input type='image' src='/images/Edit1.png' style='height:20px' onclick = 'GetLabReagentmappingSelect(this);' />" +
+                    //    "<input type='image' src='/images/Delete1.jpg' style='height:25px;margin-left:3px;margin-left: 12px;' onclick='DeleteLabReagentMappingRow(this);' /></td >"; // DeleteLabReagentMapping //DeleteLabReagentMappingRow
+
+
+
+                    html += "<td>";
+                    html += "<label class='switch' style='margin-top:6px;'>";
+                    //if (Reagent1!=null && Reagent1 != "")
+                    if (IsStatus == 1)
+
+                        html += "<input  type='checkbox' onchange='SelectedReagentTestMaster(this,this.type);' class='case' style='height:20px;' checked />"; // suren add 425
+                    else
+                        html += "<input  type='checkbox' onchange='SelectedReagentTestMaster(this,this.type);' class='case' style='height:20px;' />";
+                    html += "<span class='slider'></span></label>";
+                    html += "</td>";
+
+
+
+                    //if (Reagent1!=null && Reagent1 != "")
+                    //            html += "<input  type='checkbox' onchange='SelectedReagentTestMaster(this,this.type);' class='case' style='height:20px;' checked />"; // suren add 425
+                    //        else
+                    //    html += "<input  type='checkbox' onchange='SelectedReagentTestMaster(this,this.type);' class='case' style='height:20px;' />";
+                    //        html += "<span class='slider'></span></label>";
+                    //        html += "</td>";
+
+
+
+                    //       html += "<td>";
+                    //html += "<label class='switch' style='margin-top:6px;'>";
+                    //html += "<input type='checkbox' onchange='SelectedTestMaster(this, this.type);' class='case' style='height:20px;' " + (IsStatus ? "checked" : "") + " />";
+                    //html += "<span class='slider'></span></label>";
+                    //html += "</td>";
+
+
+                    html += "</tr>";
+                }
+            }
+            else if (tData == '' || tData == null) {
+                $('#tblReagentmapping tbody').empty();
+                html += "<tr class='head1'>";
+                html += "<td style='text-align:center;' colspan='12'>No Records Found</td>";
+                html += "</tr>";
+            }
+            $('#tblReagentmapping tbody').html(html);
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+
+    //Ticket no 425 edit button code
+
+
+    //function GetLabReagentmappingSelect(selectedRow) {
+    //    var row = selectedRow.parentNode.parentNode;
+    //    var id = row.cells[2].innerHTML;
+    //    var TestId = parseFloat(id);
+
+    //    var Drug = row.cells[1].innerHTML;
+    //    var DrugCode = parseFloat(Drug);
+
+    //     var ClinicID = $("#drpReagentClinic").val();
+    //     ClinicID = parseInt(ClinicID);
+    //             var ClinicText = $("#drpReagentClinic option:selected").text();
+    //    var TestNameText = row.cells[3].innerHTML;
+
+    //        $('#lbltestidreagent').val(TestId);
+    //    $.ajax({
+    //        url: rootUrl + "/api/LabSetupApi/GetLabReagentmappingBySeqId?TestId=" + TestId+ "&ClinicID=" + ClinicID,//+ "&DrugCode"= DrugCode,
+    //        type: 'Get',
+    //        contentType: "application/json; charset=utf-8",
+    //        dataType: "json",
+
+    //        success: function (response) {
+    //            $('#modal-LabReagentMapping').modal({
+    //                backdrop: 'static',
+    //                keyboard: false
+    //            })
+    //            $('#modal-LabReagentMapping').modal('show');
+    //            var reagentname1 = response[0].ReagentName1;
+    //            var reagentname2 = response[0].ReagentName2;
+    //            var reagentname3 = response[0].ReagentName3;
+
+    //                           $("#drpReagent2 option[value='" + reagentname1 + "']").prop("disabled", true);
+    //                           $("#drpReagent2 option[value='" + reagentname3 + "']").prop("disabled", true);
+    //                           $("#drpReagent3 option[value='" + reagentname1 + "']").prop("disabled", true);
+    //                           $("#drpReagent3 option[value='" + reagentname2 + "']").prop("disabled", true);
+
+
+    //                           $("#drpReagent1 option[value='" + reagentname2 + "']").prop("disabled", true);
+    //                           $("#drpReagent1 option[value='" + reagentname3 + "']").prop("disabled", true);
+
+
+    //            $('#lblreagentclinicname').text(ClinicText);  /// add for test name visible for reagent pop in labreagent mapping.
+
+    //            $('#lblreagenttestname').text(TestNameText);  /// add for test name visible for reagent pop in labreagent mapping.
+    //             $('#drpReagent1').val(response[0].ReagentName1);  // suren commended and used this in above code.
+    //            $('#drpReagent2').val(response[0].ReagentName2);
+    //            $('#drpReagent3').val(response[0].ReagentName3);
+    //            $('#txtqty1').val(response[0].qty1 || '');
+    //            $('#txtqty2').val(response[0].qty2 || '');
+    //            $('#txtqty3').val(response[0].qty3 || '');
+    //            $('#txtUOM1').val(response[0].UOM1);
+    //            $('#txtUOM2').val(response[0].UOM2);
+    //            $('#txtUOM3').val(response[0].UOM3);
+    //             var isFilled = response[0].ReagentName1 || response[0].ReagentName2 || response[0].ReagentName3 ||
+    //                       response[0].Qty1 || response[0].Qty2 || response[0].Qty3 ||
+    //                       response[0].UOM1 || response[0].UOM2 || response[0].UOM3;
+
+    //        if (isFilled) {
+    //            $('#btnLabReagentmappingUpdate1').prop("hidden", false);
+    //            $('#btnLabReagentmappingSave1').prop("hidden", true);
+    //        } else {
+    //            $('#btnLabReagentmappingUpdate1').prop("hidden", true);
+    //            $('#btnLabReagentmappingSave1').prop("hidden", false);
+    //        }
+
+
+
+    //        }
+    //    });
+
+    //}
+
+
+    function GetLabReagentmappingSelect(selectedRow) {
+        var row = selectedRow.parentNode.parentNode;
+        var id = row.cells[2].innerHTML;
+        var TestId = parseFloat(id);
+
+        var Drug = row.cells[1].innerHTML;
+        var DrugCode = parseFloat(Drug);
+
+        var ClinicID = $("#drpReagentClinic").val();
+        ClinicID = parseInt(ClinicID);
+        var ClinicText = $("#drpReagentClinic option:selected").text();
+        var TestNameText = row.cells[3].innerHTML;
+
+        $('#lbltestidreagent').val(TestId);
+
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetLabReagentmappingBySeqId",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            data: { TestId: TestId, ClinicID: ClinicID },
+            success: function (response) {
+                $('#modal-LabReagentMapping').modal({
+                    backdrop: 'static',
+                    keyboard: false
+                });
+                $('#modal-LabReagentMapping').modal('show');
+
+                $('#lblreagentclinicname').text(ClinicText);
+                $('#lblreagenttestname').text(TestNameText);
+
+                var data = response[0] || {};
+                $('#drpReagent1').val(data.ReagentName1 || '');
+                $('#drpReagent2').val(data.ReagentName2 || '');
+                $('#drpReagent3').val(data.ReagentName3 || '');
+                $('#txtqty1').val(data.qty1 || '');
+                $('#txtqty2').val(data.qty2 || '');
+                $('#txtqty3').val(data.qty3 || '');
+                $('#txtUOM1').val(data.UOM1 || '');
+                $('#txtUOM2').val(data.UOM2 || '');
+                $('#txtUOM3').val(data.UOM3 || '');
+
+                updateReagentDropdowns();
+
+                var isFilled = data.ReagentName1 || data.ReagentName2 || data.ReagentName3 ||
+                    data.qty1 || data.qty2 || data.qty3 ||
+                    data.UOM1 || data.UOM2 || data.UOM3;
+
+                if (isFilled) {
+                    $('#btnLabReagentmappingUpdate1').prop("hidden", false);
+                    $('#btnLabReagentmappingSave1').prop("hidden", true);
+                } else {
+                    $('#btnLabReagentmappingUpdate1').prop("hidden", true);
+                    $('#btnLabReagentmappingSave1').prop("hidden", false);
+                }
+
+
+            }
+        });
+    }
+
+    function updateReagentDropdowns() {
+        var selectedReagent1 = $('#drpReagent1').val();
+        var selectedReagent2 = $('#drpReagent2').val();
+        var selectedReagent3 = $('#drpReagent3').val();
+
+        $('#drpReagent1 option').prop('disabled', false);
+        $('#drpReagent2 option').prop('disabled', false);
+        $('#drpReagent3 option').prop('disabled', false);
+
+        if (selectedReagent1) {
+            $('#drpReagent2 option[value="' + selectedReagent1 + '"]').prop('disabled', true);
+            $('#drpReagent3 option[value="' + selectedReagent1 + '"]').prop('disabled', true);
+        }
+
+        if (selectedReagent2) {
+            $('#drpReagent1 option[value="' + selectedReagent2 + '"]').prop('disabled', true);
+            $('#drpReagent3 option[value="' + selectedReagent2 + '"]').prop('disabled', true);
+        }
+
+        if (selectedReagent3) {
+            $('#drpReagent1 option[value="' + selectedReagent3 + '"]').prop('disabled', true);
+            $('#drpReagent2 option[value="' + selectedReagent3 + '"]').prop('disabled', true);
+        }
+    }
+
+    $(document).on('change', '#drpReagent1, #drpReagent2, #drpReagent3', function () {
+        updateReagentDropdowns();
+    });
+
+    //Ticket no labreagentmapping save btn
+
+    function SaveLabReagentmapping() {
+        var ReagentName2 = $('#drpReagent2').val();
+        var ReagentName3 = $('#drpReagent3').val();
+        var ReagentName1 = $('#drpReagent1').val();
+
+        if (ReagentName1 == "" || ReagentName1 == null) {
+            alert("Select the Reagentname1");
+        } else {
+            var Qty3 = $('#txtqty3').val();
+            var Qty2 = $('#txtqty2').val();
+            var Qty1 = $('#txtqty1').val();
+
+            if ($.isNumeric(Qty1)) {
+                Qty1 = parseInt(Qty1);
+            } else {
+                Qty1 = 0;
+                alert("Enter the  Qty1");
+                return; // Stop further execution
+            }
+
+            if ($.isNumeric(Qty2)) {
+                Qty2 = parseInt(Qty2);
+            } else {
+                Qty2 = 0;
+            }
+
+            if ($.isNumeric(Qty3)) {
+                Qty3 = parseInt(Qty3);
+            } else {
+                Qty3 = 0;
+            }
+
+            var UOM2 = $('#txtUOM2').val();
+            var UOM3 = $('#txtUOM3').val();
+            var UOM1 = $('#txtUOM1').val();
+            if (UOM1 == "" || UOM1 == null) {
+                alert("Enter the UOM1");
+                return; // Stop further execution
+            }
+
+            var TestId = $('#lbltestidreagent').val();
+            var ClinicID = $("#drpReagentClinic").val();
+            ClinicID = parseInt(ClinicID);
+            // var PH_ITEM_DrugCode = $('#lbldrugcode').val();
+
+            //var Status=$('thStatus').val();
+
+            var Slabreagentmapping = {
+
+                // TestId:TestId,
+                //HIS_PH_STORENAME:Warehousename,
+                //HIS_PH_STOREMASTER: WarehoueId,
+                ReagentName1: ReagentName1,
+                ReagentName2: ReagentName2,
+                ReagentName3: ReagentName3,
+                qty1: Qty1,
+                qty2: Qty2,
+                qty3: Qty3,
+                UOM1: UOM1,
+                UOM2: UOM2,
+                UOM3: UOM3,
+                TestId: TestId,
+                ClinicID: ClinicID
+                //PH_ITEM_DrugCode:PH_ITEM_DrugCode
+                // IsStatus:Status
+
+
+            };
+
+            $.ajax({
+
+                url: rootUrl + "/api/LabSetupApi/GetSaveLabReagentMapping?ClinicID=" + ClinicID,
+                type: "POST",
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(Slabreagentmapping),
+                dataType: 'json',
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function () {
+                    try {
+                        // Parse response data
+                        //data = JSON.parse(data);
+                        //if (data > 0) {
+                        alert("Saved Successfully");
+                        BindLabReagentMapping();
+                        //clearLabReagentmapping();
+                        LabReagentmappingClear();
+
+                        // $('#thStatus').prop('disabled', false).prop('checked', true);
+
+                        //  $('Status').prop('checked', true).change();
+                        //}
+                    } catch (error) {
+                        alert("Error parsing response: " + error);
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+                //error: function (xhr, status, error) {
+                //    alert("Error: " + error);
+                //}
+            });
+        }
+    }
+
+
+
+    //Ticket no 425 labreagentName drp sp
+
+
+
+    //function GetReagentNameDrp() {
+    //    $.ajax({
+    //        url: rootUrl + "/api/LabSetupApi/GetLabReagentNameDrp",
+    //        type: "GET",
+    //        dataType: "json",
+    //        success: function (response) {
+    //            if (response.length > 0) {
+    //                $('#drpReagent1').empty();
+    //                $('#drpReagent1')
+    //                    //.append($("<option></option>").val("0").text("All"));
+    //                for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+    //                    var SeqId = response[PCHeader].PH_Name;
+    //                    var ReagentName = response[PCHeader].PH_Name;
+    //                    $('#drpReagent1')
+    //                        .append($("<option></option>").val(SeqId).text(ReagentName));
+    //                }
+    //            }
+    //            // BindLabReagentMapping();
+    //        }
+    //    });
+    //}
+
+
+
+
+    //    function GetReagentNameDrp() {
+    //    $.ajax({
+    //        url: rootUrl + "/api/LabSetupApi/GetLabReagentNameDrp",
+    //        type: "GET",
+    //        dataType: "json",
+    //        success: function (response) {
+    //            if (response.length > 0) {
+    //                $('#drpReagent1').empty();
+    //                for (var PCHeader = 0; PCHeader < response.length; PCHeader++) {
+    //                    //var SeqId = response[PCHeader].TestId;
+    //                    var ReagentName = response[PCHeader].PH_Name;
+    //                    $('#drpReagent1')
+    //                            .append($("<option></option>").val(ReagentName).text(ReagentName));
+
+    //                }
+    //                    $('#drpReagent1').off('change');
+
+    //                // Bind change event to the dropdown
+    //                //$('#drpReagent1').change(function() {
+    //                //    var selectedValue = $(this).val(); // Get the selected value
+    //                //    $('#drpReagent1').val(selectedValue); // Set the dropdown value to the selected value
+    //                //});
+    //            }
+    //        }
+    //    });
+    //}
+
+
+
+    //function GetReagentNameDrp() {
+    //    $.ajax({
+    //        url: rootUrl + "/api/LabSetupApi/GetLabReagentNameDrp",
+    //        type: "GET",
+    //        dataType: "json",
+    //        success: function (response) {
+    //            if (response.length > 0) {
+    //                $('#drpReagent1').empty();
+    //                for (var i = 0; i < response.length; i++) {
+    //                    var SeqId = response[i].SeqId;
+    //                    var ReagentName = response[i].PH_Name;
+    //                    $('#drpReagent1').append($("<option></option>").val(SeqId).text(ReagentName));
+
+
+    //                }
+    //            }
+    //        }
+    //    });
+
+
+    //    //$('#drpReagent1').change(function () {
+    //    //    var selectedValue = $(this).val();
+    //    //    console.log(selectedValue);
+    //    $('#drpReagent1').change(function () {
+    //    var selectedValue = $(this).val();
+    //    console.log(selectedValue);
+    //    // Update the displayed text of the selected option
+    //    $(this).find('option:selected').text(selectedValue);
+    //    });
+    //}
+
+
+
+
+    //auto pic UOM text field
+
+    function BindLabReagentUOM() {
+        try {
+            var ReagentDropdown = document.getElementById('drpReagent1');
+            var ReagentName = ReagentDropdown.options[ReagentDropdown.selectedIndex].text;
+            var SeqId = ReagentDropdown.value;
+
+            if (SeqId === ReagentName) {
+                document.getElementById('ReagentName').value = ReagentName;
+                sessionStorage.setItem("UOM", "");
+                document.getElementById('drpReagent1').value = '';
+            } else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/LabSetupApi/BindLabReagentUOMvalue/?SeqId=" + SeqId,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data != "" && data != null) {
+                            var UOM = data[0].PH_ITEM_DRUG_UOM;
+                            sessionStorage.setItem("UOM", UOM);
+                            // Populate UOM value in appropriate field
+                            document.getElementById('txtUOM1').value = UOM;
+                        }
+                    },
+                    failure: function (response) {
+
+                    },
+                    error: function (response) {
+                        r
+                    }
+                });
+            }
+        } catch (e) {
+
+        }
+    }
+
+
+    //UOM2 auto pic
+
+
+    function BindLabReagentUOM2() {
+        try {
+            var ReagentDropdown = document.getElementById('drpReagent2');
+            var ReagentName = ReagentDropdown.options[ReagentDropdown.selectedIndex].text;
+            var SeqId = ReagentDropdown.value;
+
+            if (SeqId === ReagentName) {
+                document.getElementById('ReagentName').value = ReagentName;
+                sessionStorage.setItem("UOM", "");
+                document.getElementById('drpReagent2').value = '';
+            } else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/LabSetupApi/BindLabReagentUOMvalue2/?SeqId=" + SeqId,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data != "" && data != null) {
+                            var UOM = data[0].PH_ITEM_DRUG_UOM;
+                            sessionStorage.setItem("UOM", UOM);
+                            // Populate UOM value in appropriate field
+                            document.getElementById('txtUOM2').value = UOM;
+                        }
+                    },
+                    failure: function (response) {
+
+                    },
+                    error: function (response) {
+                        r
+                    }
+                });
+            }
+        } catch (e) {
+
+        }
+    }
+
+
+
+    //UOM3 auto pic
+
+
+    function BindLabReagentUOM3() {
+        try {
+            var ReagentDropdown = document.getElementById('drpReagent3');
+            var ReagentName = ReagentDropdown.options[ReagentDropdown.selectedIndex].text;
+            var SeqId = ReagentDropdown.value;
+
+            if (SeqId === ReagentName) {
+                document.getElementById('ReagentName').value = ReagentName;
+                sessionStorage.setItem("UOM", "");
+                document.getElementById('drpReagent3').value = '';
+            } else {
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/LabSetupApi/BindLabReagentUOMvalue3/?SeqId=" + SeqId,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: true,
+                    success: function (response) {
+                        var data = response;
+                        if (data != "" && data != null) {
+                            var UOM = data[0].PH_ITEM_DRUG_UOM;
+                            sessionStorage.setItem("UOM", UOM);
+                            // Populate UOM value in appropriate field
+                            document.getElementById('txtUOM3').value = UOM;
+                        }
+                    },
+                    failure: function (response) {
+
+                    },
+                    error: function (response) {
+                        r
+                    }
+                });
+            }
+        } catch (e) {
+
+        }
+    }
+
+    function GetReagentNamedropdown() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetLabReagentNameDrp",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#drpReagent1').empty();
+                    $('#drpReagent1')
+                        .append($("<option></option>").text(""));
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var SeqId = response[PCHeader].PH_ITEM_DrugCode;
+                        var ReagentName = response[PCHeader].PH_ITEM_DRUGNAME_BRAND;
+                        $('#drpReagent1')
+                            .append($("<option></option>").val(SeqId).text(ReagentName));
+                    }
+                }
+                BindLabReagentNameDrp();
+            }
+        });
+    }
+
+
+
+
+    function BindLabReagentNameDrp() {
+        try {
+            // For drpReagent1
+            var drpReagent1 = document.getElementById("drpReagent1");
+            var SeqId = drpReagent1.options[drpReagent1.selectedIndex].value;
+            var tData = getValues(rootUrl + "/api/LabSetupApi/BindLabReagentNameDrp?SeqId=" + SeqId);
+            BindLabReagentUOM();
+
+            // For drpReagent2
+            var drpReagent2 = document.getElementById("drpReagent2");
+            // Enable all options in drpReagent2
+            for (var i = 0; i < drpReagent2.options.length; i++) {
+                drpReagent2.options[i].disabled = false;
+                drpReagent2.options[i].classList.remove("disabled-option"); // Remove existing disabled class
+            }
+            // Disable selected option in drpReagent2
+            var selectedValue1 = drpReagent1.options[drpReagent1.selectedIndex].value;
+            for (var i = 0; i < drpReagent2.options.length; i++) {
+                if (drpReagent2.options[i].value === selectedValue1) {
+                    drpReagent2.options[i].disabled = true;
+                    drpReagent2.options[i].classList.add("disabled-option"); // Add disabled class
+                    break;
+                }
+            }
+
+            // For drpReagent3
+            var drpReagent3 = document.getElementById("drpReagent3");
+            // Enable all options in drpReagent3
+            for (var i = 0; i < drpReagent3.options.length; i++) {
+                drpReagent3.options[i].disabled = false;
+                drpReagent3.options[i].classList.remove("disabled-option"); // Remove existing disabled class
+            }
+            // Disable selected option in drpReagent3
+            var selectedValue2 = drpReagent1.options[drpReagent1.selectedIndex].value;
+            for (var i = 0; i < drpReagent3.options.length; i++) {
+                if (drpReagent3.options[i].value === selectedValue2) {
+                    drpReagent3.options[i].disabled = true;
+                    drpReagent3.options[i].classList.add("disabled-option"); // Add disabled class
+                    break;
+                }
+            }
+        } catch (e) {
+            console.error("Error in BindLabReagentNameDrp:", e);
+        }
+    }
+
+
+
+
+    function GetReagentNameDrp() {
+        try {
+            BindLabReagentNameDrp();
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+
+    //Labregent name drp2
+
+    function GetReagentNamedropdown2() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetLabReagentNameDrp2",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#drpReagent2').empty();
+                    $('#drpReagent2')
+                        .append($("<option></option>").text(""));
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var SeqId = response[PCHeader].PH_ITEM_DrugCode;
+                        var ReagentName = response[PCHeader].PH_ITEM_DRUGNAME_BRAND;
+                        $('#drpReagent2')
+                            .append($("<option></option>").val(SeqId).text(ReagentName));
+                    }
+                }
+                BindLabReagentNameDrp2();
+            }
+        });
+    }
+
+
+
+    function BindLabReagentNameDrp2() {
+        try {
+            var drpReagent1 = document.getElementById("drpReagent2");
+            var SeqId = drpReagent1.options[drpReagent1.selectedIndex].value;
+            var tData = getValues(rootUrl + "/api/LabSetupApi/BindLabReagentNameDrp2?SeqId=" + SeqId);
+            BindLabReagentUOM2();
+
+            // For drpReagent1
+            var drpReagent1 = document.getElementById("drpReagent1");
+            var selectedValue1 = drpReagent1.options[drpReagent1.selectedIndex].value;
+
+            // For drpReagent2
+            var drpReagent2 = document.getElementById("drpReagent2");
+            var selectedValue2 = drpReagent2.options[drpReagent2.selectedIndex].value;
+
+            // For drpReagent3
+            var drpReagent3 = document.getElementById("drpReagent3");
+            var selectedValue3 = drpReagent3.options[drpReagent3.selectedIndex].value;
+
+            // Enable all options in drpReagent3
+            for (var i = 0; i < drpReagent3.options.length; i++) {
+                drpReagent3.options[i].disabled = false;
+            }
+
+            // Disable selected option in drpReagent3
+            for (var i = 0; i < drpReagent3.options.length; i++) {
+                if (drpReagent3.options[i].value === selectedValue1 || drpReagent3.options[i].value === selectedValue2 || drpReagent3.options[i].value === selectedValue3) {
+                    drpReagent3.options[i].disabled = true;
+
+                }
+
+
+            }
+        } catch (e) {
+            console.error("Error in BindLabReagentNameDrp:", e);
+        }
+    }
+
+
+
+
+
+
+    function GetReagentNameDrp2() {
+        try {
+            BindLabReagentNameDrp2();
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+
+
+    //Labregent name drp3
+
+    function GetReagentNamedropdown3() {
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/GetLabReagentNameDrp3",
+            type: "GET",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    $('#drpReagent3').empty();
+                    $('#drpReagent3')
+                        .append($("<option></option>").text(""));
+                    for (PCHeader = 0; PCHeader < response.length; PCHeader++) {
+                        var SeqId = response[PCHeader].PH_ITEM_DrugCode;
+                        var ReagentName = response[PCHeader].PH_ITEM_DRUGNAME_BRAND;
+                        $('#drpReagent3')
+                            .append($("<option></option>").val(SeqId).text(ReagentName));
+                    }
+                }
+                BindLabReagentNameDrp3();
+            }
+        });
+    }
+
+
+
+    function BindLabReagentNameDrp3() {
+        try {
+            var s = document.getElementById("drpReagent3");
+            var SeqId = s.options[s.selectedIndex].value;
+            var tData = getValues(rootUrl + "/api/LabSetupApi/BindLabReagentNameDrp3?SeqId=" + SeqId);
+            //BindTestOrderList(tData);
+            BindLabReagentUOM3();
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+
+
+
+    function GetReagentNameDrp3() {
+        try {
+            BindLabReagentNameDrp3();
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+
+
+    //Ticket no 425 cancel btn
+
+    function LabReagentmappingClear() {
+        //$('#modal-LabReagentMapping').modal('toggle');
+        // clearLabReagentmapping();
+        $('#btnLabReagentmappingSave1').attr("hidden", false);
+        $('#btnLabReagentmappingUpdate1').attr("hidden", true);
+        $('#modal-LabReagentMapping').modal('toggle');
+        clearLabReagentmapping();
+    }
+
+    function clearLabReagentmapping() {
+        $('#drpReagent1').val('');
+        $('#drpReagent2').val('');
+        $('#drpReagent3').val('');
+        $('#txtqty1').val('');
+        $('#txtqty2').val('');
+        $('#txtqty3').val('');
+        $('#txtUOM1').val('');
+        $('#txtUOM2').val('');
+        $('#txtUOM3').val('');
+    }
+
+
+
+
+    function UpdateLabReagentmapping() {
+
+        var ReagentName2 = $('#drpReagent2').val();
+        var ReagentName3 = $('#drpReagent3').val();
+        var ReagentName1 = $('#drpReagent1').val();
+
+        if (ReagentName1 == "" || ReagentName1 == null) {
+            alert("Select the Reagentname1");
+        } else {
+            var Qty3 = $('#txtqty3').val();
+            var Qty2 = $('#txtqty2').val();
+            var Qty1 = $('#txtqty1').val();
+
+            if ($.isNumeric(Qty1)) {
+                Qty1 = parseInt(Qty1);
+            } else {
+                Qty1 = 0;
+                alert("Enter the  Qty1");
+                return; // Stop further execution
+
+
+            }
+
+            if ($.isNumeric(Qty2)) {
+                Qty2 = parseInt(Qty2);
+            } else {
+                Qty2 = 0;
+            }
+
+            if ($.isNumeric(Qty3)) {
+                Qty3 = parseInt(Qty3);
+            } else {
+                Qty3 = 0;
+            }
+
+            var UOM2 = $('#txtUOM2').val();
+            var UOM3 = $('#txtUOM3').val();
+            var UOM1 = $('#txtUOM1').val();
+            if (UOM1 == "" || UOM1 == null) {
+                alert("Enter the UOM1");
+                return; // Stop further execution
+            }
+
+            var TestId = $('#lbltestidreagent').val();
+            var ClinicID = $("#drpReagentClinic").val();
+            ClinicID = parseInt(ClinicID)
+            //var id = $('#LabReagentmappingId').val();
+            // var SeqId = parseFloat(id);
+
+            var Slabreagentmapping = {
+
+                ReagentName1: ReagentName1,
+                ReagentName2: ReagentName2,
+                ReagentName3: ReagentName3,
+                qty1: Qty1,
+                qty2: Qty2,
+                qty3: Qty3,
+                UOM1: UOM1,
+                UOM2: UOM2,
+                UOM3: UOM3,
+                TestId: TestId,
+                ClinicID: ClinicID
+                // SeqId: SeqId
+
+
+
+            };
+
+            $.ajax({
+                url: rootUrl + "/api/LabSetupApi/GetUpdateLabReagentMapping?ClinicID=" + ClinicID,
+                type: "POST",
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(Slabreagentmapping),
+                dataType: 'json',
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function () {
+                    try {
+                        // Parse response data
+                        //data = JSON.parse(data);
+                        //if (data > 0) {
+                        alert("Update Successfully");
+                        BindLabReagentMapping();
+                        //clearLabReagentmapping();
+                        LabReagentmappingClear();
+                        ////}
+                    } catch (error) {
+                        alert("Error parsing response: " + error);
+                    }
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+                //error: function (xhr, status, error) {
+                //    alert("Error: " + error);
+                //}
+            });
+        }
+    }
+
+
+    function DeleteLabReagentMappingRow(selectedRow) {
+
+
+
+        var row = selectedRow.parentNode.parentNode;
+        var TestId = row.cells[1].innerHTML;
+        $('#LabReagentmappingSeqId').val(TestId)
+
+
+        $.ajax({
+            url: rootUrl + "/api/LabSetupApi/DeleteLabReagentmappingBySeqId?TestId=" + TestId,
+            type: 'Post',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                if (response = true) {
+                    alert("Deleted Sucessfully");
+                    BindLabReagentMapping();
+                }
+            }
+        });
+    }
+
+
+
+    function LabReagentmappingBySearch() {
+        try {
+            var arg = $("#txtLRmappingSearch").val();
+            var ClinicID = $("#drpReagentClinic").val();
+            $.ajax({
+                url: rootUrl + "/api/LabSetupApi/GetReagentmappingBySearch/?SearchTerm=" + arg /*+ "&ClinicID=" + ClinicID*/,
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: BindLabReagentMappingList  //BindLabReagentMapping
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+    function LabReagentSearchServices() {
+        var input = document.getElementById("txtLRmappingSearch");
+        var filter = input.value.toUpperCase();
+        var rows = document.querySelector("#tblReagentmapping tbody").rows;
+
+        for (var i = 0; i < rows.length; i++) {
+            var firstCol = rows[i].cells[3].textContent.toUpperCase();
+            var secondCol = rows[i].cells[4].textContent.toUpperCase();
+            var thirdCol = rows[i].cells[5].textContent.toUpperCase();
+            var fourCol = rows[i].cells[6].textContent.toUpperCase();
+            if (firstCol.indexOf(filter) > -1 || secondCol.indexOf(filter) > -1 || thirdCol.indexOf(filter) > -1 || fourCol.indexOf(filter) > -1) {
+                rows[i].style.display = "";
+            } else {
+                rows[i].style.display = "none";
+            }
+        }
+    }
+
+
+
+
+    function SelectedReagentTestMaster(selectedrow, inputType) {
+        var row = "";
+        if (inputType == "checkbox")
+            row = selectedrow.parentNode.parentNode.parentNode;
+        else
+            row = selectedrow.parentNode.parentNode;
+
+        var DrugCode = parseFloat(row.cells[1].innerHTML);
+        var TestID = parseFloat(row.cells[2].innerHTML);
+
+        var ClinicID = $("#drpReagentClinic").val();
+        ClinicID = parseInt(ClinicID)
+        var ReagentName2 = $('#drpReagent2').val();
+        var ReagentName3 = $('#drpReagent3').val();
+        var ReagentName1 = $('#drpReagent1').val();
+        //   var ReagentName1 = row.cells[4].getElementsByTagName("input")[0].value;
+        //var ReagentName2 = row.cells[5].getElementsByTagName("input")[0].value;
+        //var ReagentName3 = row.cells[6].getElementsByTagName("input")[0].value;
+        //var ReagentName1 = row.cells[4].innerHTML;
+        //var ReagentName2 =  row.cells[5].innerHTML;
+        //var ReagentName3 =  row.cells[6].innerHTML;
+        var Status = row.cells[8].getElementsByTagName("input")[0].checked;
+
+
+
+        var sendJsonData = {
+            TestId: TestID,
+            IsStatus: Status,
+            ClinicID: ClinicID,
+            IsActive: true
+        };
+        $.ajax({
+
+            url: rootUrl + "/api/LabSetupApi/CreateNewStatus?ClinicID=" + ClinicID,
+            type: 'POST',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(sendJsonData),
+            dataType: "json",
+            // beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (response) {
+                BindLabReagentMappingList();
+                //window.location.href = "/Views/LabSetUp/LabReagentMapping.cshtml";
+                window.location.href = "/LabSetUp/Labsetup";
+                //window.location.href = "/LabSetUp/Labsetup/LabReagentMapping";
+                // window.location.reload(BindLabReagentMappingList);
+                //location.reload();
+            }
+            //complete: function () { $("#loading").css("display", "none"); }
+
+        });
+    }
+
+
+    function LabReagentClinicBind() {
+        try {
+            $.ajax({
+                type: "GET",
+                url: rootUrl + "/api/OrderApi/GetClinicByHospitalID",
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                async: true,
+                success: function (data) {
+                    $("#drpReagentClinic").empty();
+                    //  $('#drpReagentClinic').append($("<option></option>").text("--Select--"));
+                    $.each(data, function (key, value) {
+                        $("#drpReagentClinic").append($("<option></option>").val(value.ClinicID).html(value.ClinicName));
+                    });
+                    //GetTestMappingByGroupID(); suren change for konjam neram
+                    BindLabReagentMapping(); // added suren 6/17/24
+                },
+                failure: function (response) {
+                },
+                error: function (response) {
+                }
+            });
+        }
+        catch (e) { console.log(e); }
+    }
+
+    function UpdateTestOrder(SelectedRow) {
+        try {
+            var row = SelectedRow.parentNode.parentNode;
+            var Testid = row.cells[1].innerHTML;
+            var TestOrder = row.cells[2].getElementsByTagName("input")[0].value;
+            if (TestOrder == '') {
+                TestOrder = 0;
+                var tData = getValues(rootUrl + "/api/LabSetupApi/UpdateTestOrdernullvalue?Testid=" + Testid + "&TestOrder=" + TestOrder + "");
+            }
+            else {
+                var tData = getValues(rootUrl + "/api/LabSetupApi/UpdateTestOrder?Testid=" + Testid + "&TestOrder=" + TestOrder + "");
+                if (tData != null && tData != '') {
+                    for (var i = 0; i < tData.length; i++) {
+                        var TestId = tData[i].TestId;
+                        var TestName = tData[i].TestName;
+                        var TestShortCode = tData[i].TestShortCode;
+                        var TestAliasNames = tData[i].TestAliasNames;
+                        var DepartmentName = tData[i].DepartmentName;
+                        var TestOrderId = tData[i].TestOrderId;
+                        var alertMapping = "Test Order Already Assingned for " + TestName + " in " + DepartmentName + " Department";
+
+                        $("#modbody").text(alertMapping);
+                        $('#modal-default').modal({
+                            backdrop: 'static',
+                            keyboard: false
+                        });
+                        row.cells[2].getElementsByTagName("input")[0].value = "";
+                    }
+                }
+            }
+        }
+        catch (e) {
+            console.log(e);
+        }
+
+    }
+    function onChangeReagentMapping() {
+        try {
+            // BindTestOrdertable();
+            // BindLabReagentMapping();  suren commanded 6/19/24
+            GetLabReagentClinicByStorename(); // addd by suren 6.19.24
+
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+
+
+
+    function SaveTestMapping() {
+        try {
+            var Detail = new Array();
+            var tblOrderMapping = document.getElementById("tblAllTestMaster");
+            var tblrow = tblOrderMapping.rows.length;
+            for (k = 1; k < tblrow; k++) {
+                var objDetail = new Object();
+                var rowval = tblOrderMapping.rows[k];
+                var Testid = parseInt(rowval.cells[1].innerHTML);
+                var TestOrder = rowval.cells[2].getElementsByTagName("input")[0].value;
+                if (TestOrder !== "") {
+                    TestOrder = parseInt(TestOrder);
+                    objDetail.TestID = Testid;
+                    objDetail.TestOrder = TestOrder;
+                    Detail.push(objDetail);
+                }
+            }
+            var sendJsonData = {
+                testOrderMappings: Detail
+            };
+            console.log(sendJsonData);
+            $.ajax({
+                url: rootUrl + "/api/LabSetupApi/UpdateTestOrderMapping",
+                type: 'post',
+                contentType: "application/json",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function CancelAll() {
+        try {
+            GetLabDepartment();
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function TestOrderFreeSearch() {
+        try {
+            var arg = $("#txtordersearch").val();
+            $.ajax({
+                url: rootUrl + "/api/LabSetupApi/GetAllTestOrderBySearch/?SearchTerm=" + arg + "",
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: BindTestOrderList
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+</script>
+
+
+
+@*<script src="~/js/Areas/WarehouseMaster/WarehouseMaster.js"></script>*@
+<div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12">
+        <div class="panel panel-default DivBox" style="background-color: white;">
+            <div class="card-body">
+
+                <div class="row">
+                    <div class="col-xs-4 col-sm-4 col-md-4">
+                        <input type="text" id="txtLRmappingSearch" class="form-control" autocomplete="off" onkeyup="LabReagentSearchServices();"
+                               placeholder="Search" />
+                    </div>
+                    <div class="col-xs-3 col-sm-3 col-md-1">
+                        <label style=" font-size: 16px; font-weight: 400; margin-top: 6px;">Clinic</label><span style="color:red;">*</span>
+
+                    </div>
+                    <div class="col-xs-3 col-sm-3 col-md-2">
+
+                        <select id="drpReagentClinic" class="form-control" onchange="BindLabReagentMapping();"></select> @*onchange="GetTestMappingByGroupID();*@   @*onchange="BindLabReagentMappingList()*@
+                    </div>
+                    <div class="col-xs-1-5 col-sm-1-5 col-md-1">
+                        <label style=" font-size: 16px; font-weight: 400; margin-top: 6px;">Warehouse</label><span style="color:red;">*</span>
+                    </div>
+                    <div class="col-xs-3 col-sm-3 col-md-3">
+
+                        <select id="drpReagentmapping" style=" margin-left: 10px;" class="form-control" onchange="onChangeReagentMapping();">
+                        </select>
+                    </div>
+                </div>
+
+
+
+
+
+            </div>
+
+
+            <div class="table-wrap ">
+                <table class="table table-bordered" id="tblReagentmapping" style="margin-top: 10px;">
+                    <thead>
+                        <tr style="font-size:13px;font-weight:700;font-family:sans-serif;">
+                            <th>S.No</th>
+                            <th>Test Name</th>
+                            <th>Reagent1</th>
+                            <th>Reagent2 </th>
+                            <th>Reagent3 </th>
+                            <th>Edit </th>
+                            <th id="thStatus">Status </th>
+
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+
+
+
+        @* second pop up UI screen*@
+
+        <div class="modal fade" id="modal-LabReagentMapping">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title">Reagent Mapping</h4>
+                        <div>
+                            <h5 class="modal-title" id="lblreagentclinicname"></h5>
+
+                        </div>
+                        <div>
+                            <label style="font-family: serif; font-size: 14px; ">Test Name :</label>
+                            <p1 class="modal-title" id="lblreagenttestname"></p1>
+
+                        </div>
+
+                    </div>
+                    <div class="modal-body eventForm ">
+
+
+
+                        <div class="row">
+
+
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <label style="font-family: serif; font-size: 14px; display: none; ">Test Name</label>
+                                <label id="lbltestidreagent" style="font-family: serif; font-size: 14px; display: none;"></label>
+                                <label id="lbldrugcode" style="font-family: serif; font-size: 14px; display: none;"></label>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2">
+                                <label style="font-family: serif; font-size: 14px; display: none;">Warehouse Name</label>
+                                <label id="lblwarehoulsereagent" style="font-family: serif; font-size: 14px; display: none;"></label>
+                                <label id="txtWarSeqId1" display: none; />
+                            </div>
+
+                            @*   <div class="col-xs-1-5 col-sm-1-5 col-md-1-5 mb-3">
+
+                            <label style="font-size: 16px; font-weight: 400; margin-left: 12px;">Test Name</label>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3 mb-3">
+
+                            <div>
+                            <input  disabled type="text" class="form-control" id="txttestname" placeholder="Test Name">
+
+                            <input type="hidden" id="txtWarSeqId1" />
+                            </div>
+                            </div>*@
+
+                            @* <div class="col-xs-1-5 col-sm-1-5 col-md-1-5 mb-3">
+
+                            <label style="font-size: 16px; font-weight: 400; margin-left: 12px;">Warehouse Name</label>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2 mb-2">
+
+                            <div>
+                            <input disabled type="text" class="form-control" id="txtWarehousename" placeholder="warehousename" />
+                            <input type="hidden" id="txtWarSeqId1" />
+                            </div>
+                            </div>*@
+                        </div>
+
+
+
+                        <div class="col-xs-2 col-sm-2 col-md-2">
+                        </div>
+
+
+
+
+                        <div class="row">
+
+
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5 mb-3">
+
+                                <label style="font-size: 16px; font-weight: 400; margin-left: 12px;">Reagent Name1</label><span style="color:red;">*</span>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3 mb-3">
+
+                                <div>
+                                    <select id="drpReagent1" style="margin-left: 10px;" class="form-control" onchange="GetReagentNameDrp();"></select>
+
+                                    <input type="hidden" id="LabReagentmappingId" />
+                                </div>
+                            </div>
+
+
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5 mb-3">
+
+                                <label style="font-size: 16px; font-weight: 400; margin-left: 12px;">Qty</label><span style="color:red;">*</span>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3 mb-3">
+
+                                <div>
+                                    @*  <input type="text" class="form-control" id="txtqty1" placeholder="QTY" />*@
+                                    <input type="text" class="form-control" id="txtqty1" placeholder="QTY" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
+
+                                    <input type="hidden" id="txtWarSeqId1" />
+                                </div>
+                            </div>
+
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5 mb-3">
+
+                                <label style="font-size: 16px; font-weight: 400; margin-left: 12px;">UOM</label><span style="color:red;">*</span>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2 mb-2">
+
+                                <div>
+                                    <input disabled type="text" class="form-control" id="txtUOM1" placeholder="UOM" />
+                                    <input type="hidden" id="txtWarSeqId1" />
+                                </div>
+                            </div>
+                        </div>
+
+
+
+
+
+
+                        <div class="row">
+
+
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5 mb-3">
+
+                                <label style="font-size: 16px; font-weight: 400; margin-left: 12px;">Reagent Name2</label>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3 mb-3">
+
+                                <div>
+                                    <select id="drpReagent2" style="margin-left: 15px;" class="form-control" onchange="GetReagentNameDrp2();"></select>
+                                </div>
+                            </div>
+
+
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5 mb-3">
+
+                                <label style="font-size: 16px; font-weight: 400; margin-left: 15px;">Qty</label>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3 mb-3">
+
+                                <div>
+                                    @*<input type="text" class="form-control" id="txtqty2"  placeholder="QTY" style="font-size: 16px; font-weight: 400; margin-left: 10px;" oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*?)\..g, '$1');">*@
+                                    <input type="text" class="form-control" id="txtqty2" placeholder="QTY" style="font-size: 16px; font-weight: 400; margin-left: 10px;" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
+
+                                    <input type="hidden" id="txtWarSeqId1">
+                                </div>
+                            </div>
+
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5 mb-3">
+
+                                <label style="font-size: 16px; font-weight: 400; margin-left: 20px;">UOM</label>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2 mb-2">
+
+                                <div>
+                                    <input disabled type="text" class="form-control" id="txtUOM2" placeholder="UOM" style="font-size: 16px; font-weight: 400; margin-left: 12px;">
+                                    <input type="hidden" id="txtWarSeqId1">
+                                </div>
+                            </div>
+                        </div>
+
+                        <br />
+
+                        @*
+                        <div class="row">
+
+                        <div class="col-xs-1-5 col-sm-1-5 col-md-1-5">
+                        <label style=" font-size: 16px; font-weight: 400; margin-top: 6px;">Reagent</label>
+                        </div>
+                        <div class="col-xs-3 col-sm-3 col-md-3">
+                        <div>
+                        <select id="drpReagent3" style=" margin-left: 10px;" class="form-control" onchange="onChangeGetLabLsit();">
+                        </select>
+                        </div>
+                        </div>
+
+                        <div class="col-xs-6 col-sm-6 col-md-6">
+                        <label>Qty</label>
+                        <input type="text" class="form-control" id="txtqty3" placeholder="Name" />
+                        <input type="hidden" id="txtWarSeqId" />
+                        </div>
+
+                        <div class="col-xs-6 col-sm-6 col-md-6">
+                        <label>UOM</label>
+                        <input type="text" class="form-control" id="txtUOM3" placeholder="Name" />
+                        <input type="hidden" id="txtWarSeqId" />
+                        </div>
+                        </div>*@
+
+                        <div class="row">
+
+
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5 mb-3">
+
+                                <label style="font-size: 16px; font-weight: 400; margin-left: 12px;">Reagent Name3</label>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3 mb-3">
+
+                                <div>
+                                    <select id="drpReagent3" style="margin-left: 15px;" class="form-control" onchange="GetReagentNameDrp3();"></select>
+                                </div>
+                            </div>
+
+
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5 mb-3">
+
+                                <label style="font-size: 16px; font-weight: 400; margin-left: 15px;">Qty</label>
+                            </div>
+                            <div class="col-xs-3 col-sm-3 col-md-3 mb-3">
+
+                                <div>
+                                    <input type="text" class="form-control" id="txtqty3" placeholder="QTY" style="font-size: 16px; font-weight: 400; margin-left: 10px;" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
+                                    <input type="hidden" id="txtWarSeqId1">
+                                </div>
+                            </div>
+
+                            <div class="col-xs-1-5 col-sm-1-5 col-md-1-5 mb-3">
+
+                                <label style="font-size: 16px; font-weight: 400; margin-left: 20px;">UOM</label>
+                            </div>
+                            <div class="col-xs-2 col-sm-2 col-md-2 mb-2">
+
+                                <div>
+                                    <input disabled type="text" class="form-control" id="txtUOM3" placeholder="UOM" style="font-size: 16px; font-weight: 400; margin-left: 12px;">
+                                    <input type="hidden" id="txtWarSeqId1">
+                                </div>
+                            </div>
+                        </div>
+
+                        <br />
+
+
+                        <div class="row">
+                            <div class="col">
+                                <button class="btn btn-primary" id="btnLabReagentmappingSave1" onclick="SaveLabReagentmapping();">Save</button>
+                                <button class="btn btn-primary" id="btnLabReagentmappingUpdate1" hidden onclick="UpdateLabReagentmapping();">Update</button>
+                                <button class="btn btn-primary" onclick="LabReagentmappingClear();">Cancel</button>
+                            </div>
+                        </div>
+                        <!-- /.modal-content -->
+                    </div>
+                    <!-- /.modal-dialog -->
+                </div>
+            </div>
+
+
+
+            @*delete the loading record*@
+
+            <div class="modal fade" id="modal-DeleteLabReagentmapping">
+
+
+                <div class="modal-dialog ">
+                    <div class="modal-content">
+                        <div class="modal-header" style="height: 50px;">
+                            <h4 class="modal-title">Delete</h4>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                        <div class="modal-body ">
+                            <h6>Are You Sure you want to delete this row?</h6>
+                        </div>
+                        <div class="modal-footer justify-content-between">
+                            <button type="button" class="btn btn-primary" style="margin-left: 145px;"
+                                    onclick="DeleteLabReagentMappingRow();" data-dismiss="modal">
+                                Yes
+                            </button>
+                            <button type="button" class="btn btn-default" style="margin-right: 160px;"
+                                    data-dismiss="modal">
+                                No
+                            </button>
+                            <input type="hidden" id="DeleteReagentmappingSeqId" />
+
+
+                        </div>
+
+                    </div>
+                    <!-- /.modal-content -->
+                </div>
+                <!-- /.modal-dialog -->
+            </div>
+
+
+
+
+        </div>
+    </div>
+</div>
+</div>

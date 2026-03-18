@@ -1,0 +1,310 @@
+﻿@{
+    ViewData["Title"] = "Finalbill Cancel";
+}
+
+<style>
+
+    * {
+        font-family: "Inter", sans-serif;
+    }
+
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+
+    .table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+    }
+
+    .field {
+        font-family: "Inter", sans-serif;
+        border-radius: 8px;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+
+        .field:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB;
+        color: white;
+    }
+
+    .icon {
+        height: 32px;
+        width: 32px;
+        cursor: pointer;
+    }
+
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+</style>
+
+
+
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        GetAllFinalbillBySearch();
+    });
+    function GetAllFinalbillBySearch() {
+        try {
+            var arg = $("#txtFinalbillSearch").val();
+            $.ajax({
+                url: rootUrl + "/api/IPFinalBillApi/GetFinalBillByHospital?Search=" + arg,
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: OnSuccessFinalBillList
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function OnSuccessFinalBillList(response) {
+        try {
+            var html = "";
+            var SNO = 0;
+            $("#tblFinalBillCancelList tbody").empty();
+
+            if (response.length > 0) {
+                for (a = 0; a < response.length; a++) {
+                    SNO = a + 1;
+                    html += "<tr>";
+                    html += "<td>" + SNO + "</td>";//1
+                    html += "<td style='display:none;'>" + response[a].HIS_IP_FinalTransID + "</td>";//2
+                    html += "<td>" + response[a].HIS_IP_Final_BillID + "</td>";//3
+                    html += "<td>" + response[a].HIS_IP_CreateDTtm + "</td>";//4
+                    html += "<td>" + response[a].HIS_IP_Final_PatID + "</td>";//5
+                    html += "<td>" + response[a].PatinetName + "</td>";//6
+                    // html += "<td>" + response[a].HIS_IP_Final_AdmitID + "</td>";
+                    html += "<td>" + response[a].AdmissionID + "</td>";//7
+                    html += "<td>" + response[a].HIS_IP_Final_Amount + "</td>";//8
+                    html += "<td style='display:none;'>" + response[a].HIS_ADVANCEADJUSTED + "</td>";//9
+                    html += "<td>" + response[a].HIS_IP_Final_NetAmt + "</td>";//10
+                    html += "<td>" + response[a].HIS_CurrentPendingAmount + "</td>";//10
+                    html += "<td>" + response[a].HIS_IP_Current_Refund + "</td>";//12
+                    html += "<td>";//13
+                    if (response[a].HIS_INS_Claim == 1) {
+                        html += "<style='display:none;'></td>";
+                    }
+                    else {
+                        html += "<img src='" + rootUrl + "/Images/Delete(2).png'  onclick='return DeleteFinalBill(this)' class='icon' title='cancel'></td>";
+                    }
+                    html += "<td style='display:none;'>" + response[a].HIS_IP_Final_AdmitID + "</td>";
+                    html += "</tr>";
+                }
+            }
+
+            $("#tblFinalBillCancelList tbody").append(html);
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function DeleteFinalBill(SelectedRow) {
+        var row = SelectedRow.parentNode.parentNode;
+        var FinalBill = parseInt(row.cells[1].innerHTML);
+        var AdmitID = parseInt(row.cells[13].innerHTML);
+        $("#hidFinalBillNo").val(FinalBill);
+        $("#hidAdmitID").val(AdmitID);
+        $('#modal-SplComment').modal({
+            backdrop: 'static',
+            keyboard: false
+        });
+    }
+    function FinalBillCancel() {
+        try {
+            var FinalBillNo = parseInt($("#hidFinalBillNo").val());
+            var AdmitID = parseInt($("#hidAdmitID").val());
+            var SplComments = $("#txtSplComments").val();
+
+            $.ajax({
+                url: rootUrl + "/api/IPFinalBillApi/GetFinalBillByID/?FinalBill=" + FinalBillNo + "&SplComments=" + SplComments + "&AdmitID=" + AdmitID,
+                type: 'GET',
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function () {
+                    $("#modal-SplComment").modal("hide");
+                    window.location.href = "/IPFinalbill/FinalBillCancel";
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function CancelComments() {
+        $('#txtSplComments').val('');
+
+    }
+</script>
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+</script>
+
+
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="fullwidth" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header registration">
+                <h3 class="card-title">IP Finalbill Cancel</h3>
+                <img src="~/images/ShutdownWhite.png" class="shutdown" onclick="GotoLogin();" />
+            </div>
+            <input type="hidden" id="hidFinalBillNo" />
+            <input type="hidden" id="hidAdmitID" />
+            <div class="card-body">
+                <div class="shadow-lg p-3 mb-4 bg-white rounded">
+
+                    <div class="form-group">
+                        <input type="text" id="txtFinalbillSearch" class="form-control col-3 field" placeholder="Search"
+                               onkeyup="GetAllFinalbillBySearch();" />
+                    </div>
+                    <div class="table-responsive table-wrap">
+                        <table id="tblFinalBillCancelList" class="table">
+                            <thead>
+                                <tr>
+                                    <th>S.No</th>
+                                    <th>Bill No</th>
+                                    <th>Date</th>
+                                    <th>UHID</th>
+                                    <th>Patient Name</th>
+                                    <th>Admit ID</th>
+                                    <th>Bill Amount</th>
+                                    <th style="display:none;">Advance Amount</th>
+                                    <th>Paid Amount</th>
+                                    <th>Pending Amount</th>
+                                    <th>Refund Amount</th>
+                                    <th>Cancel</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="modal fade" id="modal-SplComment">
+                <div class="modal-dialog ml-xl">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h4 class="modal-title">Reason</h4>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                        <div class="modal-body ">
+                            <div>
+                                <textarea id="txtSplComments" maxlength="100" class="form-control field"></textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-outline-primary" id="btnResultSave" onclick="FinalBillCancel();">Save</button>
+                            <button onclick="CancelComments();" type="button" class="btn btn-outline-primary">Cancel</button>
+                        </div>
+                    </div>
+                    <br />
+                </div>
+                <!-- /.modal-content -->
+            </div>
+            <!-- /.modal-dialog -->
+        </div>
+    </div>
+</div>

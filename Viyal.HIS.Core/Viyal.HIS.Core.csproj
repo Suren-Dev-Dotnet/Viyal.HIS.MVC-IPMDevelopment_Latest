@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Folder Include="Services\Common\Interface\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BizLayer\BizLayer.csproj" />
+    <ProjectReference Include="..\Viyal.HIS.Communication\Viyal.HIS.Communication.csproj" />
+    <ProjectReference Include="..\Viyal.HIS.DataAccess\Viyal.HIS.DataAccess.csproj" />
+    <ProjectReference Include="..\Viyal.HIS.Model\Viyal.HIS.Model.csproj" />
+    <ProjectReference Include="..\Viyal.HIS.Resource\Viyal.HIS.Resource.csproj" />
+  </ItemGroup>
+
+</Project>

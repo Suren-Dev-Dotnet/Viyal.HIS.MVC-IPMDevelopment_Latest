@@ -1,0 +1,54 @@
+﻿
+
+<script type="text/javascript">
+    function GetEnUsers() {
+        var Username = $("#txtEnUserName").val();
+        var Password = $("#txtEnPassword").val();
+
+        $.ajax({
+            url: "/Home/GetEnUsers",
+            type: "GET",
+            data: {
+                UserName: Username,
+                Password: Password
+            },
+           
+            dataType: "json",
+            success: function (response) {
+                $("#txtEnUserName").val(response.User);
+                $("#txtEnPassword").val(response.Pass);
+            }
+        });
+    }
+</script>
+<div class="content-wrapper">
+    <section class="content">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card card-primary">
+                        <div class="card-header" style="margin-top:15px;">
+                            <h3 class="card-title">Users</h3>
+                            <img src="~/images/ShutdownWhite.png" style="float:right;cursor:pointer;" onclick="GotoLogin();" />
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <label style=" font-size: 16px; font-weight: 400;">UserName</label>
+                                    <input type="text"  id="txtEnUserName" class="form-control" autocomplete="off" />
+                                </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <label style=" font-size: 16px; font-weight: 400;">Password</label>
+                                    <input type="text"  id="txtEnPassword" class="form-control" autocomplete="off" />
+                                </div>
+                                <div class="col-xs-2 col-sm-2 col-md-2">
+                                    <button class="btn btn-primary" id="btnsearch" style="margin-top:29px;" onclick="GetEnUsers();">Submit</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>

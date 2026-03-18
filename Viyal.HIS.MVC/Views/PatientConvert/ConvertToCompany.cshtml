@@ -1,0 +1,602 @@
+﻿@{
+    ViewData["Title"] = "Convert To Company";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    .require {
+        color: red;
+    }
+    .shutdown {
+        float: right;
+        cursor: pointer;
+        width: 30px;
+        height: 30px;
+    }
+    .registration {
+        padding-top: 1em;
+        background-color: #498DCB;
+        color: white;
+    }
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loading1 {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    #partitioned {
+        padding-left: 5px;
+        letter-spacing: 1.6em;
+        text-align: left;
+    }
+    input {
+        font-family: "Inter", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        input:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    .credit {
+        margin-left: 10%;
+        height: 45px;
+        padding: 5px;
+    }
+</style>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    var Availability = "";
+    $(document).ready(function () {
+        var PatientID = sessionStorage.getItem("PatientID");
+        var PatientName = sessionStorage.getItem("PatientName");
+        var AdmissionID = sessionStorage.getItem("AdmissionID");
+        var AdmissionIDText = sessionStorage.getItem("AdmissionIDText");
+        var AdmitDate = sessionStorage.getItem("AdmitDate");
+        var MobileNo = sessionStorage.getItem("MobileNo");
+        $("#lblPatientID").text(PatientID);
+        $("#lblPatientName").text(PatientName);
+        $("#lblAdmissionID").text(AdmissionIDText);
+        $("#hidAdmissionID").val(AdmissionID);
+        $("#lblAdmitDate").text(AdmitDate);
+        $("#lblMobileNo").text(MobileNo);
+       
+    });
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+    function SearchGroupMasterForMapping() {
+        try {
+            var SearchText = $("#txtSearchCompany").val();
+            var GroupTypeId = 1;
+            if (SearchText != "") {
+                $("#txtSearchCompany").autocomplete({
+                    source: function (request, response) {
+                        $.ajax({
+                            url: rootUrl + "/api/GroupApi/GetAllGroupMasterBySearch",
+                            type: "GET",
+                            data: {
+                                Search: request.term,
+                                GroupTypeId: GroupTypeId
+                            },
+                            dataType: "json",
+                            success: function (data) {
+                                response($.map(data, function (el) {
+                                    return {
+                                        label: el.GroupName,
+                                        value: el.GroupId,
+                                        lable1: el.GroupCreditLimit,
+                                        lable3: el.GroupReversedCreditLimit
+                                    };
+                                }));
+                            }
+                        });
+                    },
+                    focus: function (event, ui) {
+                        event.preventDefault();
+                    },
+                    select: function (event, ui) {
+                        $("#txtSearchCompany").val(ui.item.label);
+                        $("#hidCompanyID").val(ui.item.value);
+                        var CompanyId = parseFloat(ui.item.value);
+                        var CreditLimtAmt = parseFloat(ui.item.lable1);
+                        var RevisedCreditLimtAmt = parseFloat(ui.item.lable3);
+                        if (RevisedCreditLimtAmt >= CreditLimtAmt) {
+                            $("#hidGroupLimit").val(RevisedCreditLimtAmt);
+                            GetCompanyLimitDetails(CompanyId, RevisedCreditLimtAmt);
+                        }
+                        else {
+                            $("#hidGroupLimit").val(CreditLimtAmt);
+                            GetCompanyLimitDetails(CompanyId, CreditLimtAmt);
+                        }
+                        return false;
+                    },
+                    minLength: 0
+                });
+            }
+            else {
+                $("#hidCompanyID").val(0);
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function GetCompanyLimitDetails(CompanyId, CreditLimtAmt) {
+        try {
+            if (CompanyId != "") {
+                CompanyId = parseFloat(CompanyId);
+                $.ajax({
+                    type: "GET",
+                    url: rootUrl + "/api/Patient/GetCompanyBillValueByCompanyId/?CompanyId=" + CompanyId,
+                    contentType: "application/json; charset=utf-8",
+                    dataType: "json",
+                    async: false,
+                    success: function (response) {
+                        if (response.CreaditLimit > 0) {
+                            var data = parseFloat(response.CreaditLimit);
+                            if (CreditLimtAmt != 0) {
+                                var Per = ((data / CreditLimtAmt) * 100).toFixed(2);
+                            }
+                            else {
+                                var Per = 100;
+                            }
+                            Per = parseFloat(Per);
+                            var CreditLimit = 'true';
+                            //CreditLimit = "false";
+                            if (Per >= 100 && CreditLimit != "true") {
+                            }
+                            else if (Per >= 100 && CreditLimit == "true") {
+                                if (response.Status === "No") {
+                                    $("#lblCreditLimitAuth").text("You dont have access to send OTP");
+                                    $("#btnOtpYes").hide();
+                                    $("#modal-OTPGroupGeneration").modal();
+                                }
+                                else {
+                                    $("#lblCreditLimitAuth").text("");
+                                    $("#btnOtpYes").show();
+                                    $("#modal-OTPGroupGeneration").modal();
+                                }
+                            }
+                            else if (Per >= 80) {
+                            }
+                            $('#partitioned').val('');
+                            $('#txtReversedAmt').val('');
+                            $('#divEnterOTP').prop("hidden", true);
+                            $('#divreverseclaim').prop("hidden", true);
+                            Availability = CreditLimtAmt - data;
+                            $('#lblAvailability').text(Availability);
+                            $('#lblUsed').text(data);
+                            $('#lblCreditValue').text(CreditLimtAmt);
+                            $('#divCompany').prop("hidden", false);
+                        }
+                        else {
+                            $('#lblAvailability').text(0);
+                            $('#lblUsed').text(0);
+                            $('#lblCreditValue').text(0);
+                            $('#divCompany').prop("hidden", true);
+                        }
+                    }
+                });
+            }
+            else {
+                $('#divCompany').prop("hidden", true);
+            }
+        }
+        catch (e) { console.log(e); }
+    }
+    function GenarateOtpforClaim(Type) {
+        var EmailId = $('#hideEmailId').val();
+        var CompanyId = parseFloat($('#hidCompanyID').val());
+        const newOtp = Math.floor(1000 + Math.random() * 9000);
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/GroupApi/GenerateOtpforCompanyClaim",
+            contentType: "application/json; charset=utf-8",
+            data: {
+                EmailId: EmailId,
+                OTP: newOtp,
+                CompanyId: CompanyId,
+                Type: Type
+            },
+            dataType: "json",
+            async: false,
+            success: function (response) {
+                if (response > 0) {
+                    $("#divEnterOTP").prop('hidden', false);
+                }
+            }
+        });
+    }
+    function OnSubmitOTP() {
+        try {
+            var OTP = $("#partitioned").val();
+            var CompanyId = $('#hidCompanyID').val();
+            if (CompanyId != "") {
+                CompanyId = parseFloat($('#hidCompanyID').val());
+                if (CompanyId > 0) {
+                    $.ajax({
+                        type: "GET",
+                        url: rootUrl + "/api/GroupApi/SubmitCompanyOTP",
+                        contentType: "application/json; charset=utf-8",
+                        data: {
+                            OTP: OTP,
+                            CompanyID: CompanyId
+                        },
+                        dataType: "json",
+                        async: false,
+                        success: function (response) {
+                            if (response) {
+                                $('#divreverseclaim').prop("hidden", false);
+                                alert("Validate Successfull");
+                            }
+                            else {
+                                alert("Invalid otp");
+                                $("#btnResendOTP").prop('hidden', false);
+                            }
+                        }
+                    });
+                }
+            }
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function OnSumbitClaimAmt() {
+        var ReversedAmt = $('#txtReversedAmt').val();
+        var CompanyId = $('#hidCompanyID').val();
+        if ($('#hidCompanyID').val() != "") {
+            CompanyId = parseFloat($('#hidCompanyID').val());
+        }
+        else {
+            CompanyId = 0;
+        }
+        if (ReversedAmt != "") {
+            ReversedAmt = parseFloat($('#txtReversedAmt').val());
+        }
+        else {
+            ReversedAmt = 0;
+        }
+        if (ReversedAmt == "") {
+            alert("Enter The Reversed Claim Amount");
+        }
+        else {
+            var sendJsonData = {
+                GroupId: CompanyId,
+                GroupReversedCreditLimit: ReversedAmt
+            }
+            $.ajax({
+                type: "POST",
+                url: rootUrl + "/api/GroupApi/UpdateReversedClaimGroupMaster",
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(sendJsonData),
+                dataType: "json",
+                beforeSend: function () { $("#loading").css("display", "block"); },
+                success: function (response) {
+                    if (response > 0) {
+                        alert("Saved Successfully");
+                        var GroupCreditLimit = $('#lblCreditValue').text();
+                        if (GroupCreditLimit != "") {
+                            GroupCreditLimit = parseFloat($('#lblCreditValue').text());
+                        }
+                        var GroupReversedCreditLimit = parseFloat($('#txtReversedAmt').val());
+                        CompanyId = parseFloat($('#hidCompanyID').val());
+                        /*ClearGroupMaster();*/
+                        //GetAllGroupMasterBySearch();
+                        if (GroupReversedCreditLimit >= GroupCreditLimit) {
+                            GetCompanyLimitDetails(CompanyId, GroupReversedCreditLimit);
+                        }
+                        else {
+                            GetCompanyLimitDetails(CompanyId, GroupCreditLimit);
+                        }
+                    }
+                },
+                failure: function (response) {
+                    console.log("failure: " + response);
+                },
+                error: function (response) {
+                    console.log("error: " + response);
+                },
+                complete: function () { $("#loading").css("display", "none"); }
+            });
+        }
+    }
+    function CancelOtpforClaim() {
+        $('#txtSearchCompany').val('');
+        $('#hidCompanyID').val('');
+        $('#partitioned').val('');
+        $('#txtReversedAmt').val('');
+        $('#divCompany').prop("hidden", true);
+        $('#divEnterOTP').prop("hidden", true);
+        $('#divreverseclaim').prop("hidden", true);
+        // window.location = rootUrl + "/Patient/PatientRegistrationNew";
+    }
+</script>
+<script>
+    function onlyNumberKey(evt) {
+        var ASCIICode = (evt.which) ? evt.which : evt.keyCode
+        if (ASCIICode > 31 && (ASCIICode < 48 || ASCIICode > 57))
+            return false;
+        return true;
+    }
+    function isNumberAndDecimal(el, evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        var number = el.value.split('.');
+        if (charCode != 46 && charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32)) {
+            return false;
+        }
+        if (number.length > 1 && charCode == 46) {
+            return false;
+        }
+        return true;
+    }
+    function ConvertPatientToCompany() {
+        try {
+            if (Convertvalidate()) {
+                var PatientID = $("#lblPatientID").text();
+                var AdmissionID = parseInt($("#hidAdmissionID").val());
+                var CompanyID = parseFloat($("#hidCompanyID").val());
+                var CompanyName = $("#txtSearchCompany").val();
+                var StaffID = $("#txtStaffID").val();
+                var StaffDept = $("#txtStaffDept").val();
+                var StaffDesignation = $("#txtStaffDesignation").val();
+                var AuthorizedBy = $("#txtStaffAuthorized").val();
+                var StaffPhone = $("#txtStaffPhone").val();
+                var sendJsonData = {
+                    PatientID: PatientID,
+                    AdmissionID: AdmissionID,
+                    GroupId: CompanyID,
+                    GroupName: CompanyName,
+                    StaffID: StaffID,
+                    StaffDepartment: StaffDept,
+                    StaffDesignation: StaffDesignation,
+                    StaffAutorizedBy: AuthorizedBy,
+                    StaffPhone: StaffPhone
+                };
+                $.ajax({
+                    url: rootUrl + "/api/IPAdmissionApi/ConvertToCompanyPatient",
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    data: JSON.stringify(sendJsonData),
+                    dataType: "json",
+                    success: function (data) {
+                        if (data) {
+                            alert("Converted Successfully");
+                            var url = '@Url.Action("ConvertPatientView", "PatientConvert")';
+                            window.location.href = url;
+                            win.focus();
+                        }
+                        else {
+                            alert("Error Occured Please Try Again");
+                        }
+                    }
+                });
+            }
+        } catch (e) {
+            console.log(e);
+        }
+    }
+    function Convertvalidate() {
+        try {
+            var errors = "";
+            var CompanyID = $("#hidCompanyID").val();
+            var StaffID = $("#txtStaffID").val();
+            var StaffDept = $("#txtStaffDept").val();
+            var StaffDesignation = $("#txtStaffDesignation").val();
+            var AuthorizedBy = $("#txtStaffAuthorized").val();
+            var StaffPhone = $("#txtStaffPhone").val();
+            var OTP = $("#partitioned").val();
+            var ReversedAmount = $("#txtReversedAmt").val();
+            if (CompanyID == "" || CompanyID == "0")
+                errors += " Please Select The Company. \n";
+            if (StaffID == "")
+                errors += "Please Enter Staff ID. \n";
+            if (StaffDept == "")
+                errors += "Please Enter Staff Department. \n";
+            if (Availability < 0) {
+                if (OTP == "" || OTP == null) {
+                    alert("Please Enter the OTP");
+                    return false;
+                }
+                if (ReversedAmount == "" || ReversedAmount == null) {
+                    alert("Please Revise the claim Amount");
+                    return false;
+                }
+                return false;
+            }
+            if (errors.length > 0) {
+                alert(errors);
+                return false;
+            }
+            return true;
+        } catch (e) {
+            console.log(e);
+        }
+    }
+</script>
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="fullwidth" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="content-wrapper">
+    <div class="container-fluid">
+        <div class="card">
+            <div class="card-header registration">
+                <h3 class="card-title">Convert To Company</h3>
+                <img src="~/images/ShutdownWhite.png" class="shutdown" onclick="GotoLogin();" />
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-item-center justify-content-between shadow-lg p-3 mb-4 bg-body rounded" style="background-color:#c7e5f6; gap:1rem;">
+                    <div>
+                        <label>Patient ID :</label>
+                        <span class="p-2" id="lblPatientID"></span>
+                    </div>
+                    <div>
+                        <label>Patient Name :</label>
+                        <span class="p-2" id="lblPatientName"></span>
+                    </div>
+                    <div>
+                        <label>Admit ID :</label>
+                        <span class="p-2" id="lblAdmissionID"></span>
+                        <input id="hidAdmissionID" type="hidden" />
+                    </div>
+                    <div>
+                        <label>Admit Date :</label>
+                        <span class="p-2" id="lblAdmitDate"></span>
+                    </div>
+                </div>
+                <div class="row justify-content-around">
+                    <div class=" row col-3 shadow-lg p-2 mb-3 bg-white rounded" id="divCompany" hidden>
+                        <div class="col-12">
+                            <div class="row credit">
+                                <div class="col-5">
+                                    <label>Credit Limit:</label>
+                                </div>
+                                <div class="col-4">
+                                    <label id="lblCreditValue"></label>
+                                </div>
+                            </div>
+                            <div class="row credit">
+                                <div class="col-5">
+                                    <label>utilized:</label>
+                                </div>
+                                <div class="col-4">
+                                    <label id="lblUsed"></label>
+                                </div>
+                            </div>
+                            <div class="row credit">
+                                <div class="col-5">
+                                    <label>Credit Avialable:</label>
+                                </div>
+                                <div class="col-4">
+                                    <label id="lblAvailability"></label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class=" row  col-3 shadow-lg p-3 mb-3 bg-white rounded " id="divEnterOTP" hidden>
+                        <div class="col-8">
+                            <label>Enter OTP</label><br />
+                            <input id="partitioned" type="text" maxlength="4" class="form-control" style="text-align:center; flex: 1; width:100%;" onkeypress="return onlyNumberKey(event);" />
+                            <button class="btn btn-outline-primary" value="SUBMIT" onclick="OnSubmitOTP();">Submit</button>
+                            <button id="btnResendOTP" class="btn btn-outline-primary" value="RESEND" onclick="GenarateOtpforClaim('Resend');" hidden>Resend</button>
+                        </div>
+                    </div>
+                    <div class=" row  col-3 shadow-lg p-3 mb-3 bg-white rounded" hidden id="divreverseclaim">
+                        <div class="col-8">
+                            <label>Reversed Claim Amount </label>
+                            <input class="form-control" id="txtReversedAmt" type="text" onkeypress=" return onlyNumberKey(event);" />
+                            <button class="btn btn-outline-primary" onclick="OnSumbitClaimAmt();">Submit</button>
+                        </div>
+                    </div>
+                </div>
+                <div class=" shadow-lg p-3 mb-4 bg-white rounded">
+                    <div class="row">
+                        <div class="form-group required col-4">
+                            <label>Company Name</label><span class="require">*</span>
+                            <input id="txtSearchCompany" type="text" class="form-control"
+                                   placeholder="Choose Company" onkeyup="return SearchGroupMasterForMapping();" />
+                            <div class="help-block with-errors"></div>
+                            <input type="hidden" id="hidCompanyID" />
+                        </div>
+                        <div class="form-group required col-4">
+                            <label>Staff ID</label><span class="require">*</span>
+                            <input type="text" id="txtStaffID" class="form-control" placeholder="Staff ID" />
+                            <div class="help-block with-errors"></div>
+                        </div>
+                        <div class="form-group required col-4">
+                            <label>Department</label><span class="require">
+                                *
+                            </span>
+                            <input type="text" id="txtStaffDept" class="form-control" placeholder="Department" />
+                            <div class="help-block with-errors"></div>
+                        </div>
+                        <div class="form-group col-4">
+                            <label>Designation</label>
+                            <input type="text" id="txtStaffDesignation" class="form-control" placeholder="Designation" />
+                        </div>
+                        <div class="form-group col-4">
+                            <label>Authorized By</label>
+                            <input type="text" id="txtStaffAuthorized" class="form-control" placeholder="Authorized By" />
+                        </div>
+                        <div class="form-group col-4">
+                            <label>Phone</label>
+                            <input type="text" id="txtStaffPhone" class="form-control"
+                                   onkeypress="return onlyNumberKey(event);" placeholder="Phone" maxlength="10" />
+                        </div>
+                    </div>
+                </div>
+                <br />
+                <div class="row">
+                    <div class="col-12">
+                        <button id="btnConvertCompany" class="btn btn-outline-primary" onclick="ConvertPatientToCompany();">Convert</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="modal-OTPGroupGeneration" data-backdrop="static" data-keyboard="false">
+        <div class="modal-dialog ">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title">Info</h4>
+                </div>
+                <div class="modal-body">
+                    <h6>The Credit limit for the company is exceeded. Request for OTP </h6>
+                    <label id="lblCreditLimitAuth"></label>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" id="btnOtpYes" style="margin-left:365px;" class="btn btn-outline-primary" data-dismiss="modal" onclick="GenarateOtpforClaim();">Yes</button>
+                    <button type="button" class="btn btn-outline-primary" data-dismiss="modal" onclick="CancelOtpforClaim();">No</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

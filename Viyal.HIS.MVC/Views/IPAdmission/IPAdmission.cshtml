@@ -1,0 +1,498 @@
+﻿@{
+    ViewData["Title"] = "IP Admission";
+}
+<style>
+    * {
+        font-family: "Inter", sans-serif;
+    }
+    .require {
+        color: red;
+    }
+    #loading {
+        display: none;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255,255,255,0.8);
+        z-index: 1000;
+    }
+    #loadingcontent {
+        display: table;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #loadingspinner {
+        display: table-cell;
+        vertical-align: middle;
+        width: 100%;
+        text-align: center;
+        font-size: larger;
+        padding-top: 80px;
+    }
+    .fullwidth {
+        width: 100px;
+        height: 100px;
+    }
+    input {
+        font-family: "Inter", sans-serif;
+        color: black;
+        transition: transform 0.5s ease, filter 0.5s ease;
+        cursor: pointer;
+    }
+        input:hover {
+            transform: scale(1);
+            filter: brightness(1.1);
+            box-shadow: 0 0 10px #007bff;
+        }
+    .table thead th {
+        vertical-align: top;
+        font-family: "Inter", sans-serif;
+    }
+    table tbody td {
+        font-family: "Inter", sans-serif;
+        color: #787979;
+        cursor: pointer;
+    }
+    .icon {
+        height: 32px;
+        width: 32px;
+    }
+    .table-wrap {
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+</style>
+<script>
+    function getValues(url) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'get',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+    function postValues(url, jdata) {
+        var result = null;
+        $.ajax({
+            url: url,
+            type: 'post',
+            contentType: "application/json; charset=utf-8",
+            data: JSON.stringify(jdata),
+            dataType: "json",
+            async: false,
+            beforeSend: function () { $("#loading").css("display", "block"); },
+            success: function (data) {
+                result = data;
+            },
+            complete: function () { $("#loading").css("display", "none"); }
+        });
+        return result;
+    }
+    function isNumberAndDecimal(el, evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        var number = el.value.split('.');
+        if (charCode != 46 && charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+            return false;
+        if (number.length > 1 && charCode == 46) {
+            return false;
+        }
+        return true;
+    }
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : event.keyCode
+        if (charCode > 32 && (charCode < 48 || charCode > 57) || (charCode == 32))
+            return false;
+        return true;
+    }
+    function ValidateEmail(email) {
+        try {
+            var expr = /^([\w-\.]+)@@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.)|(([\w-]+\.)+))([a-zA-Z]{2,4}|[0-9]{1,3})(\]?)$/;
+            if (!expr.test(email)) {
+                alert("Invalid Email Address.");
+                return false;
+            }
+        }
+        catch (e) {
+        }
+    }
+</script>
+<script>
+    var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+    $(document).ready(function () {
+        DateBind();
+        GetAllEmrPatinetByDateSearch();
+        sessionStorage.setItem("IsNewBornRegistration", "");
+        /* GetPrintAdmissionDetails("22");*/
+        $(window).on("pageshow", function () {
+            DateBind();
+        });
+
+    });
+    function IPAdmission() {
+        DateBind();
+        GetAllEmrPatinetByDateSearch();
+        sessionStorage.setItem("IsNewBornRegistration", "");
+    }
+    function GetPrintAdmissionDetails(response) {
+        var admissionId = parseFloat(response);
+        $.ajax({
+            type: "GET",
+            url: rootUrl + "/api/IPAdmissionApi/GetPrintAdmissionDetailsByAdmissionId?AdmissionId=" + admissionId,
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                if (response.Hospital.length > 0) {
+                    var html = ""
+                    var HospitalName = response.Hospital[0].HospitalName;
+                    var HospitalAddress = response.Hospital[0].HospitalAddress;
+                    var HospitalAddress1 = response.Hospital[0].HospitalAddress1;
+                    var HospitalAddress2 = response.Hospital[0].HospitalAddress2;
+                    var City = response.Hospital[0].City;
+                    var HospitalMobileNo = response.Hospital[0].HospitalMobileNo;
+                    var HospitalLogoUrl = response.Hospital[0].HospitalLogoUrl;
+                    var OtherLogoUrl = response.Hospital[0].OtherLogoUrl;
+                    var HospitalEmail = response.Hospital[0].HospitalEmail;
+                    var HospitalWebsite = response.Hospital[0].HospitalWebsite;
+                    var age = " Years ";
+                    html += "<table style='width:100%;'>";
+                    html += "<tr>";
+                    html += "<td style = 'width:20%'>";
+                    //html += "<table> ";
+                    //html += "<tr>";
+                    //html += "<td  style='border-left-color: white;border-right-color: white;border-top-color: white;'><img src='" + HospitalLogoUrl + "' width='90%' style='margin-left: 25px;'></td>";
+                    //html += "</tr>";
+                    //html += "</table>";
+                    html += "</td>";
+                    html += "<td style = 'width:60%'>";
+                    html += "<table style='width:100%;'> ";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:25px;width:100%;'>" + HospitalName + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress + " " + HospitalAddress1 + "</td>";
+                    html += "</tr>";
+                    if (HospitalAddress2 != "" || City != "") {
+                        html += "<tr>";
+                        if (HospitalAddress2 != "" && City != "") {
+                            html += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress2 + ", " + City + "</td> ";
+                        }
+                        else if (HospitalAddress2 != "") {
+                            html += "<td style='text-align:center;font-size:20px;width:100%;'>" + HospitalAddress2 + "</td> ";
+                        }
+                        else {
+                            html += "<td style='text-align:center;font-size:20px;width:100%;'>" + City + "</td> ";
+                        }
+                        html += "</tr>";
+                    }
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:20px;width:100%;'>Phone: " + HospitalMobileNo + "</td>";
+                    html += "</tr>";
+                    if (HospitalEmail != "") {
+                        html += "<tr>";
+                        html += "<td style='text-align:center;font-size:20px;width:100%;'>";
+                        html += HospitalEmail;
+                        html += "</td>";
+                        html += "</tr>";
+                    }
+                    if (HospitalWebsite != "") {
+                        html += "<tr>";
+                        html += "<td style='text-align:center;font-size:20px;width:100%;'>";
+                        html += HospitalWebsite;
+                        html += "</td>";
+                        html += "</tr>";
+                    }
+                    html += "</table>";
+                    html += "</td>";
+                    html += "<td style = 'width:20%'>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;font-size:20px;width:100%;'>IP Registration Details</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:14px;width:100%;'>PERSONAL DETAILS</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>UHID: " + response.PatientDetails.HIS_PatientID; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Admit Id: " + response.PatientDetails.HIS_Pat_AdmissionID; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Name: " + response.PatientDetails.FirstName; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>DOB: " + response.PatientDetails.AgeYear + age + " /" + response.PatientDetails.Gender + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Mobile: " + response.PatientDetails.MobileNumber; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Marital Status: " + response.PatientDetails.MaritalStatus; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Occupation: " + response.PatientDetails.Occupation + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>ID Type: " + response.PatientDetails.IDCardType; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>ID: " + response.PatientDetails.IDcardNumber; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    if (response.PatientDetails.PatientAddress1 != " ") {
+                        response.PatientDetails.PatientAddress1 = response.PatientDetails.PatientAddress1 + ", ";
+                    }
+                    if (response.PatientDetails.Area != "") {
+                        response.PatientDetails.Area = response.PatientDetails.Area + ",";
+                    }
+                    if (response.PatientDetails.City != "") {
+                        response.PatientDetails.City = response.PatientDetails.City + ", ";
+                    }
+                    if (response.State != "") {
+                        response.PatientDetails.State = response.PatientDetails.State + ",";
+                    }
+                    if (response.Country != "") {
+                        response.PatientDetails.Country = response.PatientDetails.Country;
+                    }
+                    $('#lblAddress').text(response.PatientDetails.PatientAddress1 + response.PatientDetails.Area + response.PatientDetails.City + response.PatientDetails.State + response.PatientDetails.Country);
+                    html += "<td style='text-align:left;font-size:13px;'>Blood Group: " + response.PatientDetails.BloodGroup + "</td>";
+                    html += "<td style='font-size:13px;'>Address: " + response.PatientDetails.PatientAddress1 + response.PatientDetails.Area + response.PatientDetails.City + response.PatientDetails.State + response.PatientDetails.Country + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Email: " + response.PatientDetails.Email; + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Phone: " + response.PatientDetails.PhoneNumber + "</td>";
+                    html += "<td style='text-align:left;font-size:13px;'>Nationality: " + response.PatientDetails.Nationality; + "</td>";
+                    html += "</tr>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:14px;width:100%;'>BED DETAILS</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='border:1px solid gray;width:100%;'>";
+                    html += "</tr>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Bed:" + response.AdmitDetails[0].HIS_M_BEDDESC; + "</td>";
+                    html += "<td style='font-size:13px;'>Doctor:" + response.AdmitDetails[0].DoctorName + "</td>";
+                    html += "<td style='font-size:13px;'>Time Of Admission:" + response.AdmitDetails[0].HIS_AdmitDtTime; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Next Of Kin:" + response.AdmitDetails[0].HIS_NEXT_OF_KIN; + "</td>";
+                    html += "<td style='font-size:13px;'>Contact No:" + response.AdmitDetails[0].HIS_CONTACTNO + "</td>";
+                    html += "<td style='font-size:13px;'>Attender Name:" + response.AdmitDetails[0].HIS_STANDER_NAME; + "</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "<td style='text-align:left;font-size:13px;'>Next Of Kin:" + response.AdmitDetails[0].HIS_STANDER_CONTACTNO; + "</td>";
+                    html += "</tr>";
+                    html += "</table>";
+                    html += "<table style='width:100%;' >";
+                    html += "<tfoot>";
+                    html += "<tr>";
+                    html += "<td style='text-align:center;'>Medical Admission Patient Consent Form</td>";
+                    html += "</tr>";
+                    html += "<tr>";
+                    html += "</tfoot>";
+                    html += "</table>";
+                    //html += "<tr>";
+                    //html += "</tr>";
+                    //html += "<tr>";
+                    //html += "</tr>";
+                    sessionStorage.setItem("PrintDetails", html);
+                    openRequestedPopup();
+                }
+            }
+        });
+    }
+    function openRequestedPopup() {
+        var rootUrl = window.location.protocol + "//" + document.location.hostname + ":" + window.location.port;
+        var url = rootUrl + '/LabWorkflow/Print';
+        window.open(url, '_blank');
+        sessionStorage.setItem("PrintDetails", "");
+    }
+    function DateBind() {
+        try {
+            var today = new Date();
+            var yesterday = new Date() - 1;
+            var currentyear = today.getFullYear();
+            var onetwentyyearback = currentyear - 120;
+            var daterange = onetwentyyearback + ':' + currentyear;
+            var hour = today.getHours(); // => 9
+            var minutes = today.getMinutes();
+            var todayTime = hour + " : " + minutes;
+            $('#txtfromdate').datepicker({
+                changeMonth: true,
+                changeYear: true,
+                yearRange: daterange,
+                dateFormat: 'dd/mm/yy',
+                endDate: "today",
+                maxDate: today
+            });
+            $("#txttodate").datepicker({
+                changeMonth: true,
+                changeYear: true,
+                yearRange: daterange,
+                dateFormat: 'dd/mm/yy',
+                endDate: "today",
+                maxDate: today
+            });
+            $("#txtfromdate").datepicker("setDate", new Date());
+            $("#txttodate").datepicker("setDate", new Date());
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function GetAllEmrPatinetBySearch() {
+        var arg = $("#txtAdPatientSearch").val();
+        $.ajax({
+            url: "/Patient/GetAllEmrPatinetBySearch/?SearchTerm=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: OnSuccessPatientLists
+        });
+    }
+    function GetAllEmrPatinetByDateSearch() {
+        var fromdate = $("#txtfromdate").val();
+        var todate = $("#txttodate").val();
+        var arg = $("#txtAdPatientSearch").val();
+        $.ajax({
+            url: "/Patient/GetAllEmrPatinetByDateSearch/?fromdate=" + fromdate + "&todate=" + todate + "&Searchterm=" + arg + "",
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: OnSuccessPatientLists
+        });
+    }
+    function OnSuccessPatientLists(response) {
+        var html = "";
+        html += "<table class='table table-hover dataTable table-reflow' >";
+        html += "<thead><tr><th>S.No</th><th>UHID</th><th>Name</th><th>Gender</th>";
+        html += "<th>Mobile</th><th style='display:none;'>Relation Name</th><th style='display:none;'>Address</th><th>City</th>";
+        html += "<th style='display:none;'>Doctor</th></tr></thead><tbody>";
+        if (response.length > 0) {
+            for (PCount = 0; PCount < response.length; PCount++) {
+                var PatType = response[PCount].HIS_PatType
+                if (PatType == 0 || PatType == null) {
+                    var GenderImageUrl = '';
+                    if (response[PCount].Gender == 'Male')
+                        GenderImageUrl = "/images/MALE.png";
+                    else if (response[PCount].Gender == 'Female')
+                        GenderImageUrl = "/images/FEMALE.png";
+                    else if (response[PCount].Gender == 'Transgender')
+                        GenderImageUrl = "/images/OTHERS.png";
+                    html += "<tr onclick='oniprowselect(this);'><td style='display:none;'>" + response[PCount].PatSeqID + "</td>";
+                    html += "<td >" + response[PCount].RowNumber + "</td>";
+                    html += "<td>" + response[PCount].PatientID + "</td>";
+                    //html += "<td>" + response[PCount].FirstName + " " + response[PCount].SecondName + "</td>";
+                    html += "<td>" + response[PCount].PatientName + "</td>";
+                    html += "<td style='display:none;'>" + response[PCount].Gender + "</td>";
+                    html += "<td> <img src='" + GenderImageUrl + "' alt = 'Gender Image' class='icon' title='" + response[PCount].Gender + "'> </td>";
+                    html += "<td>" + response[PCount].MobileNumber + "</td>";
+                    html += "<td style='display:none;'>" + response[PCount].RelationName + "</td>";
+                    html += "<td style='display:none;'>" + response[PCount].PatientAddress + "</td>";
+                    html += "<td>" + response[PCount].CityName + "</td>";
+                    html += "<td style='display:none;'>" + response[PCount].DoctorName + "</td>";
+                    html += "</tr>";
+                }
+            }
+            html += "</tbody></table>";
+        }
+        $("#PatientListDiv").html(html);
+    }
+    function oniprowselect(SelectedRow) {
+        var patientid = SelectedRow.cells[2].innerHTML;
+        $.ajax({
+            url: rootUrl + "/api/IPAdmissionApi/ChekPatientAdmitornot/?PatientId=" + patientid,
+            type: 'GET',
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                if (response.length > 0) {
+                    alert("Patient Already Admitted");
+                }
+                else {
+                    sessionStorage.setItem("IPAdmission", patientid);
+                    window.location = rootUrl + "/IPAdmission/IPAdmissionAdmit";
+                }
+            }
+        });
+    }
+    function GotoLogin() {
+        try {
+            window.location.href = "/Login/Login";
+        }
+        catch (e) {
+        }
+    }
+    function CancelAll() {
+        try {
+            DateBind();
+            GetAllEmrPatinetByDateSearch();
+            $("#txtAdPatientSearch").val('');
+        }
+        catch (e) {
+            console.log(e);
+        }
+    }
+    function RegisterNewBorn() {
+        try {
+            sessionStorage.setItem("IsNewBornRegistration", true);
+            window.location = rootUrl + "/IPAdmission/NewBabyRegistration";
+        }
+        catch (e) { console.log(e); }
+    }
+</script>
+<div class="row">
+    <div class="col-12">
+        <div id="loading">
+            <div id="loadingcontent">
+                <div id="loadingspinner">
+                    <img src="~/images/loading.gif" class="fullwidth" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div>
+    <br />
+    <div class=" d-flex flex-wrap align-item-center justify-content-between shadow-lg p-3 mb-4 bg-white rounded">
+        <div class="d-flex align-items-center">
+            <label>From:</label>
+            <input type="text" placeholder="From Date" id="txtfromdate" class="form-control ml-2" onchange="GetAllEmrPatinetByDateSearch();" autocomplete=" off" />
+        </div>
+        <div class="d-flex align-items-center">
+            <label>To:</label>
+            <input type="text" placeholder="To Date" id="txttodate" onchange="GetAllEmrPatinetByDateSearch();" class="form-control ml-2" autocomplete="off" />
+        </div>
+        <div class="d-flex align-items-center">
+            <div>
+                <input type="text" id="txtAdPatientSearch" class="form-control" placeholder="Search"
+                       onkeyup="GetAllEmrPatinetByDateSearch();" />
+            </div>
+        </div>
+        <button class="btn btn-outline-primary" id="btnNewBornRegistration" onclick="RegisterNewBorn();">New Born Baby Admission</button>
+    </div>
+    <div class="table table-responsive table-wrap shadow-lg p-3 mb-3 bg-white rounded">
+        <div id="PatientListDiv">
+        </div>
+    </div>
+</div>
